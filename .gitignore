@@ -1,0 +1,6 @@
+.env
+data/*.json
+data/clips/
+node_modules/
+.DS_Store
+*.log

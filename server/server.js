@@ -1,0 +1,204 @@
+// Suno Saheli — zero-dependency Node server.
+// Serves the PWA, a tiny sync API, live updates (SSE), a demo clock and an optional Sarvam proxy.
+// Starts with NO keys and NO .env file.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Store } from "./db.js";
+import * as sarvam from "./sarvam.js";
+
+const VERSION = "0.2.0";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PUBLIC = path.join(ROOT, "public");
+const PORT = Number(process.env.PORT || 3000);
+const HOST = "0.0.0.0"; // must bind all interfaces inside Docker
+const started = Date.now();
+
+const store = new Store();
+
+const PAGES = {
+  "/": "index.html", "/asha": "asha.html", "/dashboard": "dashboard.html", "/family": "family.html",
+  "/test": "test.html", "/demo": "demo.html", "/split": "split.html",
+};
+
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".mp3": "audio/mpeg", ".wav": "audio/wav",
+  ".webm": "audio/webm", ".ogg": "audio/ogg", ".mp4": "audio/mp4", ".txt": "text/plain; charset=utf-8",
+};
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; media-src 'self' blob: data:; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "microphone=(self)",
+};
+
+function send(res, code, body, headers = {}) {
+  res.writeHead(code, { ...SECURITY_HEADERS, ...headers });
+  res.end(body);
+}
+function sendJson(res, code, obj) {
+  send(res, code, JSON.stringify(obj), { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+}
+
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > max) { reject(Object.assign(new Error("payload too large"), { code: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+function serveStatic(res, urlPath) {
+  const rel = PAGES[urlPath] || urlPath.replace(/^\/+/, "");
+  const file = path.resolve(PUBLIC, rel);
+  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, "forbidden"); // traversal guard
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, "Not found", { "Content-Type": "text/plain; charset=utf-8" });
+    const ext = path.extname(file).toLowerCase();
+    const isHtml = ext === ".html";
+    const extra = urlPath === "/sw.js" ? { "Service-Worker-Allowed": "/" } : {};
+    res.writeHead(200, {
+      ...SECURITY_HEADERS, ...extra,
+      "Content-Type": MIME[ext] || "application/octet-stream",
+      "Cache-Control": isHtml || urlPath === "/sw.js" ? "no-cache" : "public, max-age=300",
+      "Content-Length": st.size,
+    });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+// ---------- Server-Sent Events (live mother -> ASHA updates) ----------
+const clients = new Set();
+store.onChange((evt) => {
+  const line = `event: ${evt.type}\ndata: ${JSON.stringify(evt)}\n\n`;
+  for (const res of clients) res.write(line);
+});
+setInterval(() => { for (const res of clients) res.write(": heartbeat\n\n"); }, 20000).unref();
+setInterval(() => store.tick(), 60000).unref();
+
+function openEvents(req, res) {
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  res.write(`event: hello\ndata: ${JSON.stringify({ version: VERSION, serverNow: store.now() })}\n\n`);
+  clients.add(res);
+  req.on("close", () => clients.delete(res));
+}
+
+// ---------- demo seed ----------
+async function seed() {
+  try {
+    const mod = await import("../public/js/shared/seed.js");
+    const records = mod.buildSeed(store.now());
+    store.apply(records);
+    return records.length;
+  } catch (e) {
+    console.warn("[seed] skipped:", e.message);
+    return 0;
+  }
+}
+
+const CLIP_ID = /^v_[A-Za-z0-9]{8,32}$/;
+const CLIP_EXT = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4" };
+
+// ---------- router ----------
+async function handle(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const p = url.pathname;
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0].trim() || req.socket.remoteAddress || "?";
+
+  try {
+    if (req.method === "GET" && p === "/health")
+      return sendJson(res, 200, { ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - started) / 1000), storage: store.mode });
+
+    if (p.startsWith("/api/")) {
+      if (req.method === "GET" && p === "/api/config")
+        return sendJson(res, 200, {
+          version: VERSION, sarvam: sarvam.keyStatus(), clockOffsetMs: store.state.clockOffsetMs,
+          serverNow: store.now(), storage: store.mode,
+        });
+      if (req.method === "GET" && p === "/api/state") return sendJson(res, 200, store.snapshot());
+      if (req.method === "GET" && p === "/api/events") return openEvents(req, res);
+
+      if (req.method === "POST" && p === "/api/records") {
+        const body = await readBody(req, 64 * 1024);
+        const { records } = JSON.parse(body.toString("utf8") || "{}");
+        return sendJson(res, 200, store.apply(records));
+      }
+
+      const clipMatch = p.match(/^\/api\/clips\/([^/]+)$/);
+      if (clipMatch) {
+        const id = clipMatch[1];
+        if (!CLIP_ID.test(id)) return sendJson(res, 400, { error: "bad clip id" });
+        if (req.method === "GET") {
+          const clip = store.readClip(id);
+          if (!clip) return sendJson(res, 404, { error: "clip not found" });
+          return send(res, 200, clip.buf, { "Content-Type": MIME["." + clip.ext], "Cache-Control": "no-store" });
+        }
+        if (req.method === "POST") {
+          const mime = (req.headers["content-type"] || "").split(";")[0];
+          const ext = CLIP_EXT[mime];
+          if (!ext) return sendJson(res, 415, { error: "unsupported audio type" });
+          const caseId = url.searchParams.get("case") || "";
+          const consented = Object.values(store.state.consents)
+            .some((c) => c.caseId === caseId && c.scope === "voice_clip" && c.granted === true);
+          if (!consented) return sendJson(res, 403, { error: "no consent recorded for voice clip" });
+          const buf = await readBody(req, 1.5 * 1024 * 1024);
+          store.writeClip(id, ext, buf);
+          store.apply([{ kind: "clips", data: { id, caseId, at: store.now(), mime, bytes: buf.length } }]);
+          return sendJson(res, 200, { ok: true, id });
+        }
+      }
+
+      if (req.method === "POST" && p === "/api/clock") {
+        const body = await readBody(req, 1024);
+        store.setClock(JSON.parse(body.toString("utf8") || "{}"));
+        return sendJson(res, 200, { clockOffsetMs: store.state.clockOffsetMs, serverNow: store.now() });
+      }
+      if (req.method === "POST" && p === "/api/demo/reset") { store.reset(); return sendJson(res, 200, { ok: true }); }
+      if (req.method === "POST" && p === "/api/demo/seed") { store.reset(); const n = await seed(); return sendJson(res, 200, { ok: true, records: n }); }
+
+      if (req.method === "POST" && p === "/api/stt") return sarvam.stt(req, res, await readBody(req, 2 * 1024 * 1024), ip);
+      if (req.method === "POST" && p === "/api/tts") return sarvam.tts(req, res, await readBody(req, 8 * 1024), ip);
+
+      return sendJson(res, 404, { error: "unknown api route" });
+    }
+
+    if (req.method === "GET" || req.method === "HEAD") return serveStatic(res, p);
+    return send(res, 405, "method not allowed");
+  } catch (e) {
+    const code = e.code === 413 ? 413 : e instanceof SyntaxError ? 400 : 500;
+    if (code === 500) console.error("[server]", e);
+    if (!res.headersSent) sendJson(res, code, { error: code === 413 ? "payload too large" : code === 400 ? "bad json" : "server error" });
+  }
+}
+
+const server = http.createServer(handle);
+server.listen(PORT, HOST, async () => {
+  if (process.env.SEED_DEMO !== "false" && Object.keys(store.state.cases).length === 0) await seed();
+  console.log(`Suno Saheli v${VERSION} on http://localhost:${PORT}  (storage: ${store.mode}, sarvam key: ${sarvam.keyStatus()})`);
+});
+
+function shutdown() {
+  store.flush();
+  for (const res of clients) res.end();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1500).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

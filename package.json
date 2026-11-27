@@ -1,0 +1,13 @@
+{
+  "name": "suno-saheli",
+  "version": "0.2.0",
+  "description": "Voice-first maternal danger-sign triage and ASHA follow-through loop. Uski awaaz, ilaaj tak.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/run.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

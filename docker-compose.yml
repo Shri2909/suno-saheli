@@ -1,0 +1,16 @@
+version: "3.8"   # kept for legacy docker-compose v1; Compose v2 only warns
+services:
+  app:
+    build: .
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - SEED_DEMO=${SEED_DEMO:-true}
+    volumes:
+      - suno-data:/app/data
+    init: true
+    restart: unless-stopped
+volumes:
+  suno-data:
