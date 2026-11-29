@@ -24,3 +24,7 @@ Every entry: step · result · deviations · next step.
   Deviation: riskSort unchanged per D09 §10.4; the judge's case is highlighted (blue outline + ribbon) instead of sorted first.
   Added a 400 ms tap/key guard after screen changes (double-press must not answer the next question).
 - NEXT: Phase H polish + Phase I0 quality gate, then Phase I (README, LICENSE, CI, Docker gate, tag).
+- 04:54 Phase H polish + Phase I done: README (D11 §6 outline, runtime table), LICENSE (MIT), CI (npm test + e2e + docker compose gate), C-09.
+  CI run 46323050115 GREEN on a clean ubuntu runner: docker compose up --build, /health, / and /asha show the app, /api/tts "key not set"; tests + e2e on Node 22.
+  Local Docker still needs the user's re-login (CI is the gate evidence until then).
+- NEXT: Phase K — deck (15 pages, D12 §8 + D11 §5) as HTML -> PDF; video kit (.srt + shot list); then version 1.0.0 + tag v-round2 at freeze.
