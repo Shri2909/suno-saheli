@@ -1,0 +1,12 @@
+# Render blueprint for the optional live link (D00 U3, X-23). Free web service built from the same Dockerfile.
+# No Sarvam key on the public link (D00 U7). Render injects PORT; the server honours it.
+services:
+  - type: web
+    name: suno-saheli
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SEED_DEMO
+        value: "true"

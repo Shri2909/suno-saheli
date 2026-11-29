@@ -62,8 +62,11 @@ export const store = {
     es.addEventListener("hello", () => { this.sseErrors = 0; this.refresh(); });
     es.addEventListener("record", (ev) => {
       const { kind, data } = JSON.parse(ev.data);
-      const isNew = !this.state[kind]?.[data.id];
-      this.state[kind][data.id] = { ...(this.state[kind][data.id] || {}), ...data };
+      if (!KINDS.includes(kind) || !data?.id) return;
+      const isNew = !this.state[kind][data.id];
+      // same merge rule as the server: a stale echo never overwrites a newer local case
+      if (kind === "cases") { if (!this.mergeLocal(kind, data) && !isNew) return; }
+      else this.state[kind][data.id] = { ...(this.state[kind][data.id] || {}), ...data };
       this.emit({ type: "record", kind, data, isNew });
     });
     es.addEventListener("clock", (ev) => { this.state.clockOffsetMs = JSON.parse(ev.data).clockOffsetMs; this.refresh(); this.emit({ type: "clock" }); });

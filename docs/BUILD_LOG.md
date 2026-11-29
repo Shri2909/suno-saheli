@@ -28,3 +28,9 @@ Every entry: step · result · deviations · next step.
   CI run 46323050115 GREEN on a clean ubuntu runner: docker compose up --build, /health, / and /asha show the app, /api/tts "key not set"; tests + e2e on Node 22.
   Local Docker still needs the user's re-login (CI is the gate evidence until then).
 - NEXT: Phase K — deck (15 pages, D12 §8 + D11 §5) as HTML -> PDF; video kit (.srt + shot list); then version 1.0.0 + tag v-round2 at freeze.
+- 05:01 Phase K artefacts: deck PDF (15 pages, 186 KB, all D11 §5 checks OK; only the YouTube link left), video kit
+  (round2/video/subs.srt 34 cues / 168 s + RECORDING_GUIDE.md), round2/FORM_SHEET.md, docs/insight_test.md (kill rule committed before calls).
+  render.yaml added for the optional live link. Names lint clean; no dial link; no secrets.
+  I0 code review (low): 3 findings fixed — partial case update vs level check; SSE echo now merges by updatedAt; endless upload cut after 413.
+  npm test PASS 57 · e2e PASS 20.
+- NEXT (user): re-login for local Docker, Render sign-in, 2 user calls, Rekha's recording, video. Then version 1.0.0 + tag v-round2.

@@ -96,7 +96,7 @@ export class Store {
     if (!data || typeof data !== "object") return "bad data";
     if (typeof data.id !== "string" || !ID_RE.test(data.id)) return "bad id";
     if (kind === "followups" && data.reached === true && !FACILITIES.includes(data.facility)) return "facility required";
-    if (kind === "cases" && !LEVELS.includes(data.level)) return "bad level";
+    if (kind === "cases" && !LEVELS.includes(data.level ?? this.state.cases[data.id]?.level)) return "bad level";
     const clean = {};
     for (const k of SCHEMA[kind]) if (data[k] !== undefined) clean[k] = data[k];
     clean.receivedAt = Date.now();
