@@ -48,7 +48,11 @@ const shot = async (name) => { await sleep(700); const r = await cdp("Page.captu
 const waitFor = async (expr, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js(expr)) return true; await sleep(150); } return false; };
 const key = (k) => js(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", bubbles: true }))`);
 /** Press a key every 600 ms until the condition holds (the flow may still be speaking). */
-const pressUntil = async (k, cond, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { await key(k); if (await waitFor(cond, 600)) return true; } return false; };
+const pressUntil = async (k, cond, ms = 20000) => {
+  const t = Date.now();
+  while (Date.now() - t < ms) { if (await js(cond)) return true; await key(k); if (await waitFor(cond, 900)) return true; }
+  return false;
+};
 const state = async () => (await fetch(`${BASE}/api/state`)).json();
 
 await cdp("Runtime.enable"); await cdp("Log.enable"); await cdp("Page.enable");
@@ -89,7 +93,8 @@ try {
   console.log("asha path");
   await cdp("Page.navigate", { url: `${BASE}/asha?c=${live.id}` });
   ok(await waitFor(`!!document.querySelector('[data-case="${live.id}"]')`, 10000), "the live case appears on /asha");
-  ok(await waitFor(`document.querySelector(".c-card")?.dataset.case === "${live.id}"`, 3000), "the live RED case is first in the risk order");
+  // D09 §10.4: riskSort is NOT changed to newest-first; the judge's own case is highlighted (blue outline + ribbon) instead.
+  ok(await waitFor(`document.querySelector('[data-case="${live.id}"]')?.classList.contains("is-mine") && !document.getElementById("ribbon").hidden`, 3000), "the judge's case is highlighted with the ribbon");
   await shot("a1-today");
   await js(`document.querySelector('[data-case="${live.id}"] [data-act="close"]').click()`);
   ok(await pressUntil("1", `!!document.querySelector('.c-tile[data-value="phc"]')`, 20000), "close: reached (key 1) asks where");

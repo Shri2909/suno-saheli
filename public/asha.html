@@ -2,10 +2,74 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Suno Saheli · आशा दीदी</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Suno Saheli — Rekha didi's (ASHA) screen: open cases, spoken round, close only when she reaches care.">
+<meta name="theme-color" content="#2E3A8C">
+<title>Suno Saheli · आशा दीदी · ASHA</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/pages/asha.js"></script>
 </head>
-<body>
-<main><h1>सुनो सहेली — आशा दीदी · Suno Saheli — ASHA</h1><p>Rekha Devi · Bakraur</p></main>
+<body data-screen="today" data-page="asha">
+<a class="c-skip" href="#cards">Skip to the cases</a>
+<header class="c-top">
+  <div class="c-brand"><span class="c-brand__hi">सुनो सहेली</span><span class="c-brand__en">Suno Saheli · ASHA view</span></div>
+  <div class="c-top__chips">
+    <span id="speaker-chip" class="c-speaker" data-who="saheli" aria-live="polite"></span>
+    <span id="engine-chip" class="c-engine" title="Which voice is speaking">🔊</span>
+    <span id="sync-dot" class="c-sync" data-state="ok" title="Synced"></span>
+    <button id="captions-toggle" class="c-captoggle" type="button" aria-pressed="true" title="English captions">EN</button>
+  </div>
+</header>
+
+<main class="c-stage" id="stage">
+  <div class="c-asha-head">
+    <div class="c-who"><span class="c-who__avatar" aria-hidden="true">रे</span>
+      <div><div class="c-who__name">रेखा देवी · Rekha Devi</div><div class="c-who__sub">आशा · Bakraur, Bodh Gaya block, Gaya</div></div></div>
+    <span id="clock" class="c-clock">अभी · now</span>
+  </div>
+  <div id="ribbon" class="c-ribbon" hidden></div>
+  <div class="c-row" id="toolbar">
+    <button id="btn-round" class="c-btn c-btn--primary" type="button"><span class="c-btn__hi">🎧 आज की सूची सुनिए</span><span class="c-btn__en">Hear today's list (eyes-free round)</span></button>
+    <button id="btn-clock" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">⏩ +24 घंटे</span><span class="c-btn__en">Demo: skip 24 hours</span></button>
+    <button id="btn-reset" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">↺ डेमो रीसेट</span><span class="c-btn__en">Reset demo data</span></button>
+  </div>
+  <div id="reset-confirm" class="c-row" hidden>
+    <button id="btn-reset-yes" class="c-btn c-btn--red" type="button"><span class="c-btn__hi">हाँ, रीसेट करें</span><span class="c-btn__en">Yes, reset</span></button>
+    <button id="btn-reset-no" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">नहीं</span><span class="c-btn__en">Cancel</span></button>
+  </div>
+  <div id="stats" class="c-stats"></div>
+  <div id="banners" class="c-banners"></div>
+
+  <section id="panel" class="c-panel" hidden aria-live="polite">
+    <div class="c-say">
+      <p id="line-hi" class="c-say__hi"></p>
+      <p id="line-ro" class="c-say__ro"></p>
+      <p id="line-en" class="c-say__en"></p>
+    </div>
+    <progress id="clip-progress" class="c-progress" max="1" value="0" hidden></progress>
+    <button id="orb" class="c-orb c-orb--mini" type="button" data-state="idle" aria-label="बोलिए · Speak"><span class="c-orb__ring" aria-hidden="true"></span><span class="c-orb__icon" aria-hidden="true">🎤</span></button>
+    <p id="transcript" class="c-transcript" hidden></p>
+    <div id="mila" class="c-mila" hidden></div>
+    <div id="tiles" class="c-tiles" hidden></div>
+    <div id="chips" class="c-chips" hidden></div>
+    <div id="actions" class="c-actions"></div>
+    <form id="typed" class="c-typed" autocomplete="off">
+      <label for="typed-input" class="c-typed__label">लिखकर बताइए · Type instead</label>
+      <input id="typed-input" class="c-typed__input" type="text" placeholder="जैसे: PHC पहुँच गई">
+      <button class="c-btn c-btn--ghost" type="submit">भेजें · Send</button>
+    </form>
+  </section>
+
+  <div id="cards" class="c-cards" aria-live="polite"></div>
+</main>
+
+<footer class="c-foot">
+  <span class="c-foot__hi">केस तभी बंद होता है जब माँ अस्पताल पहुँच जाए।</span>
+  <span class="c-foot__en">A case closes only when she reaches a facility. Demo: all people are fictional.</span>
+  <a class="c-foot__link" href="/" target="_blank" rel="noopener">माँ की स्क्रीन · Mother's screen</a>
+  <span id="version" class="c-foot__v"></span>
+</footer>
+<noscript><p class="c-noscript">Suno Saheli needs JavaScript. Please enable it.</p></noscript>
 </body>
 </html>

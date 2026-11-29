@@ -18,3 +18,9 @@ Every entry: step · result · deviations · next step.
   * Exact-keyword claim: a token that is an exact keyword of any sign is never fuzzy-matched to another sign (blur≠blood).
   * Server readBody keeps draining after overflow so the 413 reply reaches the client (was a socket reset).
 - NEXT: Phase E — config, capabilities, voice/audio, earcons, prompts (D05 §13), tts, stt, flows/engine.
+- 01:50 Phase E+F done (voice layer, engine, mother M1–M8, family "Do Awaazein", store, app.css). Barge-in by tap added (e2e caught lost taps during speech).
+- 04:48 Phase G done: /asha (A1 today, live SSE arrival, escalation badges, barrier stats, ₹ estimate, +24h, inline reset, A2 round, A3 voice/keypad close needing a facility).
+  npm test PASS 57 · e2e PASS 19 (mother no-mic path + ASHA close + escalation, 0 console errors / CSP violations).
+  Deviation: riskSort unchanged per D09 §10.4; the judge's case is highlighted (blue outline + ribbon) instead of sorted first.
+  Added a 400 ms tap/key guard after screen changes (double-press must not answer the next question).
+- NEXT: Phase H polish + Phase I0 quality gate, then Phase I (README, LICENSE, CI, Docker gate, tag).

@@ -7,7 +7,11 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 let waiters = [];
+let screenAt = 0;
+/** Ignore a tap/key that lands within 400 ms of a screen change (a double-press must not answer the next question). */
+const GUARD_MS = 400;
 function emit(evt) {
+  if ((evt.kind === "key" || evt.kind === "tile") && Date.now() - screenAt < GUARD_MS) return;
   const keep = [];
   for (const w of waiters) { if (w.kinds.includes(evt.kind)) w.resolve(evt); else keep.push(w); }
   waiters = keep;
@@ -47,7 +51,7 @@ export const ui = {
   },
   emit,
 
-  screen(name) { document.body.dataset.screen = name; },
+  screen(name) { if (document.body.dataset.screen !== name) screenAt = Date.now(); document.body.dataset.screen = name; },
   level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
   orb(state) { const o = $("orb"); if (!o) return; o.dataset.state = state; o.setAttribute("aria-busy", String(state === "thinking")); },
 
