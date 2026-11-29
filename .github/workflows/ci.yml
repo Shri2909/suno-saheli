@@ -1,0 +1,39 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit, golden, fuzz, smoke, static
+        run: npm test
+      - name: End-to-end (headless Chrome)
+        run: node tests/e2e.mjs --shots=e2e-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e-shots
+  docker-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .env present (the app must start without one)
+        run: test ! -f .env
+      - name: docker compose up (fresh build, no keys)
+        run: docker compose up -d --build
+      - name: Wait for /health
+        run: for i in $(seq 1 30); do curl -fsS http://localhost:3000/health && exit 0; sleep 2; done; docker compose logs; exit 1
+      - name: The port shows the real app
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q "Suno Saheli"
+          curl -fsS http://localhost:3000/asha | grep -q "Suno Saheli"
+          curl -s -X POST http://localhost:3000/api/tts -H 'content-type: application/json' -d '{"text":"x"}' | grep -q "key not set"
+      - name: Down
+        if: always()
+        run: docker compose down -v

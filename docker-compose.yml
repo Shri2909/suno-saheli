@@ -8,6 +8,10 @@ services:
       - PORT=3000
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - SEED_DEMO=${SEED_DEMO:-true}
+      - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-saarika:v2.5}
+      - SARVAM_TTS_MODEL=${SARVAM_TTS_MODEL:-bulbul:v2}
+      - SARVAM_TTS_SPEAKER=${SARVAM_TTS_SPEAKER:-anushka}
+      - SARVAM_DAILY_CAP=${SARVAM_DAILY_CAP:-300}
     volumes:
       - suno-data:/app/data
     init: true
