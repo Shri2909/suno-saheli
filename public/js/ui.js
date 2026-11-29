@@ -23,6 +23,7 @@ export const ui = {
 
   init() {
     document.body.dataset.captions = this.captions;
+    this.speaker(document.body.dataset.page === "asha" ? "saheli" : "mother");
     $("orb")?.addEventListener("click", () => emit({ kind: "orb" }));
     $("typed")?.addEventListener("submit", (e) => {
       e.preventDefault();

@@ -104,6 +104,11 @@ try {
   await js(`document.getElementById("btn-clock").click()`);
   ok(await waitFor(`[...document.querySelectorAll(".c-badge--esc")].length >= 3`, 8000), "+24h shows ANM escalation badges");
   await shot("a1-after-24h");
+  // desktop (judge laptop) captures
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp("Page.navigate", { url: `${BASE}/asha` }); await waitFor(`!!document.querySelector(".c-card")`); await shot("desk-asha");
+  await cdp("Page.navigate", { url: `${BASE}/` }); await waitFor(`!!document.body.dataset.screen`); await shot("desk-home");
+  ok(await js(`document.documentElement.scrollWidth <= window.innerWidth`), "no horizontal scroll at 1280 px");
   ok(errors.length === 0, "0 console errors / CSP violations", errors.slice(0, 5).join(" | "));
 } catch (e) {
   failed++; console.log("  ✗ e2e crashed:", e.message);

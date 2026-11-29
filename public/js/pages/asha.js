@@ -6,7 +6,7 @@ import { store } from "../store.js";
 import { ui } from "../ui.js";
 import { engine } from "../flows/engine.js";
 import { closeCase, runRound, ASHA_ID, FACILITY, BARRIER } from "../flows/round.js";
-import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrierStats, incentiveFor, hoursAgo } from "../shared/caselogic.js";
+import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrierStats, incentiveFor } from "../shared/caselogic.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
 import { unlock } from "../voice/audio.js";
 import { earcon } from "../voice/earcons.js";
@@ -31,6 +31,11 @@ const ESC_TEXT = {
   yellow_48h: ["48 घंटे में जाँच नहीं", "Not checked in 48 h"],
   family_refused: ["घर वालों ने दो बार मना किया", "Family refused twice"],
 };
+/** "33 घंटे पहले · 33 h ago" (Devanagari + English, never mixed script). */
+function ago(ts, now) {
+  const h = Math.max(0, (now - ts) / 3600000);
+  return h < 1 ? `${Math.round(h * 60)} मिनट पहले · ${Math.round(h * 60)} min ago` : `${Math.round(h)} घंटे पहले · ${Math.round(h)} h ago`;
+}
 const LEVEL = { RED: "🔴 लाल · RED", YELLOW: "🟡 पीला · YELLOW", GREEN: "🟢 हरा · GREEN" };
 
 function card(c, now) {
@@ -41,7 +46,7 @@ function card(c, now) {
   const title = el("div", "c-card__title");
   title.append(el("span", null, c.motherName || "—"), el("span", "c-card__level", LEVEL[c.level] || c.level));
   const signs = (c.signs || []).map((s) => SIGN_BY_CODE[s]).filter(Boolean);
-  const meta = el("div", "c-card__meta", `${c.village || ""} · ${c.months ? c.months + " महीने · months" : ""} · ${hoursAgo(c.createdAt, now)} पहले · ago`);
+  const meta = el("div", "c-card__meta", `${c.village || ""} · ${c.months ? c.months + " महीने · months" : ""} · ${ago(c.createdAt, now)}`);
   const main = el("div");
   main.append(title, meta, el("div", "c-card__meta", signs.map((s) => `${s.hi} · ${s.en}`).join("  |  ")));
   const acts = el("div", "c-card__acts");

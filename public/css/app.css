@@ -207,3 +207,9 @@ body[data-page="asha"] .c-stage { max-width: 760px; align-items: stretch; }
 .c-orb--mini { width: 72px !important; box-shadow: var(--shadow-1); }
 .c-orb--mini .c-orb__icon { font-size: 1.6rem; }
 body[data-page="asha"] .c-say { min-height: 0; }
+
+/* brand + header chips stay legible on full-bleed verdict surfaces */
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-brand__hi,
+body[data-level="GREEN"]:is([data-screen="verdict"], [data-screen="resume"]) .c-brand__hi { color: var(--white); }
+body[data-level]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-speaker,
+body[data-level]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-engine { color: var(--ink-900); }
