@@ -27,7 +27,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), "suno-chrome-"));
 const chrome = spawn("google-chrome", ["--headless=new", `--remote-debugging-port=${DBG}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check",
   "--autoplay-policy=no-user-gesture-required", "--disable-gpu", "--window-size=412,915", "about:blank"], { stdio: "ignore" });
 let wsUrl = null;
-for (let i = 0; i < 50 && !wsUrl; i++) { try { const t = await (await fetch(`http://127.0.0.1:${DBG}/json/list`)).json(); wsUrl = t.find((x) => x.type === "page")?.webSocketDebuggerUrl; } catch { /* booting */ } await sleep(200); }
+for (let i = 0; i < 150 && !wsUrl; i++) { try { const t = await (await fetch(`http://127.0.0.1:${DBG}/json/list`)).json(); wsUrl = t.find((x) => x.type === "page")?.webSocketDebuggerUrl; } catch { /* booting */ } await sleep(200); }
 if (!wsUrl) throw new Error("chrome did not start");
 
 const ws = new WebSocket(wsUrl);
