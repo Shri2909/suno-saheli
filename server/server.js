@@ -57,13 +57,14 @@ function sendJson(res, code, obj) {
 function readBody(req, max) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    let size = 0;
+    let size = 0, over = false;
     req.on("data", (c) => {
+      if (over) return; // keep draining so the 413 reply reaches the client
       size += c.length;
-      if (size > max) { reject(Object.assign(new Error("payload too large"), { code: 413 })); req.destroy(); return; }
+      if (size > max) { over = true; chunks.length = 0; reject(Object.assign(new Error("payload too large"), { code: 413 })); return; }
       chunks.push(c);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("end", () => { if (!over) resolve(Buffer.concat(chunks)); });
     req.on("error", reject);
   });
 }

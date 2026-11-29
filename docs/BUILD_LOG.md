@@ -8,3 +8,13 @@ Every entry: step · result · deviations · next step.
 - 01:20 Phase A: project permission allowlist write was blocked by the safety classifier (self-granting permissions). Session runs in auto mode; user may add the allowlist manually. Not a blocker.
 - 01:20 Phase A0 pending (user): ffmpeg install, close other session, re-login for docker group.
 - NEXT: Phase B — server changes C-01, C-02(unsure, turns, msToVerdict), C-04, C-05, C-06, C-07, C-08, C-14..C-16; asha.html stub.
+- 01:20 Phase B done: routes, config, seed 40, 5 escalations, C-07/C-14/C-15/C-16 verified by curl. Pushed.
+- NEXT: Phase C — ids.js, verify lexicon.js/nlu.js vs D09 §2.2 + D12 §2, triage.js, intents.js.
+- 01:31 Phase C+D done: ids, lexicon (D08 §10 + D12 §2), nlu (D08 §8–§9), triage (D12 §2.2 rules), intents (D00 §5.1), golden.js (70 cases), tests/run.mjs.
+  npm test: PASS 57 checks · golden 70/70 · false GREEN 0 · fuzz 5000/5000 · smoke S1–S13 + S12 leak check · static S14.
+  Deviations (logged, binding docs respected):
+  * Dropped LEX generic "tabiyat"/"tabiyat kharab" from A14 unwell (golden g09 is binding; "tabiyat theek nahi" kept).
+  * Added common verbs (gaya, hua, aya, pad, men…) to the stoplist; "pad" also means sanitary pad, never fits.
+  * Exact-keyword claim: a token that is an exact keyword of any sign is never fuzzy-matched to another sign (blur≠blood).
+  * Server readBody keeps draining after overflow so the 413 reply reaches the client (was a socket reset).
+- NEXT: Phase E — config, capabilities, voice/audio, earcons, prompts (D05 §13), tts, stt, flows/engine.
