@@ -1,5 +1,69 @@
 <!doctype html>
 <html lang="hi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suno Saheli</title></head>
-<body><h1>सुनो सहेली — Suno Saheli</h1><p>Uski awaaz, ilaaj tak. (Build in progress)</p></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Suno Saheli — a voice-first maternal danger-sign loop. Her voice, all the way to care.">
+<meta name="theme-color" content="#2E3A8C">
+<title>Suno Saheli · सुनो सहेली</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/pages/mother.js"></script>
+</head>
+<body data-screen="boot" data-page="mother">
+<a class="c-skip" href="#line-hi">Skip to the conversation</a>
+<header class="c-top">
+  <div class="c-brand"><span class="c-brand__hi">सुनो सहेली</span><span class="c-brand__en">Suno Saheli</span></div>
+  <div class="c-top__chips">
+    <span id="speaker-chip" class="c-speaker" data-who="saheli" aria-live="polite"></span>
+    <span id="engine-chip" class="c-engine" title="Which voice is speaking">🎤 hi-IN</span>
+    <span id="sync-dot" class="c-sync" data-state="ok" title="Synced"></span>
+    <button id="captions-toggle" class="c-captoggle" type="button" aria-pressed="true" title="English captions">EN</button>
+  </div>
+</header>
+
+<main class="c-stage" id="stage">
+  <div id="banners" class="c-banners"></div>
+  <div class="c-dialler" aria-hidden="true">
+    <span class="c-dialler__num">102</span>
+    <span class="c-dialler__ribbon">डेमो · असली कॉल बंद · Demo — real call disabled</span>
+  </div>
+  <div class="c-ashavoice" aria-hidden="true"><span class="c-ashavoice__avatar">रे</span><span>रेखा दीदी की आवाज़ · Rekha didi's own voice</span></div>
+
+  <section class="c-say" aria-live="polite">
+    <p id="line-hi" class="c-say__hi">बताइए दीदी, क्या हो रहा है?</p>
+    <p id="line-ro" class="c-say__ro">Bataiye didi, kya ho raha hai?</p>
+    <p id="line-en" class="c-say__en">Tell me, didi, what's happening?</p>
+  </section>
+
+  <progress id="clip-progress" class="c-progress" max="1" value="0" hidden></progress>
+
+  <button id="orb" class="c-orb" type="button" data-state="idle" aria-label="दबाइए और बोलिए · Tap and speak">
+    <span class="c-orb__ring" aria-hidden="true"></span>
+    <span class="c-orb__icon" aria-hidden="true">🎤</span>
+    <span class="c-orb__label">दबाइए और बोलिए</span>
+    <span class="c-orb__en">Tap and speak</span>
+  </button>
+
+  <p id="transcript" class="c-transcript" hidden></p>
+  <div id="mila" class="c-mila" hidden></div>
+  <div id="tiles" class="c-tiles" hidden></div>
+  <div id="chips" class="c-chips" hidden></div>
+  <div id="actions" class="c-actions"></div>
+
+  <form id="typed" class="c-typed" autocomplete="off">
+    <label for="typed-input" class="c-typed__label">लिखकर बताइए · Type instead</label>
+    <input id="typed-input" class="c-typed__input" type="text" inputmode="text" placeholder="जैसे: नीचे से ख़ून आ रहा है">
+    <button class="c-btn c-btn--ghost" type="submit">भेजें · Send</button>
+  </form>
+</main>
+
+<footer class="c-foot">
+  <span class="c-foot__hi">यह जाँच-सहायक है, इलाज नहीं।</span>
+  <span class="c-foot__en">A triage aid, not a diagnosis. Demo: all people are fictional; 102 is simulated.</span>
+  <a class="c-foot__link" href="/asha" target="_blank" rel="noopener">आशा दीदी की स्क्रीन · ASHA view</a>
+  <span id="version" class="c-foot__v"></span>
+</footer>
+<noscript><p class="c-noscript">Suno Saheli needs JavaScript. Please enable it.</p></noscript>
+</body>
 </html>

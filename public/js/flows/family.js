@@ -1,0 +1,94 @@
+// Suno Saheli — M6 "Do Awaazein" (Two Voices) family step (D09 §3.2, APPROVED_IDEA §4).
+// Speaks to the person who decides, in a voice they trust (Rekha didi's own recording), then asks yes/no.
+// SAFETY: no STOP in this step — "ruko" is an objection, never a mute (G_FAM cannot return STOP).
+import { engine } from "./engine.js";
+import { playUrl } from "../voice/audio.js";
+import { audioExists } from "../voice/tts.js";
+import { earcon } from "../voice/earcons.js";
+import { store } from "../store.js";
+import { newId } from "../shared/ids.js";
+import { ui } from "../ui.js";
+import { C } from "../config.js";
+
+const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR" };
+const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
+
+/**
+ * Run the family step for a RED case.
+ * @returns {Promise<"yes"|"refused"|"nobody">}
+ */
+export async function runFamily({ caseId, signSlot, cfg, session, save }) {
+  const act = (type, detail) => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId, at: store.now(), type, by: "family", detail } }]);
+  ui.level("RED");
+  ui.screen("family");
+  ui.mila([]);
+  ui.actions([]);
+
+  // 1) who is home?
+  const who = await engine.ask("F_SPEAKER", "G_WHO", {
+    speaker: "family", allowStop: false, reask: ["F_WHO_REASK"],
+    tiles: [
+      { value: "saas", intent: "WHO_SAAS", hi: "सास", en: "Mother-in-law", icon: "👵", key: "1" },
+      { value: "pati", intent: "WHO_PATI", hi: "पति", en: "Husband", icon: "👨", key: "2" },
+      { value: "other", intent: "WHO_OTHER", hi: "कोई और", en: "Someone else", icon: "🧑", key: "3" },
+      { value: "nobody", intent: "WHO_NOBODY", hi: "कोई नहीं", en: "Nobody", icon: "🏠", key: "4" },
+    ],
+  });
+  if (who.intent === "WHO_NOBODY") return "nobody";
+  const addr = ADDR[who.intent] || null;
+
+  // 2) the danger, in the government's words
+  if (addr) await engine.say(addr, {}, { speaker: "family" });
+  await engine.say("F_DANGER", { sign: signSlot }, { speaker: "family" });
+
+  // 3) Rekha didi's own voice (the signature moment) — or the honest fallback, never a fake Rekha
+  let url = store.ashaMessageUrl("asha_rekha", cfg);
+  if (url && !(await audioExists(url))) url = null; // seeded file not recorded yet -> honest fallback line
+  let played = false;
+  if (url) {
+    await engine.say("F_ASHA_INTRO", {}, { speaker: "family" });
+    ui.speaker("asha_voice");
+    ui.line({ hi: "मैं रेखा दीदी बोल रही हूँ। अगर सहेली ख़तरे का निशान बताए, तो देर मत कीजिए — 102 मुफ़्त है, अभी अस्पताल ले जाइए।", ro: "Main Rekha didi bol rahi hoon…", en: "This is Rekha didi. If Saheli says there's a danger sign, don't delay — 102 is free; take her to hospital now." });
+    document.body.dataset.ashaVoice = "1";
+    const r = await playUrl(url, { timeoutMs: C.REC_MAX_MS + 2000, onProgress: (p) => ui.progress(p) });
+    delete document.body.dataset.ashaVoice;
+    ui.progress(null);
+    played = r.ok;
+    act("asha_clip_played", { completed: !!r.completed, source: url.startsWith("/audio/") ? "seed" : "recorded", ok: r.ok });
+  }
+  if (!played) await engine.say("F_ASHA_FALLBACK", {}, { speaker: "family" });
+
+  // 4) firm line, then yes / no (two refusals escalate)
+  await engine.say("F_FIRM", {}, { speaker: "family" });
+  let refusals = session.refusals || 0;
+  let first = true;
+  while (true) {
+    const ans = await engine.ask(first ? "F_ASK" : "F_ASK", "G_FAM", {
+      speaker: "family", allowStop: false, timeoutMs: C.FAMILY_LISTEN_MS, reask: ["F_ASK_UNCLEAR"],
+      tiles: [
+        { value: "yes", intent: "FAMILY_YES", hi: "हाँ, ले जा रहे हैं", en: "Yes, we're taking her", icon: "✅", key: "1", tone: "go" },
+        { value: "no", intent: "FAMILY_NO", hi: "नहीं", en: "No", icon: "❌", key: "2", tone: "stop" },
+      ],
+      showTilesAtStart: true,
+    });
+    first = false;
+    if (ans.intent === "FAMILY_YES") {
+      await act("family_yes", { via: ans.via });
+      earcon("done");
+      await engine.say("F_YES", {}, { speaker: "family" });
+      return "yes";
+    }
+    // FAMILY_NO, an objection, or silence (timedOut) all count as one refusal
+    refusals += 1;
+    session.refusals = refusals;
+    save();
+    await act("family_no", { via: ans.timedOut ? "silence" : "words", intent: ans.intent || "SILENCE", words: ans.words || "" });
+    if (refusals >= C.REFUSALS_TO_ESCALATE) {
+      await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId, at: store.now(), type: "family_refused", by: "family" } }]);
+      earcon("error");
+      await engine.say("F_REFUSED", {}, { speaker: "family" });
+      return "refused";
+    }
+    await engine.say(OBJ_REPLY[ans.intent] || "F_REASK", {}, { speaker: "family" });
+  }
+}

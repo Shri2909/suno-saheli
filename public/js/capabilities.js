@@ -1,0 +1,49 @@
+// Suno Saheli — one-shot capability detection + bilingual banners (D07 F01–F05).
+const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+export const caps = {
+  secure: typeof window !== "undefined" && window.isSecureContext,
+  stt: typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+  synth: typeof window !== "undefined" && "speechSynthesis" in window,
+  recorder: typeof window !== "undefined" && "MediaRecorder" in window,
+  android: /Android/i.test(ua),
+  firefox: /Firefox\//i.test(ua),
+  micPerm: "unknown", // granted | denied | prompt | unknown
+  hiVoice: false,
+  online: typeof navigator !== "undefined" ? navigator.onLine !== false : true,
+};
+
+/** Banner texts: Devanagari · English (shown above the orb; the flow always keeps a tap/type path). */
+export const BANNERS = {
+  insecure: { hi: "माइक के लिए localhost या https चाहिए — तस्वीर दबाइए या लिखिए।", en: "The mic needs localhost or https — tap a picture or type instead." },
+  no_stt: { hi: "इस ब्राउज़र में बोलकर नहीं चलेगा — Chrome में खोलिए, या तस्वीर दबाइए।", en: "Voice input isn't supported here — open in Chrome, or tap a picture." },
+  mic_denied: { hi: "माइक बंद है — ऊपर 🔒 दबाकर Allow कीजिए, या तस्वीर दबाइए।", en: "The mic is blocked — click 🔒 above and Allow, or tap a picture." },
+  offline: { hi: "इंटरनेट नहीं है — मैं सुन नहीं पा रही। बटन दबाइए।", en: "No internet, so I can't hear you — please use the buttons." },
+  no_voice: { hi: "इस कंप्यूटर में हिंदी आवाज़ नहीं है — हर बात यहाँ लिखी दिखेगी।", en: "No Hindi voice on this computer — every line is shown as text." },
+};
+
+/** Detect async capabilities (mic permission, Hindi voice). Never throws. */
+export async function detect() {
+  try {
+    const p = await navigator.permissions?.query({ name: "microphone" });
+    if (p) { caps.micPerm = p.state; p.onchange = () => { caps.micPerm = p.state; }; }
+  } catch { /* not supported (Firefox) */ }
+  caps.hiVoice = await new Promise((resolve) => {
+    if (!caps.synth) return resolve(false);
+    const check = () => speechSynthesis.getVoices().some((v) => /^hi(-|_|$)/i.test(v.lang));
+    if (check()) return resolve(true);
+    const t = setTimeout(() => resolve(check()), 1200);
+    speechSynthesis.addEventListener?.("voiceschanged", () => { clearTimeout(t); resolve(check()); }, { once: true });
+  });
+  return caps;
+}
+
+/** Which banners apply now (most important first). */
+export function activeBanners() {
+  const out = [];
+  if (!caps.secure) out.push("insecure");
+  else if (!caps.stt) out.push("no_stt");
+  else if (caps.micPerm === "denied") out.push("mic_denied");
+  if (!caps.online) out.push("offline");
+  if (caps.synth && !caps.hiVoice) out.push("no_voice");
+  return out;
+}

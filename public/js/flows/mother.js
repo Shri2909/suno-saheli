@@ -1,0 +1,336 @@
+// Suno Saheli — mother screen `/` state machine M1–M8 (D09 §3.1, D03).
+// One narrow loop: speak -> verdict (RED in <=3 turns) -> simulated 102 -> "Do Awaazein" family step -> barrier -> sent.
+// Invariants: no transition lowers a level; GREEN only via SCREEN_CLEAR (triage.js); the case is written exactly once.
+import { engine } from "./engine.js";
+import { runFamily } from "./family.js";
+import { parseAlternatives } from "../shared/nlu.js";
+import { prompt, fill } from "../voice/prompts.js";
+import { evaluate, isRedNow } from "../shared/triage.js";
+import { SCREENING } from "../shared/lexicon.js";
+import { newId } from "../shared/ids.js";
+import { earcon } from "../voice/earcons.js";
+import { unlock } from "../voice/audio.js";
+import { store } from "../store.js";
+import { ui, iconFor } from "../ui.js";
+import { C, prefs } from "../config.js";
+
+const SESSION_KEY = "suno.session.mother";
+const SLOT = { bleeding: "S_BLEEDING", headache: "S_HEADACHE", blurred_vision: "S_BLURRED", fits: "S_FITS", leaking: "S_LEAKING", reduced_movement: "S_MOVE", labour_pain: "S_LABOUR" };
+
+/** The sign fragment spoken in M_RED / M_102_SAY / F_DANGER. */
+export function signSlot(signs, reasons = []) {
+  const s = new Set(signs);
+  if (s.has("headache") && s.has("blurred_vision")) return "S_HEAD_BLUR";
+  if (s.has("headache") && s.has("swelling")) return "S_HEAD_SWELL";
+  if (s.has("headache") && s.has("abdominal_pain")) return "S_HEAD_BELLY";
+  if (reasons.includes("C2_two_yellow")) return "S_TWO_SIGNS";
+  for (const c of signs) if (SLOT[c]) return SLOT[c];
+  return "S_GENERIC";
+}
+
+const CHIPS = [
+  { hi: "नीचे से ख़ून आ रहा है", en: "bleeding from below" },
+  { hi: "सिर में बहुत दर्द और धुंधला दिख रहा है", en: "bad headache, blurry vision" },
+  { hi: "पैरों में थोड़ी सूजन है", en: "a little swelling in the feet" },
+  { hi: "सब ठीक है, बस पूछना था", en: "all fine, just asking" },
+];
+const GROUP_TILES = [
+  { value: "bleeding", intent: "SIGN", slot: "bleeding", hi: "ख़ून", en: "Bleeding", icon: iconFor("i-blood"), key: "" },
+  { value: "headache", intent: "SIGN", slot: "headache", hi: "तेज़ सिर दर्द", en: "Severe headache", icon: iconFor("i-head") },
+  { value: "fits", intent: "SIGN", slot: "fits", hi: "झटके", en: "Fits", icon: iconFor("i-fits") },
+  { value: "reduced_movement", intent: "SIGN", slot: "reduced_movement", hi: "बच्चा न हिलना", en: "Baby not moving", icon: iconFor("i-baby") },
+  { value: "yes", intent: "YES", hi: "हाँ, कुछ है", en: "Yes, something", icon: "⚠️", key: "1" },
+  { value: "no", intent: "NO", hi: "इनमें से कुछ नहीं", en: "None of these", icon: "🙂", key: "2" },
+  { value: "unsure", intent: "UNSURE", hi: "पता नहीं", en: "Not sure", icon: "🤷", key: "3" },
+];
+const YN_TILES = [
+  { value: "yes", intent: "YES", hi: "हाँ", en: "Yes", icon: "✅", key: "1", tone: "go" },
+  { value: "no", intent: "NO", hi: "नहीं", en: "No", icon: "❌", key: "2" },
+  { value: "unsure", intent: "UNSURE", hi: "पता नहीं", en: "Not sure", icon: "🤷", key: "3" },
+];
+const BARRIER_TILES = [
+  { value: "money", intent: "BARRIER", slot: "money", hi: "पैसे नहीं", en: "No money", icon: iconFor("i-rupee"), key: "1" },
+  { value: "transport", intent: "BARRIER", slot: "transport", hi: "गाड़ी नहीं", en: "No vehicle", icon: iconFor("i-vehicle"), key: "2" },
+  { value: "family_refused", intent: "BARRIER", slot: "family_refused", hi: "घर वाले मना कर रहे", en: "Family says no", icon: iconFor("i-family"), key: "3" },
+  { value: "no_one_home", intent: "BARRIER", slot: "no_one_home", hi: "घर पर कोई नहीं", en: "No one at home", icon: iconFor("i-house"), key: "4" },
+  { value: "fear", intent: "BARRIER", slot: "fear", hi: "डर लग रहा है", en: "Afraid", icon: iconFor("i-fear"), key: "5" },
+];
+const BAR_REPLY = { money: "M_BAR_MONEY", transport: "M_BAR_TRANSPORT", family_refused: "M_BAR_FAMILY", no_one_home: "M_BAR_NOONE", fear: "M_BAR_FEAR" };
+
+/**
+ * Speak while ALREADY listening for taps (barge-in by tap): a button press during speech cancels the speech and wins.
+ * After the speech ends, keep waiting (optionally with a timeout -> {kind:"timeout"}).
+ */
+async function speakThenWait(sayFn, kinds = ["button"], timeoutMs = null) {
+  const w = ui.input(kinds);
+  const spoken = sayFn().then(() => ({ kind: "spoken" }));
+  let ev = await Promise.race([w.promise, spoken]);
+  if (ev.kind !== "spoken") { engine.stop(); return ev; }
+  if (timeoutMs == null) return w.promise;
+  ev = await Promise.race([w.promise, new Promise((r) => setTimeout(() => r({ kind: "timeout" }), timeoutMs))]);
+  if (ev.kind === "timeout") w.cancel();
+  return ev;
+}
+
+export function createMother(cfg) {
+  const mom = cfg?.demoMother || { name: "Sunita Devi", village: "Bakraur", landmark: "शिव मंदिर के पास", months: C.DEFAULT_MONTHS, ashaId: "asha_rekha" };
+  let session = prefs.get(SESSION_KEY, null) || fresh();
+  let input = blankInput();
+  let t0 = 0, turns = 0;
+
+  function fresh() { return { state: "home", sub: null, caseId: null, turn: 0, retries: 0, refusals: 0, level: null, enteredAt: Date.now(), signs: [], reasons: [] }; }
+  function blankInput() { return { signs: [], denied: [], unsure: [], hedged: false, severe: [], months: mom.months ?? C.DEFAULT_MONTHS, group: null, groupSign: null, screen: {}, confirm: null, unclearTwice: false }; }
+  const save = () => prefs.set(SESSION_KEY, session);
+  const go = (state, sub = null) => { session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state); };
+  const caseRow = () => store.state.cases[session.caseId];
+
+  // ------------------------------------------------------------- M1 home
+  async function home() {
+    session = fresh(); input = blankInput(); t0 = 0; turns = 0; save();
+    go("home");
+    ui.level(null); ui.mila([]); ui.tiles([]); ui.transcript(""); ui.progress(null);
+    ui.chips(CHIPS);
+    ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }]);
+    ui.line(engineLine("M_HOME_PROMPT"));
+    ui.orb("idle");
+    ui.speaker("mother");
+    while (true) {
+      const ev = await ui.input(["orb", "chip", "typed", "button"]).promise;
+      unlock();
+      if (!t0) t0 = Date.now();
+      if (ev.kind === "button" && ev.value === "call102") { await handover(); return; }
+      if (ev.kind === "orb") {
+        if (!prefs.get("suno.seen", null)) { prefs.set("suno.seen", { at: Date.now() }); await engine.say("X_MIC_ASK"); }
+        return listening(null);
+      }
+      if (ev.kind === "chip" || ev.kind === "typed") return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] });
+    }
+  }
+  const engineLine = (id) => fill(prompt(id));
+
+  // ------------------------------------------------------------- M2 listening (free speech)
+  async function listening(preset) {
+    go("listening");
+    ui.chips([]);
+    ui.actions([{ id: "call102", hi: "📞 102", en: "Free ambulance", tone: "red" }]);
+    let fails = 0;
+    let res = preset;
+    while (true) {
+      if (!res) {
+        await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
+        ui.chips(CHIPS);
+        res = await engine.turn({ kinds: ["chip", "typed", "button", "tile", "key"] });
+      }
+      if (res.via === "button" && res.value === "call102") return handover();
+      if (res.via === "button" && res.value === "stop") return home();
+      const alts = res.alternatives?.length ? res.alternatives : res.text ? [{ transcript: res.text, confidence: res.confidence ?? 1 }] : [];
+      const p = alts.length ? parseAlternatives(alts, { months: input.months }) : null;
+      if (p?.command === "STOP") return home();
+      if (p && (p.signs.length || p.unsure.length || p.hedged)) {
+        turns++;
+        Object.assign(input, { signs: p.signs, denied: p.negated, unsure: p.unsure, hedged: p.hedged, severe: p.severe });
+        session.herWords = alts[0]?.transcript || "";
+        ui.mila(p.signs, p.negated);
+        ui.chips([]);
+        if (isRedNow(p.signs, input.months, p.severe)) return verdict();
+        return group();
+      }
+      fails++;
+      turns++;
+      if (fails >= C.MAX_RETRIES) { input.unclearTwice = true; earcon("error"); return group(true); }
+      await engine.say(res.error === "silence" || !res.text ? "M_INTAKE_REASK1" : "X_NOISE");
+      res = await engine.turn({ kinds: ["chip", "typed", "button", "tile", "key"] });
+    }
+  }
+
+  // ------------------------------------------------------------- M3 group (danger question, then screening)
+  async function group(tilesFirst = false) {
+    go("group", "danger");
+    ui.chips([]);
+    ui.actions([{ id: "call102", hi: "📞 102", en: "Free ambulance", tone: "red" }]);
+    const g = await engine.ask("M_Q_GROUP", "G_GROUP", { tiles: GROUP_TILES, reask: ["M_Q_GROUP_REASK1"], showTilesAtStart: tilesFirst });
+    turns++;
+    if (g.intent === "BUTTON" && g.slot === "call102") return handover();
+    if (g.intent === "STOP") return home();
+    if (g.intent === "SIGN") { input.group = "YES"; input.groupSign = g.slot; return verdict(); }
+    if (g.intent === "YES") { input.group = "YES"; return verdict(); }
+    if (g.intent === "UNSURE" || !g.intent) { input.group = "UNSURE"; return verdict(); }
+    input.group = "NO";
+    if (input.signs.length) return verdict(); // a YELLOW sign + no hidden RED
+    return screen();
+  }
+
+  async function screen() {
+    go("group", "screen");
+    await engine.say("M_SCREEN_INTRO");
+    for (const q of SCREENING) {
+      if (q.onlyIf && !q.onlyIf(input.months)) continue;
+      session.sub = q.id; save();
+      const a = await engine.ask(q.prompt, "G_YN", { tiles: YN_TILES, reask: [`${q.prompt}_R1`, "M_YN_TAP"] });
+      if (a.intent === "BUTTON" && a.slot === "call102") return handover();
+      if (a.intent === "STOP") return home();
+      const ans = a.intent === "YES" ? "YES" : a.intent === "NO" ? "NO" : "UNSURE";
+      input.screen[q.id] = ans;
+      if (ans !== "NO") return verdict();
+    }
+    session.sub = "confirm"; save();
+    const c = await engine.ask("M_GREEN_CONFIRM", "G_YN", { tiles: YN_TILES, readback: true, reask: ["M_GREEN_CONFIRM_R1"] });
+    input.confirm = c.intent === "YES" ? "YES" : c.intent === "NO" ? "NO" : "UNSURE";
+    return verdict();
+  }
+
+  // ------------------------------------------------------------- M4 verdict (writes the case exactly once)
+  async function verdict() {
+    const r = evaluate(input);
+    const level = r.level || "YELLOW";
+    const signs = [...new Set([...input.signs, ...(input.groupSign ? [input.groupSign] : []), ...SCREENING.filter((q) => input.screen[q.id] === "YES").flatMap((q) => q.signs)])];
+    session.level = level; session.signs = signs; session.reasons = r.reasons;
+    go("verdict", level);
+    ui.level(level);
+    ui.tiles([]);
+    ui.mila(signs, input.denied);
+    if (!session.caseId) {
+      const now = store.now();
+      const caseId = newId("c", now);
+      session.caseId = caseId; save();
+      const myCases = [caseId, ...prefs.get("suno.myCases", [])].slice(0, 5);
+      prefs.set("suno.myCases", myCases);
+      await store.putMany([
+        { kind: "consents", data: { id: newId("k", now), caseId, at: now, scope: "share_asha", granted: true, words: "enrolled (daytime consent)" } },
+        { kind: "cases", data: {
+          id: caseId, createdAt: now, updatedAt: now, motherName: mom.name, village: mom.village, months: input.months,
+          ashaId: mom.ashaId || "asha_rekha", level, signs, denied: input.denied, unsure: input.unsure, reasons: r.reasons,
+          herWords: session.herWords || "", lang: "hi-IN", engine: "webspeech", turns, msToVerdict: t0 ? Date.now() - t0 : null,
+        } },
+      ]);
+    }
+    const slot = signSlot(signs, r.reasons);
+    if (level === "RED") return redScreen(slot);
+    ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }, { id: "next", hi: "आगे", en: "Continue", tone: "primary" }]);
+    const ev = await speakThenWait(async () => {
+      await engine.say(level === "YELLOW" ? "M_YELLOW" : "M_GREEN");
+      await engine.say(level === "YELLOW" ? "M_YELLOW_SOS" : "M_GREEN_SOS");
+    }, ["button"], 1500);
+    if (ev.kind === "button" && ev.value === "call102") return handover(slot);
+    if (level === "YELLOW") return barrier();
+    return sent();
+  }
+
+  async function redScreen(slot) {
+    ui.actions([
+      { id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true },
+      { id: "family", hi: "🔊 घर वालों को सुनाइए", en: "Let the family hear", tone: "family", big: true },
+      { id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost" },
+    ]);
+    earcon("red");
+    let callouts = 0;
+    let say = () => engine.say("M_RED", { sign: slot });
+    while (true) {
+      const ev = await speakThenWait(say, ["button", "key"], C.RED_CALLOUT_SILENCE_MS);
+      if (ev.kind === "timeout") {
+        // silence on RED: call out to anyone in the room (max 2), then keep waiting without nagging
+        if (callouts < C.RED_CALLOUTS_MAX) { callouts++; earcon("red"); say = () => engine.say("M_RED_CALLOUT"); }
+        else say = async () => {};
+        continue;
+      }
+      const v = ev.kind === "key" ? ({ 1: "call102", 2: "family", 3: "cant" })[ev.value] : ev.value;
+      if (v === "call102") return handover(slot);
+      if (v === "family") return family(slot);
+      if (v === "cant") return barrier();
+    }
+  }
+
+  // ------------------------------------------------------------- M5 handover (simulated dialler, never a real call)
+  async function handover(slot = signSlot(session.signs || [], session.reasons || [])) {
+    go("handover");
+    if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "call_102_sim", by: "mother" } }]);
+    document.body.dataset.dialler = "1";
+    ui.actions([
+      { id: "repeat", hi: "🔁 दोबारा सुनिए", en: "Hear it again", tone: "ghost" },
+      ...(session.level === "RED" ? [{ id: "family", hi: "🔊 घर वालों को सुनाइए", en: "Let the family hear", tone: "family", big: true }] : []),
+      ...(session.caseId ? [{ id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost" }] : []),
+      { id: "close", hi: "बंद करें", en: "Close", tone: "ghost" },
+    ]);
+    const speak = async () => { await engine.say("M_102_SAY", { sign: slot }); await engine.say("M_102_PLACE"); if (session.level === "RED") await engine.say("M_102_AFTER"); };
+    let next = speak;
+    while (true) {
+      const ev = await speakThenWait(next, ["button"]);
+      next = async () => {};
+      if (ev.value === "repeat") { if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "handover_repeat", by: "mother" } }]); next = speak; continue; }
+      delete document.body.dataset.dialler;
+      if (ev.value === "family") return family(slot);
+      if (ev.value === "cant") return barrier();
+      if (ev.value === "close") return session.caseId ? verdict() : home();
+    }
+  }
+
+  // ------------------------------------------------------------- M6 family ("Do Awaazein")
+  async function family(slot) {
+    go("family");
+    if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "family_mode", by: "mother" } }]);
+    const out = await runFamily({ caseId: session.caseId, signSlot: slot, cfg, session, save });
+    ui.speaker("mother");
+    if (out === "yes") return sent();
+    return barrier();
+  }
+
+  // ------------------------------------------------------------- M7 barrier
+  async function barrier() {
+    go("barrier");
+    ui.actions([{ id: "call102", hi: "📞 102", en: "Free ambulance", tone: "red" }, { id: "skip", hi: "आगे", en: "Skip", tone: "ghost" }]);
+    const b = await engine.ask("M_BARRIER_Q", "G_BAR", { tiles: BARRIER_TILES, showTilesAtStart: true, timeoutMs: C.BARRIER_LISTEN_MS, reask: ["M_BARRIER_Q_MORE"] });
+    if (b.intent === "BUTTON" && b.slot === "call102") return handover();
+    if (b.intent === "BARRIER" && session.caseId) {
+      await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: b.slot, by: "mother", words: b.words || "" } }]);
+      await engine.say(BAR_REPLY[b.slot]);
+    }
+    return sent();
+  }
+
+  // ------------------------------------------------------------- M8 sent
+  async function sent() {
+    go("sent");
+    ui.tiles([]);
+    earcon("done");
+    const synced = (await store.flush()).sent;
+    ui.sync(synced ? "ok" : "pending");
+    ui.actions([
+      { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
+      { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
+    ]);
+    let next = () => engine.say(synced ? "M_SENT" : "M_SENT_PENDING");
+    while (true) {
+      const ev = await speakThenWait(next, ["button"]);
+      next = async () => {};
+      if (ev.value === "asha") { window.open(`/asha?c=${encodeURIComponent(session.caseId || "")}`, "_blank", "noopener"); continue; }
+      if (ev.value === "new") { prefs.del(SESSION_KEY); return home(); }
+    }
+  }
+
+  /** Boot: resume a written case (T2) without auto-audio, else start fresh (T1). */
+  async function start() {
+    const s = prefs.get(SESSION_KEY, null);
+    if (s && s.caseId && ["verdict", "handover", "family", "barrier", "sent"].includes(s.state) && store.state.cases[s.caseId]) {
+      session = s;
+      const c = store.state.cases[s.caseId];
+      ui.level(c.level);
+      ui.mila(c.signs || []);
+      ui.screen("resume");
+      ui.line({ hi: "वहीं से आगे चलते हैं।", ro: "Wahin se aage chalte hain.", en: "Let's continue from where we were." });
+      ui.actions([{ id: "resume", hi: "▶ जारी रखिए", en: "Continue", tone: "primary", big: true }, { id: "new", hi: "नया", en: "Start again", tone: "ghost" }]);
+      const ev = await ui.input(["button"]).promise;
+      unlock();
+      if (ev.value === "new") { prefs.del(SESSION_KEY); return home(); }
+      input.signs = c.signs || [];
+      session.level = c.level; session.signs = c.signs || []; session.reasons = c.reasons || [];
+      if (s.state === "verdict" && c.level === "RED") { ui.screen("verdict"); return redScreen(signSlot(c.signs || [], c.reasons || [])); }
+      if (s.state === "family") return family(signSlot(c.signs || [], c.reasons || []));
+      if (s.state === "handover") return handover();
+      if (s.state === "barrier") return barrier();
+      return sent();
+    }
+    return home();
+  }
+
+  return { start, home };
+}

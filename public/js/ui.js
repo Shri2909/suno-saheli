@@ -1,0 +1,163 @@
+// Suno Saheli — DOM helpers + one input bus (orb, tiles, keypad digits, typed text, chips, buttons).
+// CSP: no inline styles or handlers; elements are built with createElement + textContent; state lives in classes/data-*.
+import { SIGN_BY_CODE } from "./shared/lexicon.js";
+import { prefs } from "./config.js";
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let waiters = [];
+function emit(evt) {
+  const keep = [];
+  for (const w of waiters) { if (w.kinds.includes(evt.kind)) w.resolve(evt); else keep.push(w); }
+  waiters = keep;
+}
+
+export const ui = {
+  el, $,
+  captions: prefs.get("suno.prefs", { captions: "en" }).captions,
+
+  init() {
+    document.body.dataset.captions = this.captions;
+    $("orb")?.addEventListener("click", () => emit({ kind: "orb" }));
+    $("typed")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = $("typed-input").value.trim();
+      if (v) { $("typed-input").value = ""; emit({ kind: "typed", value: v }); }
+    });
+    $("captions-toggle")?.addEventListener("click", () => {
+      this.captions = this.captions === "en" ? "off" : "en";
+      prefs.set("suno.prefs", { captions: this.captions });
+      document.body.dataset.captions = this.captions;
+      $("captions-toggle").setAttribute("aria-pressed", String(this.captions === "en"));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (/^[0-9]$/.test(e.key)) emit({ kind: "key", value: e.key });
+      else if (e.key === " " && document.body.dataset.screen === "home") { e.preventDefault(); emit({ kind: "orb" }); }
+      else if (e.key === "Escape") emit({ kind: "button", value: "stop" });
+    });
+  },
+
+  /** Wait for the next input of the given kinds. Returns {promise, cancel}. */
+  input(kinds = ["orb", "tile", "key", "typed", "chip", "button"]) {
+    let w;
+    const promise = new Promise((resolve) => { w = { kinds, resolve }; waiters.push(w); });
+    return { promise, cancel: () => { waiters = waiters.filter((x) => x !== w); w.resolve({ kind: "cancelled" }); } };
+  },
+  emit,
+
+  screen(name) { document.body.dataset.screen = name; },
+  level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
+  orb(state) { const o = $("orb"); if (!o) return; o.dataset.state = state; o.setAttribute("aria-busy", String(state === "thinking")); },
+
+  /** Show a spoken line (always on screen, whatever the voice tier). */
+  line({ hi = "", ro = "", en = "" } = {}) {
+    $("line-hi").textContent = hi;
+    $("line-ro").textContent = ro;
+    $("line-en").textContent = en;
+  },
+
+  transcript(text, final = false) { const t = $("transcript"); if (!t) return; t.textContent = text || ""; t.classList.toggle("is-final", final); t.hidden = !text; },
+
+  /** "मिला · Mila" chips: what was understood (denied signs struck through). */
+  mila(signs = [], denied = []) {
+    const box = $("mila");
+    box.replaceChildren();
+    if (!signs.length && !denied.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.append(el("span", "c-mila__label", "मिला · Understood"));
+    for (const c of signs) { const s = SIGN_BY_CODE[c]; box.append(el("span", "c-chip c-chip--sign", `${s?.icon ? iconFor(s.icon) + " " : ""}${s?.hi || c} · ${s?.en || c}`)); }
+    for (const c of denied) { const s = SIGN_BY_CODE[c]; box.append(el("span", "c-chip c-chip--denied", `✕ ${s?.hi || c} नहीं · no ${s?.en || c}`)); }
+  },
+
+  /** Picture tiles. items: [{value, hi, en, icon, key}] — tap or press `key`. */
+  tiles(items = []) {
+    const box = $("tiles");
+    box.replaceChildren();
+    box.hidden = !items.length;
+    for (const it of items) {
+      const b = el("button", `c-tile${it.tone ? " c-tile--" + it.tone : ""}`);
+      b.type = "button";
+      b.dataset.value = it.value;
+      if (it.icon) b.append(el("span", "c-tile__icon", it.icon));
+      b.append(el("span", "c-tile__hi", it.hi));
+      b.append(el("span", "c-tile__en", it.en));
+      if (it.key) b.append(el("span", "c-tile__key", it.key));
+      b.addEventListener("click", () => emit({ kind: "tile", value: it.value }));
+      box.append(b);
+    }
+  },
+
+  /** Action buttons. items: [{id, hi, en, tone:"primary"|"red"|"ghost"|"family", big}] */
+  actions(items = []) {
+    const box = $("actions");
+    box.replaceChildren();
+    for (const it of items) {
+      const b = el("button", `c-btn c-btn--${it.tone || "ghost"}${it.big ? " c-btn--big" : ""}`);
+      b.type = "button";
+      b.id = `btn-${it.id}`;
+      b.append(el("span", "c-btn__hi", it.hi));
+      if (it.en) b.append(el("span", "c-btn__en", it.en));
+      b.addEventListener("click", () => emit({ kind: "button", value: it.id }));
+      box.append(b);
+    }
+  },
+
+  /** "Try saying" chips (judges without Hindi can tap them: they go through the same pipeline as speech). */
+  chips(list = []) {
+    const box = $("chips");
+    box.replaceChildren();
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.append(el("span", "c-chips__label", "बोलकर देखिए · Try saying"));
+    for (const c of list) {
+      const b = el("button", "c-chip c-chip--try");
+      b.type = "button";
+      b.append(el("span", "c-chip__hi", c.hi));
+      if (c.en) b.append(el("span", "c-chip__en", c.en));
+      b.addEventListener("click", () => emit({ kind: "chip", value: c.hi }));
+      box.append(b);
+    }
+  },
+
+  banners(list = [], texts = {}) {
+    const box = $("banners");
+    box.replaceChildren();
+    for (const id of list) {
+      const t = texts[id];
+      if (!t) continue;
+      const d = el("div", `c-banner c-banner--${id === "offline" || id === "mic_denied" ? "error" : "warn"}`);
+      d.setAttribute("role", "status");
+      d.append(el("span", "c-banner__hi", t.hi), el("span", "c-banner__en", t.en));
+      box.append(d);
+    }
+  },
+
+  speaker(who) {
+    const map = { saheli: ["सहेली बोल रही है", "Saheli is speaking"], mother: ["आप बोलिए", "Your turn to speak"], family: ["घर वालों के लिए", "For the family"], asha_voice: ["रेखा दीदी की आवाज़", "Rekha didi's own voice"], listening: ["सुन रही हूँ…", "Listening…"] };
+    const [hi, en] = map[who] || map.saheli;
+    const chip = $("speaker-chip");
+    if (!chip) return;
+    chip.dataset.who = who;
+    chip.replaceChildren(el("span", "c-speaker__hi", hi), el("span", "c-speaker__en", en));
+  },
+
+  engine(label) { const e = $("engine-chip"); if (e) e.textContent = label; },
+  sync(state) { const s = $("sync-dot"); if (s) { s.dataset.state = state; s.title = state === "ok" ? "Synced" : "Offline — will send later"; } },
+
+  toast(hi, en) {
+    const t = el("div", "c-toast");
+    t.setAttribute("role", "status");
+    t.append(el("span", "c-toast__hi", hi), el("span", "c-toast__en", en || ""));
+    document.body.append(t);
+    setTimeout(() => t.classList.add("is-out"), 2600);
+    setTimeout(() => t.remove(), 3200);
+  },
+
+  /** Progress bar for a playing clip (0..1). */
+  progress(p) { const bar = $("clip-progress"); if (!bar) return; bar.hidden = p == null; if (p != null) bar.value = p; },
+};
+
+const ICONS = { "i-blood": "🩸", "i-head": "🤕", "i-fits": "⚡", "i-fever": "🌡️", "i-belly": "🤰", "i-water": "💧", "i-baby": "👶", "i-swelling": "🫳", "i-breath": "😮‍💨", "i-vomit": "🤢", "i-weak": "😵", "i-worry": "😟", "i-rupee": "💰", "i-vehicle": "🚗", "i-family": "👪", "i-house": "🏠", "i-fear": "😨" };
+export const iconFor = (id) => ICONS[id] || "•";
