@@ -45,7 +45,7 @@ The app starts and works fully without any key. The optional Sarvam voice upgrad
 ## No mic, no Hindi, or Firefox
 
 - **No mic / mic blocked:** every voice step also takes **picture tiles**, **number keys 1–5** and a **typed box**. After two misses the tiles come up by themselves.
-- **No Hindi:** the "**Try saying**" chips type the Hindi for you and go through the same pipeline as speech; English captions are on by default (EN toggle, top right).
+- **No Hindi:** the "**Try saying**" chips type the Hindi for you and go through the same pipeline as speech; English captions are on by default (EN toggle, top right). To **speak English**, tap **🎤 हिं** (top right) — it switches speech input to English (`en-IN`); try "I am bleeding" or "I have a headache and blurry vision".
 - **Firefox / Safari / plain HTTP on a LAN IP:** voice input needs Chrome/Edge on `localhost` or HTTPS — a bilingual banner says so and the tap/type path keeps working.
 - **No Hindi voice installed on the computer:** every line is always shown as large text, with a soft chime.
 
@@ -75,7 +75,7 @@ In rural Bihar the help exists (free 102, free JSSK delivery, an ASHA in almost 
 
 False GREEN: **0** · phrases known to the matcher: **916**
 
-`npm test` runs: unit tests (case logic, store, ids, intents), the 70 golden cases, a **5000-case safety fuzz** of the never-false-GREEN rules, a server smoke test (incl. a key-leak check) and a static scan (no inline scripts/styles, no real dial links). `node tests/e2e.mjs` drives headless Chrome through the full judge path (mother → family → barrier → ASHA close → +24 h).
+`npm test` runs: unit tests (case logic, store, ids, intents, prompt coverage), the 70 golden cases, a **5000-case safety fuzz** of the never-false-GREEN rules, a server smoke test (incl. a key-leak check) and a static scan (no inline scripts/styles, no real dial links). `node tests/e2e.mjs` drives headless Chrome through the full judge path (mother → family → barrier → ASHA close → +24 h) and a failure drill (no speech API, insecure HTTP on a LAN address, mic permission denied), checking for 0 console errors and 0 CSP violations.
 
 ## Safety
 

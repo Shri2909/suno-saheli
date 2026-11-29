@@ -16,7 +16,7 @@ const NO_EXACT = new Set(NO_WORDS.map((w) => normalize(w).tokens.join(" ")));
 
 export const engine = {
   failures: 0,
-  sttLang() { return ui.captions === "en" && document.body.dataset.englishInput === "1" ? "en-IN" : "hi-IN"; },
+  sttLang() { return ui.sttLang; },
 
   /** Show + speak a prompt. Returns when speech ends (or at once if audio is locked). */
   async say(id, slots = {}, { speaker = "saheli" } = {}) {

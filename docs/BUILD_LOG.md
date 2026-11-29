@@ -34,3 +34,5 @@ Every entry: step · result · deviations · next step.
   I0 code review (low): 3 findings fixed — partial case update vs level check; SSE echo now merges by updatedAt; endless upload cut after 413.
   npm test PASS 57 · e2e PASS 20.
 - NEXT (user): re-login for local Docker, Render sign-in, 2 user calls, Rekha's recording, video. Then version 1.0.0 + tag v-round2.
+- 05:13 Remaining code finished: speech-language toggle (D00 X-34, en-IN for judges), prompt coverage tests (D05 §13.1),
+  failure drill in e2e (no speech API / insecure LAN HTTP / mic denied -> correct banner + tap path). npm test PASS · e2e PASS 24.

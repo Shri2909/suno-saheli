@@ -114,6 +114,23 @@ if (run("unit")) {
   ok(isRedNow(["bleeding"], 8) && isRedNow(["headache", "blurred_vision"], 8) && !isRedNow(["fever"], 8), "isRedNow");
   ok(nextQuestion({ signs: [], months: 8 }) === "M_Q_GROUP" && nextQuestion({ signs: [], group: "NO", screen: {}, months: 8 }) === "M_Q_S1", "nextQuestion order");
   ok(SIGNS.length === 14, "14 antenatal signs");
+
+  // prompts (D05 §13.1): every id the code speaks exists; D00 §5.2 anchors exist; ≤ 2 sentences per Hindi line
+  const { PROMPTS, ALIASES } = await import("../public/js/voice/prompts.js");
+  const has = (id) => !!PROMPTS[ALIASES[id] ?? id];
+  const used = new Set();
+  for (const f of ["public/js/flows/mother.js", "public/js/flows/family.js", "public/js/flows/round.js", "public/js/flows/engine.js", "public/js/pages/asha.js", "public/js/pages/mother.js"]) {
+    for (const m of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/["'`]((?:M|F|A|E|X|S)_[A-Z0-9_]+)["'`]/g)) used.add(m[1]);
+  }
+  for (const q of SCREENING) { used.add(q.prompt); used.add(`${q.prompt}_R1`); }
+  const missing = [...used].filter((id) => !has(id));
+  ok(missing.length === 0, `every spoken prompt id exists (${used.size} used)`, missing.join(", "));
+  const ANCHORS = ["M_HOME_PROMPT", "M_Q_GROUP", "M_GREEN_CONFIRM", "M_RED", "M_RED_CALLOUT", "M_YELLOW", "M_GREEN", "M_102_SAY", "M_BARRIER_Q", "M_BAR_MONEY", "M_BAR_TRANSPORT", "M_BAR_FAMILY", "M_BAR_NOONE", "M_BAR_FEAR", "M_SENT", "F_SPEAKER", "F_ASHA_INTRO", "F_ASHA_FALLBACK", "F_FIRM", "X_DISCLAIMER", ...SCREENING.map((q) => q.prompt)];
+  ok(ANCHORS.every(has), "D00 §5.2 anchor prompts exist", ANCHORS.filter((a) => !has(a)).join(", "));
+  ok(PROMPTS.F_FIRM.hi.includes("सुबह तक इंतज़ार ख़तरनाक है") && PROMPTS.F_SPEAKER.hi.includes("स्पीकर ऑन कीजिए"), "verbatim anchors F_FIRM / F_SPEAKER unchanged");
+  const long = Object.values(PROMPTS).filter((p) => !p.showOnly && p.id !== "ASHA_REKHA_MSG" && (p.hi.match(/[।?!]/g) || []).length > 2).map((p) => p.id);
+  ok(long.length === 0, "every spoken Hindi line has ≤ 2 sentences", long.join(", "));
+  ok(Object.values(ALIASES).every((t) => PROMPTS[t]), "every prompt alias resolves");
   const BAD = ["vision", "labour", "discharge", "danger_unspecified"];
   ok(SIGNS.every((s) => !BAD.includes(s.code)), "no non-D00 codes");
 }

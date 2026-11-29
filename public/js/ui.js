@@ -19,7 +19,10 @@ function emit(evt) {
 
 export const ui = {
   el, $,
-  captions: prefs.get("suno.prefs", { captions: "en" }).captions,
+  captions: prefs.get("suno.prefs", { captions: "en" }).captions ?? "en",
+  /** Speech-input language (D00 X-34): Hindi by default; English for judges who don't speak Hindi. */
+  sttLang: prefs.get("suno.prefs", {}).sttLang === "en-IN" ? "en-IN" : "hi-IN",
+  savePrefs() { prefs.set("suno.prefs", { captions: this.captions, sttLang: this.sttLang }); },
 
   init() {
     document.body.dataset.captions = this.captions;
@@ -30,9 +33,16 @@ export const ui = {
       const v = $("typed-input").value.trim();
       if (v) { $("typed-input").value = ""; emit({ kind: "typed", value: v }); }
     });
+    const paintLang = () => { const b = $("lang-toggle"); if (!b) return; const en = this.sttLang === "en-IN"; b.textContent = en ? "🎤 EN" : "🎤 हिं"; b.setAttribute("aria-pressed", String(en)); b.title = en ? "Speech language: English (tap for Hindi)" : "Speech language: Hindi (tap for English)"; };
+    paintLang();
+    $("lang-toggle")?.addEventListener("click", () => {
+      this.sttLang = this.sttLang === "en-IN" ? "hi-IN" : "en-IN";
+      this.savePrefs(); paintLang();
+      this.toast(this.sttLang === "en-IN" ? "अब अंग्रेज़ी में बोलिए" : "अब हिंदी में बोलिए", this.sttLang === "en-IN" ? "Now speak in English" : "Now speak in Hindi");
+    });
     $("captions-toggle")?.addEventListener("click", () => {
       this.captions = this.captions === "en" ? "off" : "en";
-      prefs.set("suno.prefs", { captions: this.captions });
+      this.savePrefs();
       document.body.dataset.captions = this.captions;
       $("captions-toggle").setAttribute("aria-pressed", String(this.captions === "en"));
     });

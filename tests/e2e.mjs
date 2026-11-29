@@ -104,6 +104,35 @@ try {
   await js(`document.getElementById("btn-clock").click()`);
   ok(await waitFor(`[...document.querySelectorAll(".c-badge--esc")].length >= 3`, 8000), "+24h shows ANM escalation badges");
   await shot("a1-after-24h");
+  console.log("failure drill (D07 F01–F05)");
+  // F: no SpeechRecognition (Firefox-like) -> banner, and the chip/tile path still reaches RED
+  const add = await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "try { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; } catch (e) {}" });
+  await js("localStorage.clear()");
+  await cdp("Page.navigate", { url: `${BASE}/` });
+  ok(await waitFor(`document.body.dataset.screen === "home" && document.getElementById("banners").textContent.includes("Chrome")`), "no speech API -> 'open in Chrome' banner");
+  await shot("drill-no-stt");
+  await js(`document.querySelector(".c-chip--try").click()`);
+  ok(await waitFor(`document.body.dataset.level === "RED"`), "no speech API -> chip still reaches RED");
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: add.result.identifier });
+  // F: plain HTTP on the LAN address (insecure context) -> mic needs localhost/https banner
+  const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address;
+  if (lan) {
+    await js("localStorage.clear()");
+    await cdp("Page.navigate", { url: `http://${lan}:${PORT}/` });
+    ok(await waitFor(`document.getElementById("banners").textContent.includes("localhost or https")`), `insecure context (http://${lan}) -> 'needs localhost or https' banner`);
+    await shot("drill-insecure");
+  }
+  // F: mic permission denied -> 'mic is blocked' banner
+  const perm = await cdp("Browser.setPermission", { permission: { name: "microphone" }, setting: "denied", origin: BASE });
+  if (perm.error) console.log("  (mic-denied drill skipped:", perm.error.message, ")");
+  else {
+    await js("localStorage.clear()");
+    await cdp("Page.navigate", { url: `${BASE}/` });
+    ok(await waitFor(`document.getElementById("banners").textContent.includes("blocked")`), "mic denied -> 'mic is blocked' banner");
+    await shot("drill-mic-denied");
+    await cdp("Browser.resetPermissions", {});
+  }
+
   // desktop (judge laptop) captures
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.navigate", { url: `${BASE}/asha` }); await waitFor(`!!document.querySelector(".c-card")`); await shot("desk-asha");
