@@ -4,7 +4,7 @@
 
 export const HOUR = 3600 * 1000;
 
-// Escalation policy (SPEC_v2 §3). RED is time-critical; YELLOW is a 24h follow-up.
+// Escalation policy (APPROVED_IDEA §3). RED is time-critical; YELLOW is a 24h follow-up.
 export const POLICY = {
   RED: { ackHours: 2, reachHours: 6 },
   YELLOW: { followupHours: 24, escalateHours: 48 },
@@ -77,9 +77,13 @@ export function computeEscalations(state, now) {
       to: "ANM",
       at: c.createdAt + dueAfterH * HOUR,
       note,
+      ...(c.demo ? { demo: true } : {}), // C-05(b): prune keeps seed escalations
     });
     if (c.level === "RED") {
-      const acked = hasAction(state, c.id, "asha_ack");
+      // C-05(a): any ASHA follow-up or barrier on the case also counts as an acknowledgement.
+      const acked = hasAction(state, c.id, "asha_ack") ||
+        byCase(state.followups, c.id).some((f) => f.by?.startsWith("asha_")) ||
+        byCase(state.barriers, c.id).some((b) => b.by?.startsWith("asha_"));
       if (!acked && age >= POLICY.RED.ackHours * HOUR)
         out.push(mk("red_no_ack", POLICY.RED.ackHours, "RED case not acknowledged by ASHA within 2 hours"));
       if (age >= POLICY.RED.reachHours * HOUR)

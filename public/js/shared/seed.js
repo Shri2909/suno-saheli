@@ -8,9 +8,15 @@ export const ASHAS = [
   { id: "asha_pushpa", name: "Pushpa Devi", village: "Silaunja" },
 ];
 
+// C-08: the live 2 am case on `/` IS Sunita's (the judge creates it), so the seeded RED case is Priya.
+export const DEMO_MOTHER = {
+  name: "Sunita Devi", village: "Bakraur", landmark: "शिव मंदिर के पास", months: 8,
+  phase: "antenatal", ashaId: "asha_rekha", familyAddress: "माता जी",
+};
+
 // [id, mother, village, months, ashaId, level, signs, hoursAgo, herWords]
 const CASES = [
-  ["c_seed01", "Sunita Devi", "Bakraur", 8, "asha_rekha", "RED", ["headache_vision"], 1.5,
+  ["c_seed01", "Priya Kumari", "Bakraur", 8, "asha_rekha", "RED", ["headache", "blurred_vision"], 1.5,
     "सिर में बहुत तेज़ दर्द है और आँखों के सामने धुंधला दिख रहा है"],
   ["c_seed02", "Kiran Kumari", "Bakraur", 7, "asha_rekha", "YELLOW", ["swelling"], 30, "पैर और हाथ फूल गए हैं"],
   ["c_seed03", "Meena Devi", "Bakraur", 9, "asha_rekha", "RED", ["bleeding"], 9, "थोड़ा खून जा रहा है"],
@@ -30,7 +36,10 @@ export function buildSeed(now) {
   const add = (kind, data) => recs.push({ kind, data: { ...data, demo: true } });
   for (const [id, motherName, village, months, ashaId, level, signs, h, herWords] of CASES) {
     const createdAt = now - h * HOUR;
-    add("cases", { id, createdAt, updatedAt: createdAt, motherName, village, months, ashaId, level, signs, denied: [], herWords, lang: "hi-IN", engine: "seed" });
+    add("cases", {
+      id, createdAt, updatedAt: createdAt, motherName, village, months, ashaId, level, signs, denied: [], herWords,
+      lang: "hi-IN", engine: "seed", reasons: id === "c_seed01" ? ["C1_preeclampsia"] : undefined,
+    });
     add("consents", { id: `k_${id}_share`, caseId: id, at: createdAt, scope: "share_asha", granted: true, words: "haan" });
   }
   const at = (caseId, hAfter) => now - CASES.find((c) => c[0] === caseId)[7] * HOUR + hAfter * HOUR;
@@ -57,5 +66,12 @@ export function buildSeed(now) {
   add("barriers", { id: "b_seed12_1", caseId: "c_seed12", at: at("c_seed12", 25), type: "fear", by: "asha_pushpa", words: "aspatal se darr lagta hai" });
   // Kiran (YELLOW, 30h): reached
   add("followups", { id: "f_seed02_1", caseId: "c_seed02", at: at("c_seed02", 25), reached: true, facility: "phc", by: "asha_rekha", words: "haan pahunch gayi" });
+  // Rekha's daytime enrolment: consent + her 12 s family message ("Do Awaazein"). The MP3 is optional:
+  // if public/audio/ASHA_REKHA_MSG.mp3 is missing, the family step plays F_ASHA_FALLBACK instead.
+  add("consents", { id: "k_asha_rekha_msg", ashaId: "asha_rekha", at: now - 72 * HOUR, scope: "asha_message", granted: true, words: "haan" });
+  add("clips", {
+    id: "v_seedrekha01", scope: "asha_message", ashaId: "asha_rekha", at: now - 72 * HOUR,
+    mime: "audio/mpeg", bytes: 0, durationMs: 12000, src: "/audio/ASHA_REKHA_MSG.mp3",
+  });
   return recs;
 }

@@ -17,10 +17,19 @@ const started = Date.now();
 
 const store = new Store();
 
-const PAGES = {
-  "/": "index.html", "/asha": "asha.html", "/dashboard": "dashboard.html", "/family": "family.html",
-  "/test": "test.html", "/demo": "demo.html", "/split": "split.html",
-};
+// C-01: Round 2 ships exactly two screens (one narrow use case). Everything else is Round 3.
+const PAGES = { "/": "index.html", "/asha": "asha.html" };
+
+// C-06: gate-safe import; a broken seed must never stop the server from starting.
+const seedMod = await import("../public/js/shared/seed.js")
+  .catch((e) => (console.warn("[seed] import failed:", e.message), null));
+
+/** Newest Rekha-style message clip per ASHA (drives the "Do Awaazein" family step). */
+function ashaMessages() {
+  const clips = Object.values(store.state.clips);
+  return Object.fromEntries((seedMod?.ASHAS ?? []).map((a) => [a.id,
+    clips.filter((c) => c.scope === "asha_message" && c.ashaId === a.id).sort((x, y) => y.at - x.at)[0]?.id ?? null]));
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -103,8 +112,8 @@ function openEvents(req, res) {
 // ---------- demo seed ----------
 async function seed() {
   try {
-    const mod = await import("../public/js/shared/seed.js");
-    const records = mod.buildSeed(store.now());
+    if (!seedMod) return 0;
+    const records = seedMod.buildSeed(store.now());
     store.apply(records);
     return records.length;
   } catch (e) {
@@ -131,14 +140,17 @@ async function handle(req, res) {
         return sendJson(res, 200, {
           version: VERSION, sarvam: sarvam.keyStatus(), clockOffsetMs: store.state.clockOffsetMs,
           serverNow: store.now(), storage: store.mode,
+          ashas: seedMod?.ASHAS ?? [], demoMother: seedMod?.DEMO_MOTHER ?? null, ashaMessages: ashaMessages(),
         });
       if (req.method === "GET" && p === "/api/state") return sendJson(res, 200, store.snapshot());
       if (req.method === "GET" && p === "/api/events") return openEvents(req, res);
 
       if (req.method === "POST" && p === "/api/records") {
         const body = await readBody(req, 64 * 1024);
-        const { records } = JSON.parse(body.toString("utf8") || "{}");
-        return sendJson(res, 200, store.apply(records));
+        const parsed = JSON.parse(body.toString("utf8") || "{}");
+        // C-15: a non-array body is a client error, never a 500.
+        if (!parsed || !Array.isArray(parsed.records)) return sendJson(res, 400, { error: "records must be an array" });
+        return sendJson(res, 200, store.apply(parsed.records));
       }
 
       const clipMatch = p.match(/^\/api\/clips\/([^/]+)$/);
@@ -151,6 +163,7 @@ async function handle(req, res) {
           return send(res, 200, clip.buf, { "Content-Type": MIME["." + clip.ext], "Cache-Control": "no-store" });
         }
         if (req.method === "POST") {
+          if (store.state.clips[id]) return sendJson(res, 409, { error: "clip exists" }); // C-16
           const mime = (req.headers["content-type"] || "").split(";")[0];
           const ext = CLIP_EXT[mime];
           if (!ext) return sendJson(res, 415, { error: "unsupported audio type" });
@@ -182,9 +195,10 @@ async function handle(req, res) {
     if (req.method === "GET" || req.method === "HEAD") return serveStatic(res, p);
     return send(res, 405, "method not allowed");
   } catch (e) {
-    const code = e.code === 413 ? 413 : e instanceof SyntaxError ? 400 : 500;
+    const code = e.code === 413 ? 413 : e.code === 400 || e instanceof SyntaxError ? 400 : 500;
     if (code === 500) console.error("[server]", e);
-    if (!res.headersSent) sendJson(res, code, { error: code === 413 ? "payload too large" : code === 400 ? "bad json" : "server error" });
+    const msg = code === 413 ? "payload too large" : e.code === 400 ? e.message : code === 400 ? "bad json" : "server error";
+    if (!res.headersSent) sendJson(res, code, { error: msg });
   }
 }
 

@@ -12,14 +12,19 @@ const ID_RE = /^[a-z]{1,3}_[A-Za-z0-9_]{4,80}$/;
 // Allowed fields per kind (whitelist). Anything else is dropped.
 const SCHEMA = {
   cases: ["id", "createdAt", "updatedAt", "motherName", "village", "months", "ashaId", "level", "signs", "denied",
-    "herWords", "clipId", "lang", "engine", "demo", "reasons"],
+    "herWords", "clipId", "lang", "engine", "demo", "reasons",
+    "unsure", "turns", "msToVerdict"], // C-02 (D12: `sample` stays cut)
   followups: ["id", "caseId", "at", "reached", "facility", "by", "words", "demo"],
   barriers: ["id", "caseId", "at", "type", "words", "by", "demo"],
   escalations: ["id", "caseId", "at", "reason", "to", "note", "demo"],
-  consents: ["id", "caseId", "at", "scope", "granted", "words", "demo"],
+  consents: ["id", "caseId", "at", "scope", "granted", "words", "demo", "ashaId"], // C-04
   actions: ["id", "caseId", "at", "type", "by", "detail", "demo"],
-  clips: ["id", "caseId", "at", "mime", "bytes", "durationMs", "demo"],
+  clips: ["id", "caseId", "at", "mime", "bytes", "durationMs", "demo", "scope", "ashaId", "src"], // C-04
 };
+
+// C-07: a case closes only when she reached a named facility; levels are a closed set.
+const FACILITIES = ["phc", "chc", "sdh", "district_hospital", "medical_college", "private", "other"];
+const LEVELS = ["RED", "YELLOW", "GREEN"];
 
 const empty = () => ({ cases: {}, followups: {}, barriers: {}, escalations: {}, consents: {}, actions: {}, clips: {}, clockOffsetMs: 0 });
 
@@ -90,6 +95,8 @@ export class Store {
     if (!KINDS.includes(kind)) return "unknown kind";
     if (!data || typeof data !== "object") return "bad data";
     if (typeof data.id !== "string" || !ID_RE.test(data.id)) return "bad id";
+    if (kind === "followups" && data.reached === true && !FACILITIES.includes(data.facility)) return "facility required";
+    if (kind === "cases" && !LEVELS.includes(data.level)) return "bad level";
     const clean = {};
     for (const k of SCHEMA[kind]) if (data[k] !== undefined) clean[k] = data[k];
     clean.receivedAt = Date.now();
@@ -144,9 +151,12 @@ export class Store {
     }
   }
 
-  setClock({ skipHours, reset }) {
+  setClock({ skipHours, reset } = {}) {
+    // C-14: a bad value must never poison the clock (NaN would break every later now()).
+    const h = Number(skipHours);
+    if (!reset && !(Number.isFinite(h) && h > 0 && h <= 72)) throw Object.assign(new Error("bad clock"), { code: 400 });
     if (reset) this.state.clockOffsetMs = 0;
-    else this.state.clockOffsetMs = (this.state.clockOffsetMs || 0) + Number(skipHours || 0) * 3600 * 1000;
+    else this.state.clockOffsetMs = (this.state.clockOffsetMs || 0) + h * 3600 * 1000;
     this.tick();
     this.save();
     this.emit({ type: "clock", clockOffsetMs: this.state.clockOffsetMs });
