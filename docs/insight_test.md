@@ -11,8 +11,8 @@ that decision faster than the woman's own words.
 
 **Kill:** at least 3 of 5 name money or vehicle as the main reason **and** say the family usually agrees at once.
 Then the deck uses the logistics headline: "At 2 a.m. the danger isn't missed and the family isn't the problem. The
-night is: no vehicle, no cash, no one to dial." The build does not change: the barrier tiles already record 
-and .
+night is: no vehicle, no cash, no one to dial." The build does not change: the barrier tiles already record `money`
+and `transport`.
 
 **Mixed:** anything else — reported as mixed.
 
