@@ -1,5 +1,5 @@
 // Suno Saheli — entry for `/` (the mother's 2 am screen). Boot order: config -> capabilities -> store -> ui -> flow.
-import { loadConfig } from "../config.js";
+import { loadConfig, prefs } from "../config.js";
 import { caps, detect, activeBanners, BANNERS } from "../capabilities.js";
 import { setSuppressListen } from "../voice/earcons.js";
 import { store } from "../store.js";
@@ -28,9 +28,69 @@ if (window.top === window && matchMedia("(min-width: 1100px)").matches) {
   document.getElementById("asha-frame").src = "/asha?embed=1";
 }
 
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+// ?full=1: the complete (expert) interface for Q&A; the default is the calm simple mode.
+if (params.get("full") === "1") delete document.body.dataset.simple;
+
+// A scenario always starts from a clean page: forget any half-finished session first.
+const scn = params.get("scn") || (params.get("demo") === "1" ? "story" : null);
+if (scn) prefs.del("suno.session.mother");
+
 createMother(cfg).start();
 
-// "Watch the 90-second story" (and ?demo=1): the whole loop, through the real pipeline, no mic needed.
-const startDemo = async () => { unlock(); (await import("../flows/demo.js")).runDemo(); };
-document.getElementById("btn-demo")?.addEventListener("click", startDemo);
-if (new URLSearchParams(location.search).get("demo") === "1") setTimeout(startDemo, 1200);
+// ---------- simple-mode controls ----------
+$("hdr-102")?.addEventListener("click", () => { unlock(); ui.emit({ kind: "button", value: "call102" }); });
+$("btn-cantspeak")?.addEventListener("click", () => { document.body.dataset.typed = "1"; $("typed-input")?.focus(); });
+const menu = $("menu"), menuBtn = $("btn-menu");
+const closeMenu = () => { menu.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); };
+menuBtn?.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute("aria-expanded", String(!menu.hidden)); });
+document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== menuBtn) closeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+// speech language, inside the menu (Hindi by default; English for judges)
+const langRow = $("menu-lang");
+const paintLang = () => {
+  langRow.replaceChildren(...[["hi-IN", "हिंदी", "Hindi"], ["en-IN", "English", "for judges"]].map(([code, hi, en]) => {
+    const b = ui.el("button", `c-btn ${ui.sttLang === code ? "c-btn--primary" : "c-btn--ghost"}`);
+    b.type = "button";
+    b.append(ui.el("span", "c-btn__hi", hi), ui.el("span", "c-btn__en", en));
+    b.addEventListener("click", () => { ui.sttLang = code; ui.savePrefs(); paintLang(); ui.toast(code === "en-IN" ? "अब अंग्रेज़ी में बोलिए" : "अब हिंदी में बोलिए", code === "en-IN" ? "Now speak in English — Saheli still answers in Hindi" : "Now speak in Hindi"); });
+    return b;
+  }));
+};
+paintLang();
+
+// privacy: delete everything this phone keeps (session, outbox, preferences)
+$("btn-delete")?.addEventListener("click", () => {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("suno.")) localStorage.removeItem(k); sessionStorage.clear(); } catch { /* storage blocked */ }
+  ui.toast("इस फ़ोन से मिटा दिया", "Deleted from this phone");
+  setTimeout(() => location.assign("/?app=1"), 900);
+});
+
+// scenarios: reload to a clean page, then one tap starts it (browsers need a tap before sound)
+for (const b of document.querySelectorAll(".c-scn")) b.addEventListener("click", () => location.assign(`/?scn=${b.dataset.scn}`));
+
+// ---------- the intro card (once per session; ?app=1 skips it) ----------
+const intro = $("intro");
+const runScn = async (name) => { unlock(); (await import("../flows/demo.js")).runScenario(name); };
+let seenIntro = false;
+try { seenIntro = sessionStorage.getItem("suno.intro") === "1"; } catch { /* blocked */ }
+const showIntro = document.body.dataset.simple === "1" && !params.get("app") && (scn || !seenIntro);
+if (!caps.stt || !caps.secure) $("intro-try-sub").textContent = "Live voice needs Chrome or Edge on localhost/https — tap or type here instead";
+if (showIntro) {
+  if (scn && scn !== "story") {
+    // a scenario from the menu: one clear start button
+    intro.querySelector(".c-intro__h").textContent = ({ red: "🩸 \"Bleeding from below\" → RED in one turn", hinglish: "🗣 Hinglish: \"mujhe bleeding ho rahi hai\"", magahi: "🗣 Magahi: \"maatha dukhaat ba\" (my head aches)", unclear: "🔊 Unclear speech never means safe", green: "🙂 GREEN only after 8 clear \"no\"s and an open last question" })[scn] || "Scenario";
+    for (const el of intro.querySelectorAll(".c-intro__fact, .c-intro__p, #btn-intro-try")) el.hidden = true;
+    $("btn-intro-story").querySelector(".c-btn__hi").textContent = "▶ Start";
+    $("btn-intro-story").querySelector(".c-btn__en").textContent = "sound on · runs through the real app";
+  }
+  intro.hidden = false;
+  $("btn-intro-story").focus();
+}
+const closeIntro = () => { intro.hidden = true; try { sessionStorage.setItem("suno.intro", "1"); } catch { /* blocked */ } };
+$("btn-intro-story")?.addEventListener("click", () => { closeIntro(); runScn(scn || "story"); });
+$("btn-intro-try")?.addEventListener("click", () => { closeIntro(); unlock(); $("orb")?.focus(); ui.toast("गोला दबाइए और बोलिए", "Tap the big circle and speak"); });
+// old "Watch the story" button (full mode)
+$("btn-demo")?.addEventListener("click", () => runScn("story"));

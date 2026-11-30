@@ -24,6 +24,8 @@ function tone(c, { type = "sine", freq, start, dur, gain = 1, freqEnd }) {
 
 const SOUNDS = {
   listen: (c, t) => { tone(c, { freq: 660, start: t, dur: 0.09 }); tone(c, { freq: 880, start: t + 0.11, dur: 0.09 }); },
+  // "your turn": two short rising notes, used for nothing else (plays when the mic is truly live)
+  tick: (c, t) => { tone(c, { freq: 880, start: t, dur: 0.06, gain: 0.45 }); tone(c, { freq: 1175, start: t + 0.07, dur: 0.07, gain: 0.45 }); },
   heard: (c, t) => tone(c, { freq: 1200, start: t, dur: 0.025, gain: 0.3 }),
   red: (c, t) => { for (let i = 0; i < 3; i++) tone(c, { type: "triangle", freq: 330, start: t + i * 0.28, dur: 0.16 }); },
   done: (c, t) => { tone(c, { freq: 523.25, start: t, dur: 0.25, gain: 0.6 }); tone(c, { freq: 659.25, start: t, dur: 0.25, gain: 0.6 }); },
@@ -35,7 +37,7 @@ export function earcon(name) {
   try {
     if (!SOUNDS[name] || !isUnlocked()) return;
     if (ducked && name !== "red") return;
-    if (name === "listen" && suppressListen) return;
+    if ((name === "listen" || name === "tick") && suppressListen) return;
     const now = Date.now();
     if (now - (last[name] || 0) < C.EARCON_DEBOUNCE_MS) return;
     last[name] = now;

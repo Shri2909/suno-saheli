@@ -35,8 +35,7 @@ export async function runDemo() {
     // the family decides: "let the family hear"
     ui.emit({ kind: "button", value: "family" });
     if (!(await until(() => scr() === "family"))) return;
-    await afterSpeech(400);
-    ui.emit({ kind: "tile", value: "saas" });
+    if (document.body.dataset.simple !== "1") { await afterSpeech(400); ui.emit({ kind: "tile", value: "saas" }); }
     // the danger in the Mamta card's words, Rekha didi's own voice, the firm line, then the question
     if (!(await until(() => line().includes("ले जाएँगे") && !!document.querySelector('.c-tile[data-value="yes"]'), 60000))) return;
     await afterSpeech(900);
@@ -47,9 +46,56 @@ export async function runDemo() {
     if (!(await until(() => line().includes("ले जाएँगे"), 20000))) return;
     await afterSpeech(900);
     ui.emit({ kind: "typed", value: "हाँ, ले जा रहे हैं" });
-    if (!(await until(() => scr() === "sent", 30000))) return;
+    if (!(await until(() => scr() === "sent", 60000))) return;
     await afterSpeech(800);
     ui.toast("अब ख़ुद आज़माइए — माइक दबाकर बोलिए", "Now try it yourself — tap the mic and speak");
+  } finally {
+    engine.voiceOff = prevVoice;
+    delete document.body.dataset.demo;
+    running = false;
+  }
+}
+
+/** Answer the current question once Saheli has finished asking it (the same bus a tap or her speech uses). */
+async function answer(text, { when = () => true, ms = 30000 } = {}) {
+  if (!(await until(() => when() && !speaking(), ms))) return false;
+  await sleep(700);
+  ui.emit({ kind: "typed", value: text });
+  await sleep(400);
+  return true;
+}
+
+/** The playbook's preloaded scenarios. Each one is real input into the real flow, nothing faked. */
+export async function runScenario(name) {
+  if (name === "story") return runDemo();
+  if (running) return;
+  running = true;
+  const prevVoice = engine.voiceOff;
+  engine.voiceOff = "demo";
+  document.body.dataset.demo = "1";
+  const say = (t) => ui.emit({ kind: "typed", value: t });
+  try {
+    await until(() => scr() === "home");
+    await sleep(500);
+    if (name === "red") say("नीचे से ख़ून आ रहा है");
+    if (name === "hinglish") say("mujhe bleeding ho rahi hai");
+    if (name === "magahi") {
+      say("maatha dukhaat ba");
+      await answer("नहीं", { when: () => scr() === "group" });
+    }
+    if (name === "unclear") {
+      say("पता नहीं… कुछ अजीब लग रहा है");
+      await answer("पता नहीं", { when: () => scr() === "group" });
+    }
+    if (name === "green") {
+      say("सब ठीक है, बस पूछना था");
+      // the grouped danger question, then all 8 screening questions, then the open last check
+      for (let i = 0; i < 12 && scr() !== "verdict"; i++) {
+        const ok = await answer(i < 10 ? "नहीं" : "कुछ नहीं", { when: () => scr() === "group" || scr() === "listening", ms: 25000 });
+        if (!ok) break;
+      }
+    }
+    await until(() => scr() === "verdict", 45000);
   } finally {
     engine.voiceOff = prevVoice;
     delete document.body.dataset.demo;

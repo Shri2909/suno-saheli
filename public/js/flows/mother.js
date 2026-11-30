@@ -11,6 +11,7 @@ import { newId } from "../shared/ids.js";
 import { earcon } from "../voice/earcons.js";
 import { unlock, context } from "../voice/audio.js";
 import { ensureMic } from "../voice/stt.js";
+import { caps } from "../capabilities.js";
 import { match } from "../shared/intents.js";
 import { parse } from "../shared/nlu.js";
 import { store } from "../store.js";
@@ -115,14 +116,19 @@ export function createMother(cfg) {
       if (!t0) t0 = Date.now();
       if (ev.kind === "button" && ev.value === "call102") { await handover(); return; }
       if (ev.kind === "orb") {
-        // Ask for the mic on this very tap, before anything is spoken, so the browser dialog never races the recogniser.
+        // First tap: explain in her own language WHY the browser is about to ask, then ask (playbook P0, F2).
+        // Asked before the conversation starts, so the dialog never races the recogniser.
+        if (caps.micPerm !== "granted" && engine.voiceOn()) await engine.say("X_MIC_ASK");
         const mic = await ensureMic(context());
+        caps.micPerm = mic === "granted" ? "granted" : caps.micPerm;
         if (mic === "denied" || mic === "unsupported") {
           await engine.disableVoice(mic === "denied" ? "mic_denied" : "unsupported");
           ui.chips(CHIPS);
           ui.line(engineLine("M_HOME_PROMPT"));
           continue; // chips, the typed box and 102 keep working
         }
+        // first time on this phone: teach the whole app in two sentences; the real "your turn" chime follows "टन"
+        if (!prefs.get("suno.guided", null)) { prefs.set("suno.guided", { at: Date.now() }); await engine.say("X_GUIDE"); await engine.say("X_GUIDE_2"); }
         return listening(null, { fresh: true });
       }
       if (ev.kind === "chip" || ev.kind === "typed") return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] });
@@ -285,7 +291,7 @@ export function createMother(cfg) {
       await engine.say(level === "YELLOW" ? "M_YELLOW_SOS" : "M_GREEN_SOS");
     }, ["button"], 6000);
     if (ev.kind === "button" && ev.value === "call102") return handover(slot);
-    if (level === "YELLOW") return barrier();
+    if (level === "YELLOW" && document.body.dataset.simple !== "1") return barrier();
     return sent();
   }
 
@@ -298,9 +304,13 @@ export function createMother(cfg) {
     earcon("red");
     try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ }
     let callouts = 0;
-    let say = () => engine.say("M_RED", { sign: slot });
+    const simple = document.body.dataset.simple === "1";
+    // the danger, then at once the next step: get the person who decides (simple mode)
+    let say = async () => { await engine.say("M_RED", { sign: slot }); if (simple) await engine.say("M_RED_FAMILY"); };
     const KEYS = { 1: "call102", 2: "family", 3: "cant" };
     const VOICE = { AMBULANCE: "call102", FAMILY: "family", CANT: "cant" };
+    const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR", WHO_OTHER: "F_ADDR_FAMILY" };
+    let addr = null;
     while (true) {
       // voice-first: after the line, LISTEN ("ambulance" / "let the family hear"); buttons and keys always work too
       const listenNow = engine.voiceOn() && callouts <= C.RED_CALLOUTS_MAX;
@@ -311,24 +321,34 @@ export function createMother(cfg) {
         if (r.via === "button") v = r.value;
         else if (r.via === "key") v = KEYS[r.value];
         else if (r.text) {
-          v = VOICE[match("G_RED", r.text).intent];
+          // "सास हैं" / "अम्मा जी" / "पति" names who will hear; "कोई नहीं" means she is alone
+          const who = match("G_WHO", r.text).intent;
+          if (who === "WHO_NOBODY") {
+            await engine.say("M_BAR_NOONE");
+            if (session.caseId) await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: "no_one_home", by: "mother", words: r.text } }]);
+            return handover(slot, { then: "sent" });
+          }
+          if (ADDR[who]) { addr = ADDR[who]; v = "family"; }
+          else v = VOICE[match("G_RED", r.text).intent];
           if (!v) { say = () => engine.say("M_RED_LISTEN"); continue; }
         }
       }
       if (!v) {
-        // silence on RED: call out to anyone in the room (max 2), then keep waiting without nagging
+        // silence on RED: call out to anyone in the room; still nothing -> open the (simulated) 102 card herself
+        if (callouts < 1) { callouts++; earcon("red"); say = () => engine.say("M_RED_CALLOUT"); continue; }
+        if (simple) { await engine.say("M_RED_GO"); return handover(slot, { then: "sent" }); }
         if (callouts < C.RED_CALLOUTS_MAX) { callouts++; earcon("red"); say = () => engine.say("M_RED_CALLOUT"); }
         else { callouts++; say = async () => {}; }
         continue;
       }
       if (v === "call102") return handover(slot);
-      if (v === "family") return family(slot);
+      if (v === "family") return family(slot, addr);
       if (v === "cant") return barrier();
     }
   }
 
   // ------------------------------------------------------------- M5 handover (simulated dialler, never a real call)
-  async function handover(slot = signSlot(session.signs || [], session.reasons || [])) {
+  async function handover(slot = signSlot(session.signs || [], session.reasons || []), { then = null } = {}) {
     go("handover");
     if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "call_102_sim", by: "mother" } }]);
     document.body.dataset.dialler = "1";
@@ -340,7 +360,21 @@ export function createMother(cfg) {
     ]);
     // the dispatcher needs HER month and HER place (from the enrolment profile), never a fixed demo string
     const place = { village: mom.village, landmark: { hi: mom.landmark || "", ro: mom.landmarkRo || "Shiv mandir ke paas", en: mom.landmarkEn || "near the Shiv temple" } };
-    const speak = async () => { await engine.say("M_102_SAY", { sign: slot, month: monthWord(input.months) }); await engine.say("M_102_PLACE", place); if (session.level === "RED") await engine.say("M_102_AFTER"); };
+    const simple = document.body.dataset.simple === "1";
+    const speak = async () => {
+      if (simple) await engine.say("M_102_INTRO");
+      await engine.say("M_102_SAY", { sign: slot, month: monthWord(input.months) });
+      await engine.say("M_102_PLACE", place);
+      if (session.level === "RED" && !simple) await engine.say("M_102_AFTER");
+    };
+    if (then === "sent") {
+      // the family is on its way (or she is alone): read the dispatcher script once, then Rekha is told. No taps.
+      ui.actions([{ id: "repeat", hi: "🔁 दोबारा सुनिए", en: "Hear it again", tone: "ghost" }]);
+      const ev = await speakThenWait(speak, ["button"], 2500);
+      delete document.body.dataset.dialler;
+      if (ev.kind === "button" && ev.value === "repeat") return handover(slot, { then });
+      return sent();
+    }
     let next = speak;
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
@@ -354,14 +388,17 @@ export function createMother(cfg) {
   }
 
   // ------------------------------------------------------------- M6 family ("Do Awaazein")
-  async function family(slot) {
+  async function family(slot, addr = null) {
     go("family");
     if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "family_mode", by: "mother" } }]);
-    const out = await runFamily({ caseId: session.caseId, signSlot: slot, cfg, session, save });
+    const out = await runFamily({ caseId: session.caseId, signSlot: slot, cfg, session, save, addr });
     session.familyOut = out; save();
     ui.speaker("mother");
     if (out === "call102") return handover(slot);
+    const simple = document.body.dataset.simple === "1";
+    if (simple && (out === "yes" || out === "silent" || out === "nobody")) return handover(slot, { then: "sent" });
     if (out === "yes") return sent();
+    if (simple && out === "refused" && !session.needBarrier) return sent(); // the reason was already heard and saved
     return barrier();
   }
 
@@ -374,6 +411,10 @@ export function createMother(cfg) {
     if (b.intent === "BARRIER" && session.caseId) {
       await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: b.slot, by: "mother", words: b.words || "" } }]);
       await engine.say(BAR_REPLY[b.slot]);
+    } else if (session.caseId && b.intent !== "BUTTON") {
+      // no clear reason: never a dead end; Rekha will ask in person (saved, so the ASHA sees it)
+      await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: "other", by: "mother", words: b.words || "" } }]);
+      await engine.say("M_BAR_UNSURE");
     }
     return sent();
   }
@@ -394,7 +435,7 @@ export function createMother(cfg) {
       { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
       { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
     ]);
-    let next = () => engine.say(synced ? "M_SENT" : "M_SENT_PENDING");
+    let next = async () => { await engine.say(synced ? "M_SENT" : "M_SENT_PENDING"); if (document.body.dataset.simple === "1") await engine.say("M_END"); };
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};

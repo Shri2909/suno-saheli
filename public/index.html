@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/css/app.css">
 <script type="module" src="/js/pages/mother.js"></script>
 </head>
-<body data-screen="boot" data-page="mother">
+<body data-screen="boot" data-page="mother" data-simple="1">
 <a class="c-skip" href="#line-hi">Skip to the conversation</a>
 <header class="c-top">
   <div class="c-brand"><span class="c-brand__hi">सुनो सहेली</span><span class="c-brand__en">Suno Saheli</span></div>
@@ -21,7 +21,51 @@
     <button id="lang-toggle" class="c-captoggle" type="button" aria-pressed="false" title="Speech language: Hindi (tap for English)">🎤 हिं</button>
     <button id="captions-toggle" class="c-captoggle" type="button" aria-pressed="true" title="English captions">EN</button>
   </div>
+  <div class="c-top__simple">
+    <button id="hdr-102" class="c-pill102" type="button" aria-label="102 — मुफ़्त एम्बुलेंस · Free ambulance">📞 102</button>
+    <button id="btn-menu" class="c-menubtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="More · settings">⚙</button>
+  </div>
 </header>
+
+<nav id="menu" class="c-menu" hidden aria-label="More">
+  <p class="c-menu__title">डेमो · Try a scenario <span>(each one runs through the real app)</span></p>
+  <div class="c-menu__grid">
+    <button class="c-scn" type="button" data-scn="story"><b>▶ 90 सेकंड की कहानी</b><span>The full story, with real voices</span></button>
+    <button class="c-scn" type="button" data-scn="red"><b>🩸 ख़ून आ रहा है</b><span>RED in one turn</span></button>
+    <button class="c-scn" type="button" data-scn="hinglish"><b>🗣 Hinglish</b><span>"mujhe bleeding ho rahi hai" → RED</span></button>
+    <button class="c-scn" type="button" data-scn="magahi"><b>🗣 Magahi</b><span>"maatha dukhaat ba" → YELLOW</span></button>
+    <button class="c-scn" type="button" data-scn="unclear"><b>🔊 Unclear speech</b><span>"पता नहीं…" → never GREEN</span></button>
+    <button class="c-scn" type="button" data-scn="green"><b>🙂 All fine</b><span>GREEN only after 8 "no"s + an open check</span></button>
+  </div>
+  <p class="c-menu__title">बोलने की भाषा · Speak in</p>
+  <div class="c-menu__row" id="menu-lang"></div>
+  <p class="c-menu__title">निजता · Privacy</p>
+  <p class="c-menu__text">In this prototype, Chrome sends speech to Google's online recogniser. Her case goes only to her ASHA. All people here are fictional; the 102 call is simulated.</p>
+  <div class="c-menu__row">
+    <button id="btn-delete" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🗑 इस फ़ोन से मिटा दें</span><span class="c-btn__en">Delete my data from this phone</span></button>
+    <a class="c-btn c-btn--ghost" href="/asha" target="_blank" rel="noopener"><span class="c-btn__hi">रेखा दीदी की स्क्रीन</span><span class="c-btn__en">Open the ASHA view</span></a>
+  </div>
+</nav>
+
+<div id="intro" class="c-intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="c-intro__card">
+    <p class="c-intro__brand">सुनो सहेली · Suno Saheli</p>
+    <h1 id="intro-title" class="c-intro__h"><b>2 am, near Gaya.</b> Sunita is eight months pregnant, with a blinding headache. Her mother-in-law says, <i>"We'll see in the morning."</i></h1>
+    <p class="c-intro__fact">India records why she didn't go in only one place: <b>her death review.</b></p>
+    <p class="c-intro__p">Suno Saheli hears it tonight.</p>
+    <button id="btn-intro-story" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">▶ Watch the 90-second story</span><span class="c-btn__en">sound on · no mic or Hindi needed</span></button>
+    <button id="btn-intro-try" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🎤 Be Sunita: try it with your voice</span><span id="intro-try-sub" class="c-btn__en">Chrome or Edge · speak Hindi, Hinglish or English</span></button>
+    <p class="c-intro__foot">All people are fictional · the 102 call is simulated · a triage aid, not a diagnosis</p>
+  </div>
+</div>
+
+<ol id="rail" class="c-rail" aria-label="Where we are in the story">
+  <li data-step="1"><span>1</span> सुनीता बोलती है <em>Sunita speaks</em></li>
+  <li data-step="2"><span>2</span> सहेली पहचानती है <em>Saheli decides</em></li>
+  <li data-step="3"><span>3</span> घर वाले फ़ैसला करते हैं <em>The family decides</em></li>
+  <li data-step="4"><span>4</span> रेखा दीदी का फ़ोन <em>Rekha's phone</em></li>
+</ol>
+<p id="caption" class="c-caption" hidden aria-live="polite"></p>
 
 <main class="c-stage" id="stage">
   <div id="banners" class="c-banners"></div>
@@ -36,7 +80,7 @@
     <span class="c-dialler__ribbon">डेमो · असली कॉल बंद · Demo — real call disabled</span>
   </div>
   <div class="c-ashavoice" aria-hidden="true">
-    <span class="c-ashavoice__avatar"><span class="c-ashavoice__pulse"></span>रे</span>
+    <span class="c-ashavoice__avatar"><span class="c-ashavoice__pulse"></span>👩🏽</span>
     <span class="c-ashavoice__who"><b>रेखा दीदी · Rekha didi</b><span>आपकी आशा, अपनी आवाज़ में · your own ASHA, in her own voice</span></span>
   </div>
 
@@ -62,6 +106,7 @@
   <div id="chips" class="c-chips" hidden></div>
   <div id="actions" class="c-actions"></div>
 
+  <button id="btn-cantspeak" class="c-cantspeak" type="button">बोल नहीं सकतीं? · Can't speak? Tap or type instead</button>
   <form id="typed" class="c-typed" autocomplete="off">
     <label for="typed-input" class="c-typed__label">लिखकर बताइए · Type instead</label>
     <input id="typed-input" class="c-typed__input" type="text" inputmode="text" placeholder="जैसे: नीचे से ख़ून आ रहा है">

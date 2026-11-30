@@ -12,7 +12,8 @@ async def one(item, sem):
     async with sem:
         raw = os.path.join(out_dir, f"{item['id']}.raw.mp3")
         final = os.path.join(out_dir, f"{item['id']}.mp3")
-        await edge_tts.Communicate(item["text"], voice, rate="-8%").save(raw)
+        # family lines are slower (an elder, maybe hard of hearing); everything else at the normal pace
+        await edge_tts.Communicate(item["text"], voice, rate=item.get("rate", "-8%")).save(raw)
         # mono, 48 kbps, trim leading/trailing silence so turns feel snappy
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af",
                         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",

@@ -13,6 +13,7 @@ import { C } from "../config.js";
 
 let lastSaid = null;
 let activeListen = null;
+let epoch = 0; // bumped by stop(): any turn that was about to open the mic checks it and stands down
 const NO_EXACT = new Set(NO_WORDS.map((w) => normalize(w).tokens.join(" ")));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,24 +51,32 @@ export const engine = {
   },
 
   repeat() { return lastSaid ? this.say(lastSaid.id, lastSaid.slots, { speaker: lastSaid.speaker }) : null; },
-  stop() { ttsCancel(); activeListen?.cancel(); ui.orb("idle"); },
+  stop() { epoch++; ttsCancel(); activeListen?.cancel(); ui.orb("idle"); },
 
   /**
    * One user turn. Voice (if available) races every non-voice input.
    * @returns {Promise<{via:"speech"|"typed"|"chip"|"key"|"tile"|"button"|"orb"|"timeout", text?, alternatives?, confidence?, value?, error?}>}
    */
-  async turn({ kinds = ["tile", "key", "typed", "chip", "button"], voice = true, timeoutMs = C.NO_SPEECH_MS } = {}) {
-    const inputs = ui.input(kinds);
-    let sttHandle = null, meter = 0;
-    const racers = [inputs.promise.then((e) => ({ via: e.kind, value: e.value, text: e.kind === "typed" || e.kind === "chip" ? e.value : undefined }))];
+  async turn({ kinds = ["tile", "key", "typed", "chip", "button"], voice = true, timeoutMs = C.NO_SPEECH_MS, carry = null } = {}) {
+    // the input waiter exists BEFORE any delay, so a tap is never lost between the question and the mic
+    const inputs = carry || ui.input(kinds);
+    const myEpoch = epoch;
+    let sttHandle = null, meter = 0, orbWait = null;
+    const racers = [inputs.promise.then((e) => (e.kind === "cancelled" ? new Promise(() => {}) : { via: e.kind, value: e.value, text: e.kind === "typed" || e.kind === "chip" ? e.value : undefined }))];
     if (voice && this.voiceOn()) {
-      ui.orb("listening");
-      ui.speaker("listening");
-      earcon("listen");
-      await sleep(250); // let the beep finish before the mic opens, so the app never hears itself
-      sttHandle = listen({ lang: this.sttLang(), noSpeechMs: timeoutMs, onInterim: (t) => ui.transcript(t) });
+      ui.orb("thinking");
+      await sleep(C.MIC_OPEN_DELAY_MS); // the tail of Saheli's voice dies away before the mic opens (no echo)
+      if (myEpoch !== epoch) { inputs.cancel(); ui.orb("idle"); return { via: "cancelled" }; }
+      sttHandle = listen({
+        lang: this.sttLang(), noSpeechMs: timeoutMs, onInterim: (t) => ui.transcript(t),
+        // the turn cue plays only when the mic is truly live, so her first word is never lost
+        onStart: () => { ui.orb("listening"); ui.speaker("listening"); earcon("tick"); },
+      });
       activeListen = sttHandle;
       racers.push(sttHandle.promise.then((r) => ({ via: "speech", ...r })));
+      // a tap on the orb while she talks means "I'm done": end the turn now, with her words
+      const watchOrb = () => { orbWait = ui.input(["orb"]); orbWait.promise.then((e) => { if (e.kind === "orb" && sttHandle) { sttHandle.stopNow(); watchOrb(); } }); };
+      watchOrb();
       const tick = () => { ui.meter(micLevel()); meter = requestAnimationFrame(tick); };
       meter = requestAnimationFrame(tick);
     } else {
@@ -77,12 +86,13 @@ export const engine = {
     const res = await Promise.race(racers);
     cancelAnimationFrame(meter);
     ui.meter(0);
+    orbWait?.cancel();
     inputs.cancel();
     sttHandle?.cancel();
     activeListen = null;
     ui.orb("idle");
-    if (res.via === "speech" && res.text) { ui.transcript(res.text, true); earcon("heard"); }
-    if (res.via === "chip" || res.via === "typed") { ui.transcript(res.text, true); earcon("heard"); }
+    if (res.via === "speech" && res.text) { ui.transcript(res.text, true); ui.heard(res.text); earcon("heard"); }
+    if (res.via === "chip" || res.via === "typed") { ui.transcript(res.text, true); ui.heard(res.text); earcon("heard"); }
     if (res.via === "speech" && !res.text) {
       if (FATAL[res.error]) await this.disableVoice(res.error);
       else if (res.error === "network" && !sttSupported()) await this.disableVoice("network");
@@ -103,14 +113,18 @@ export const engine = {
     const early = ui.input(["tile", "key", "typed", "chip", "button", "orb"]);
     const spoken = this.say(promptId, slots, { speaker }).then(() => null);
     const first = await Promise.race([early.promise, spoken]);
-    let pre = null;
+    let pre = null, carry = null;
     if (first) {
-      this.stop();
+      this.stop(); // a tap while she speaks: stop her, then listen at once
       if (first.kind !== "orb") pre = { via: first.kind, value: first.value, text: first.kind === "typed" || first.kind === "chip" ? first.value : undefined };
-    } else early.cancel();
+      else early.cancel();
+    } else {
+      early.cancel();
+    }
     while (true) {
-      const r = pre || await this.turn({ timeoutMs, voice: true });
-      pre = null;
+      const r = pre || await this.turn({ timeoutMs, voice: true, carry });
+      pre = null; carry = null;
+      if (r.via === "cancelled") continue;
       let m = null;
       if (r.via === "key") m = keypad(grammar, r.value);
       else if (r.via === "tile") m = tileIntent(tiles, r.value);

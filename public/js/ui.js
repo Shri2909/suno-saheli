@@ -124,6 +124,13 @@ export const ui = {
     p.classList.remove("is-ping"); void p.offsetWidth; p.classList.add("is-ping");
   },
 
+  /** "मैंने सुना: …" — what Saheli heard, always on screen under the conversation (read-back, 0 ms). */
+  heard(text) {
+    const t = $("transcript"); if (!t || !text) return;
+    t.textContent = `मैंने सुना · I heard: “${text}”`;
+    t.classList.add("is-final"); t.hidden = false;
+  },
+
   transcript(text, final = false) { const t = $("transcript"); if (!t) return; t.textContent = text || ""; t.classList.toggle("is-final", final); t.hidden = !text; },
 
   /** "मिला · Mila" chips: what was understood (denied signs struck through). */
@@ -176,7 +183,7 @@ export const ui = {
     box.replaceChildren();
     box.hidden = !list.length;
     if (!list.length) return;
-    box.append(el("span", "c-chips__label", "बोलकर देखिए · Try saying"));
+    box.append(el("span", "c-chips__label", document.body.dataset.simple === "1" ? "ऐसे बोलकर देखिए · Say this (or tap it)" : "बोलकर देखिए · Try saying"));
     for (const c of list) {
       const b = el("button", "c-chip c-chip--try");
       b.type = "button";

@@ -78,7 +78,8 @@ try {
 
   await js(`document.getElementById("btn-family").click()`);
   ok(await waitFor(`document.body.dataset.screen === "family"`), "family step opens");
-  ok(await pressUntil("1", `document.getElementById("line-hi").textContent.length > 0 && document.body.dataset.screen === "family" && !!document.querySelector('.c-tile[data-value="yes"]')`, 40000), "who=saas (key 1) -> danger + Rekha/fallback + firm line -> yes/no tiles");
+  // simple mode never asks "who is home": the family hears the danger, Rekha's voice and the firm line, then yes/no
+  ok(await waitFor(`document.body.dataset.screen === "family" && !!document.querySelector('.c-tile[data-value="yes"]')`, 60000), "family: danger + Rekha's voice + firm line -> yes/no tiles (no 'who is home' step)");
   await shot("m6-family");
   ok(await pressUntil("2", `document.body.dataset.screen === "barrier"`, 40000), "two refusals (key 2) -> barrier");
   s = await state();

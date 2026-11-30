@@ -18,6 +18,9 @@ for (const p of Object.values(PROMPTS)) {
   if (/\{\w+\}/.test(hi) || !hi.replace(/[\s,।.—–-]/g, "")) continue; // a slot we can't fill for the demo: synth/text tier
   const text = hi.replace(/[—–]/g, ",").replace(/\s+/g, " ").replace(/\s*,\s*([।?.])/g, "$1").replace(/\s+,/g, ",")
     .replace(/^,\s*/, "").replace(/\b102\b/g, "एक सौ दो").trim(); // say the number the way the dispatcher hears it
-  out.push({ id: p.id, text });
+  out.push({ id: p.id, text, ...(p.id.startsWith("F_") ? { rate: "-15%" } : {}) });
 }
-console.log(JSON.stringify(out, null, 1));
+// optional: node tools/prompt-lines.mjs ID1,ID2 (or F_* prefixes) renders only those lines
+const only = process.argv[2]?.split(",").filter(Boolean);
+const pick = only ? out.filter((l) => only.some((o) => (o.endsWith("*") ? l.id.startsWith(o.slice(0, -1)) : l.id === o))) : out;
+console.log(JSON.stringify(pick, null, 1));

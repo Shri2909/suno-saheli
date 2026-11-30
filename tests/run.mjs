@@ -131,6 +131,10 @@ if (run("unit")) {
   const long = Object.values(PROMPTS).filter((p) => !p.showOnly && p.id !== "ASHA_REKHA_MSG" && (p.hi.match(/[।?!]/g) || []).length > 2).map((p) => p.id);
   ok(long.length === 0, "every spoken Hindi line has ≤ 2 sentences", long.join(", "));
   ok(Object.values(ALIASES).every((t) => PROMPTS[t]), "every prompt alias resolves");
+  // one voice, always: every recorded-tier line must have its MP3 (else it falls back to a different browser voice)
+  const manifest = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "public/audio/manifest.json"), "utf8")).files);
+  const noMp3 = Object.values(PROMPTS).filter((p) => (p.src === "mp3" || p.src === "mp3+slot") && !manifest.has(`${p.id}.mp3`)).map((p) => p.id);
+  ok(noMp3.length === 0 && manifest.has("ASHA_REKHA_MSG.mp3"), `every recorded line has its MP3 (${manifest.size} files)`, noMp3.join(", "));
   const BAD = ["vision", "labour", "discharge", "danger_unspecified"];
   ok(SIGNS.every((s) => !BAD.includes(s.code)), "no non-D00 codes");
 }

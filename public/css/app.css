@@ -337,3 +337,93 @@ body[data-roman="1"] .c-say__ro { display: block; }
   .c-top__chips { flex-wrap: nowrap; }
   .c-engine, .c-speaker__en { display: none; }
 }
+
+/* =====================================================================
+   SIMPLE MODE (data-simple="1"; ?full=1 turns it off). One calm screen:
+   brand + 102 + ⚙ · a 4-step rail · one Hindi line + one English line ·
+   the orb · one "Say this" hint · "Can't speak?" · nothing else.
+   ===================================================================== */
+.c-top__simple, .c-rail, .c-cantspeak { display: none; }
+body[data-simple="1"] .c-top { flex-wrap: nowrap; }
+body[data-simple="1"] .c-top__chips { display: none; }
+body[data-simple="1"] .c-top__simple { display: flex; align-items: center; gap: var(--s-2); }
+body[data-simple="1"] .c-hero { display: none !important; }
+
+/* the header 102 pill: always there, always one tap */
+.c-pill102 { min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 0; background: var(--red-600); color: var(--white); font-weight: 800; font-size: 1rem; box-shadow: var(--shadow-1); }
+.c-pill102:hover { background: var(--red-700); }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="sent"]) .c-pill102 {
+  background: var(--green-600); min-height: 52px; font-size: 1.15rem; padding: 0 22px; animation: heartbeat 1.4s ease-out infinite;
+}
+.c-menubtn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--ink-900); font-size: 1.2rem; }
+
+/* the rail: where we are in the story (driven by data-screen, no JS) */
+body[data-simple="1"] .c-rail { display: flex; gap: 6px; list-style: none; margin: 0 auto; padding: 0 var(--s-4); width: 100%; max-width: 560px; }
+.c-rail li { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px 6px; border-top: 4px solid currentColor; font-size: .78rem; font-weight: 700; color: inherit; opacity: .3; line-height: 1.2; transition: opacity .3s; }
+.c-rail li span { display: none; }
+.c-rail li em { font-style: normal; font-weight: 500; font-size: .7rem; }
+body:is([data-screen="boot"], [data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-rail li[data-step="1"],
+body:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-rail li[data-step="2"],
+body:is([data-screen="family"], [data-screen="barrier"]) .c-rail li[data-step="3"],
+body[data-screen="sent"] .c-rail li[data-step="4"] { opacity: 1; }
+body:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="barrier"], [data-screen="sent"]) .c-rail li[data-step="1"],
+body:is([data-screen="family"], [data-screen="barrier"], [data-screen="sent"]) .c-rail li[data-step="2"],
+body[data-screen="sent"] .c-rail li[data-step="3"] { opacity: .6; }
+@media (max-width: 600px) { .c-rail li { font-size: .7rem; } .c-rail li em { display: none; } }
+
+/* one line of Hindi + one small English line; no romanised line, no "Try saying" cloud */
+body[data-simple="1"] .c-say__en { font-size: .9rem; }
+body[data-simple="1"] .c-chip--try ~ .c-chip--try { display: none; }
+body[data-simple="1"] .c-chips__label { font-size: .75rem; }
+
+/* typing and tapping: behind "Can't speak?", opening by itself when voice is off */
+body[data-simple="1"] .c-typed { display: none; }
+body[data-simple="1"]:is([data-typed="1"], [data-voice="off"]) .c-typed { display: grid; }
+body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"], [data-screen="family"], [data-screen="barrier"]):not([data-typed="1"]):not([data-voice="off"]) .c-cantspeak { display: block; }
+.c-cantspeak { margin: 0 auto; padding: 8px 14px; border: 0; background: transparent; color: var(--fg-2); text-decoration: underline; font-size: .9rem; }
+body[data-screen="family"] .c-cantspeak { color: #FFD9CC; }
+
+/* RED: one action on the stage (the family); 102 lives in the header pill */
+body[data-simple="1"] #actions #btn-call102, body[data-simple="1"] #btn-cant { display: none; }
+body[data-simple="1"][data-level="RED"] #btn-family { min-height: 96px; font-size: 1.45rem; background: var(--white); color: var(--red-800); border-color: var(--white); }
+body[data-simple="1"] .c-vmeta { font-weight: 600; }
+
+/* Rekha's phone is a reveal, not a distraction: hidden until step 4 */
+body[data-simple="1"][data-pane="1"]:not([data-screen="sent"]) .c-pane { display: none !important; }
+@media (min-width: 1100px) {
+  body[data-simple="1"][data-pane="1"]:not([data-screen="sent"]) :is(.c-stage, .c-top, .c-foot, .c-rail) { margin-left: auto; margin-right: auto; }
+  body[data-simple="1"][data-pane="1"][data-screen="sent"] .c-pane { animation: slideFromRight .7s var(--ease); }
+  body[data-simple="1"][data-pane="1"][data-screen="sent"] .c-rail { margin-left: max(20px, calc((100vw - min(46vw, 640px) - 40px - 560px) / 2)); margin-right: auto; }
+}
+@keyframes slideFromRight { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the story caption: one English line per beat, for a judge who doesn't read Hindi */
+.c-caption { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; max-width: min(92vw, 720px); padding: 10px 18px; border-radius: var(--r-md); background: rgb(20 18 16 / 88%); color: var(--white); font-size: 1rem; line-height: 1.4; text-align: center; box-shadow: var(--shadow-2); }
+.c-caption b { color: #FFD180; }
+
+/* the intro card */
+.c-intro { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--s-4); background: rgb(20 14 12 / 72%); backdrop-filter: blur(3px); }
+.c-intro[hidden] { display: none; }
+.c-intro__card { width: min(100%, 520px); display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-6) var(--s-5) var(--s-4); border-radius: var(--r-lg); background: linear-gradient(170deg, #2A0E0E, #431515); color: #FFF4EE; box-shadow: var(--shadow-2); animation: rise .5s var(--ease); }
+.c-intro__brand { margin: 0; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #F2BBA9; }
+.c-intro__h { margin: 0; font-size: 1.35rem; font-weight: 500; line-height: 1.45; }
+.c-intro__fact { margin: 0; font-size: 1.15rem; line-height: 1.45; padding-left: 12px; border-left: 4px solid #E53935; }
+.c-intro__p { margin: 0 0 var(--s-2); color: #FFD9CC; }
+.c-intro .c-btn--ghost { background: transparent; color: #FFF4EE; border-color: rgb(255 255 255 / 45%); }
+.c-intro__foot { margin: var(--s-2) 0 0; font-size: .75rem; color: #F2BBA9; text-align: center; }
+
+/* the ⚙ menu */
+.c-menu { position: fixed; top: 70px; right: max(12px, calc((100vw - 1100px) / 2 + 12px)); z-index: 35; width: min(94vw, 460px); max-height: calc(100svh - 90px); overflow: auto; padding: var(--s-4); border-radius: var(--r-lg); background: var(--white); color: var(--ink-900); box-shadow: var(--shadow-2); border: 1px solid var(--line); }
+.c-menu[hidden] { display: none; }
+.c-menu__title { margin: var(--s-3) 0 var(--s-2); font-weight: 800; font-size: .9rem; }
+.c-menu__title:first-child { margin-top: 0; }
+.c-menu__title span { font-weight: 500; color: var(--ink-500); font-size: .78rem; }
+.c-menu__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.c-scn { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--kora-50); }
+.c-scn:hover { border-color: var(--neel-600); background: var(--neel-50); }
+.c-scn span { font-size: .75rem; color: var(--ink-500); }
+.c-menu__row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.c-menu__row .c-btn { flex: 1 1 180px; min-height: 48px; text-decoration: none; }
+.c-menu__text { margin: 0; font-size: .85rem; color: var(--ink-700); }
+@media (max-width: 600px) { .c-menu__grid { grid-template-columns: 1fr; } }
+body[data-simple="1"][data-typed="1"] .c-chip--try ~ .c-chip--try { display: inline-flex; }

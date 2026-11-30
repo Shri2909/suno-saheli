@@ -13,12 +13,14 @@ import { prompt, fill } from "../voice/prompts.js";
 
 const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR" };
 const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
+/** An objection IS the barrier: "we'll see in the morning" = the family delays; money; vehicle. Saved as data. */
+const OBJ_BARRIER = { OBJ_MORNING: "family_refused", OBJ_MONEY: "money", OBJ_VEHICLE: "transport" };
 
 /**
  * Run the family step for a RED case.
  * @returns {Promise<"yes"|"refused"|"nobody"|"silent"|"call102">}
  */
-export async function runFamily({ caseId, signSlot, cfg, session, save }) {
+export async function runFamily({ caseId, signSlot, cfg, session, save, addr: knownAddr = null }) {
   const act = (type, detail) => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId, at: store.now(), type, by: "family", detail } }]);
   ui.level("RED");
   ui.screen("family");
@@ -26,7 +28,20 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   // 102 is never more than one tap away, even while the family is being spoken to
   ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }]);
 
-  // 1) who is home?
+  const saveBarrier = async (type, words = "") => {
+    session.barriers = session.barriers || [];
+    if (session.barriers.includes(type)) return;
+    session.barriers.push(type); save();
+    await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId, at: store.now(), type, by: "family", words } }]);
+  };
+
+  // 1) who is listening? Simple mode never asks: whoever is home is "घर वाले" (or the person she named on RED).
+  let addr = knownAddr;
+  if (document.body.dataset.simple === "1") {
+    await engine.say(addr || "F_ADDR_FAMILY", {}, { speaker: "family" });
+    await engine.say("F_LISTEN", {}, { speaker: "family" });
+    return afterAddress();
+  }
   const who = await engine.ask("F_SPEAKER", "G_WHO", {
     speaker: "family", allowStop: false, reask: ["F_WHO_REASK"],
     tiles: [
@@ -38,10 +53,12 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   });
   if (who.intent === "BUTTON" && who.slot === "call102") return "call102";
   if (who.intent === "WHO_NOBODY") return "nobody";
-  const addr = ADDR[who.intent] || null;
-
-  // 2) the danger, in the government's words
+  addr = ADDR[who.intent] || null;
   if (addr) await engine.say(addr, {}, { speaker: "family" });
+  return afterAddress();
+
+  async function afterAddress() {
+  // 2) the danger, in the Mamta card's words
   await engine.say("F_DANGER", { sign: signSlot }, { speaker: "family" });
 
   // 3) Rekha didi's own voice (the signature moment) — or the honest fallback, never a fake Rekha
@@ -67,7 +84,7 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   let refusals = session.refusals || 0;
   let first = true;
   while (true) {
-    const ans = await engine.ask(first ? "F_ASK" : "F_ASK", "G_FAM", {
+    const ans = await engine.ask(first ? "F_ASK" : "F_ASK_AGAIN", "G_FAM", {
       // first retry is a slow, louder repeat for an elder who did not catch it
       speaker: "family", allowStop: false, timeoutMs: C.FAMILY_LISTEN_MS, reask: ["F_SLOW_REPEAT", "F_ASK_UNCLEAR"],
       tiles: [
@@ -97,12 +114,17 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
     session.refusals = refusals;
     save();
     await act("family_no", { via: ans.timedOut ? "silence" : "words", intent: ans.intent || "SILENCE", words: ans.words || "" });
+    if (OBJ_BARRIER[ans.intent]) await saveBarrier(OBJ_BARRIER[ans.intent], ans.words || "");
     if (refusals >= C.REFUSALS_TO_ESCALATE) {
-      await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId, at: store.now(), type: "family_refused", by: "family" } }]);
+      // two refusals: the case escalates (caselogic). The reason is recorded on the case, never spoken against her.
+      const reasonHeard = !!session.barriers?.length; // an objection already told us why
+      await saveBarrier("family_refused");
+      session.needBarrier = !reasonHeard; save(); // no reason heard yet: ask it once, gently
       earcon("error");
       await engine.say("F_REFUSED", {}, { speaker: "family" });
       return "refused";
     }
-    await engine.say(OBJ_REPLY[ans.intent] || "F_REASK", {}, { speaker: "family" });
+    await engine.say(OBJ_REPLY[ans.intent] || (document.body.dataset.simple === "1" ? "F_FIRM" : "F_REASK"), {}, { speaker: "family" });
+  }
   }
 }
