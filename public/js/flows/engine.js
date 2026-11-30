@@ -81,7 +81,7 @@ export const engine = {
       meter = requestAnimationFrame(tick);
     } else {
       // no voice: wait for a tap (the tiles are already on screen); a long timeout keeps the ladder moving
-      racers.push(new Promise((resolve) => setTimeout(() => resolve({ via: "timeout", error: "silence" }), Math.max(timeoutMs, 45000))));
+      racers.push(new Promise((resolve) => setTimeout(() => resolve({ via: "timeout", error: "silence" }), Math.max(timeoutMs, 15000))));
     }
     const res = await Promise.race(racers);
     cancelAnimationFrame(meter);

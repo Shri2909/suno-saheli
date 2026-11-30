@@ -29,7 +29,9 @@ addEventListener("message", (e) => {
   if (e.origin !== location.origin || e.data?.type !== "suno:mine") return;
   mine = e.data.caseId || null;
   render();
-  document.querySelector(`[data-case="${CSS.escape(mine || "")}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // scroll only THIS document (scrollIntoView inside an iframe also scrolls the mother's page)
+  const card = document.querySelector(`[data-case="${CSS.escape(mine || "")}"]`);
+  if (card) window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - 80, behavior: "smooth" });
 });
 const seen = new Set(Object.keys(store.state.cases));
 let busy = false;

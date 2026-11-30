@@ -549,3 +549,92 @@ body[data-simple="1"] .c-status { padding: 6px 12px; gap: 2px 12px; }
   body[data-simple="1"] .c-role__en { display: none; }
   body[data-simple="1"] .c-roles { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "maa ghar asha"; }
 }
+
+/* =====================================================================
+   SMOOTHNESS PASS (30 Nov, 16:10)
+   ===================================================================== */
+/* the story caption: full width, never covering the buttons (top on phones) */
+.c-caption { left: 0; right: 0; transform: none; margin-inline: auto; width: fit-content; max-width: min(calc(100vw - 24px), 720px); transition: opacity .25s; }
+body[data-demo="1"] .c-stage { padding-bottom: calc(var(--s-6) + 96px); }
+@media (max-width: 600px) {
+  .c-caption { top: calc(58px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: .9rem; }
+  body[data-demo="1"] .c-stage { padding-bottom: var(--s-6); }
+  body[data-demo="1"] .c-roles { margin-top: 72px; }
+}
+/* RED: the one action sits right under the line, and sticks on phones */
+body[data-simple="1"][data-screen="verdict"] #actions { order: -1; }
+body[data-simple="1"][data-screen="verdict"] .c-stage > .c-say { order: -2; }
+@media (max-width: 600px) {
+  body[data-simple="1"][data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) #btn-family { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: var(--shadow-2); }
+  /* phones: the strip shows only the step (the tabs already say who is talking) */
+  body[data-simple="1"] :is(.c-status__now, .c-status__wait, .c-status__next) { display: none !important; }
+  body[data-simple="1"] .c-status__step b { font-size: .85rem; }
+}
+/* no jumping: the spoken line reserves three lines of space */
+body[data-simple="1"] .c-say { min-height: calc(var(--t-hi) * 1.45 * 3 + 1.6em); justify-content: flex-start; }
+.c-say__hi.is-new { animation: rise .3s var(--ease); }
+.c-tile { animation: rise .3s var(--ease) both; }
+.c-tile.is-picked { transform: scale(.97); box-shadow: 0 0 0 4px var(--neel-300); }
+@media (pointer: coarse) { .c-tile__key { display: none; } }
+/* the type box only where typing makes sense */
+body[data-simple="1"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="sent"], [data-screen="resume"]) .c-typed { display: none !important; }
+body[data-simple="1"][data-screen="family"] .c-cantspeak { display: none !important; }
+body[data-embed="1"] .c-banners { display: none; }
+/* small phones: overlays scroll */
+.c-intro { overflow-y: auto; place-items: start center; }
+.c-intro__card { margin-block: auto; }
+/* role badge never overlaps the label; 102 pill white on red (colour-blind safe) */
+.c-role { padding-right: 28px; }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) .c-pill102 { background: var(--white); color: var(--red-800); }
+.c-result__seg { opacity: .55; filter: grayscale(1); }
+.c-result[data-level] .c-result__seg[data-l] { filter: none; }
+body[data-simple="1"][data-level="RED"] .c-result__next { display: none; }
+/* the family and 102 screens are never an empty middle */
+body[data-simple="1"]:is([data-screen="family"], [data-screen="handover"]) .c-stage { justify-content: center; }
+body[data-simple="1"][data-screen="family"] .c-orb[data-state="speaking"] { display: flex; width: 96px; }
+body[data-simple="1"][data-screen="family"] .c-orb[data-state="speaking"] :is(.c-orb__label, .c-orb__en) { display: none; }
+
+/* DESKTOP ONE VIEW: from the verdict on, Rekha's phone sits beside the conversation ("asleep" until her step) */
+@media (min-width: 1100px) {
+  body[data-simple="1"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="barrier"], [data-screen="sent"]) .c-pane {
+    display: flex !important; flex-direction: column; position: fixed !important; top: 150px; right: 24px; bottom: 24px; width: min(40vw, 580px); height: auto; margin: 0; z-index: 4;
+    border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-2); background: var(--white); transition: opacity .5s, filter .5s;
+  }
+  body[data-simple="1"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="barrier"]) .c-pane { opacity: .5; filter: grayscale(.6); }
+  body[data-simple="1"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="barrier"]) .c-pane__head::after { content: "🌙 रात है · night: the case is already waiting on her phone"; margin-left: 10px; font-size: .75rem; opacity: .85; }
+  body[data-simple="1"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="barrier"], [data-screen="sent"]) :is(.c-stage, .c-roles, .c-status, .c-loop, .c-top, .c-foot) {
+    margin-left: max(24px, calc((100vw - min(40vw, 580px) - 48px - 720px) / 2)) !important; margin-right: auto !important; max-width: 720px;
+  }
+  body[data-simple="1"][data-screen="sent"] .c-pane { opacity: 1; filter: none; animation: ping .9s var(--ease); }
+}
+.c-dialler__real { font-size: .8rem; font-weight: 700; opacity: .9; text-align: center; }
+/* the loop rail: 5 picture steps, ✓ done · lit now · dim next */
+.c-loop { display: none; }
+body[data-simple="1"] .c-loop { display: flex; justify-content: center; gap: 4px; list-style: none; margin: 6px auto 0; padding: 0 var(--s-3); width: 100%; max-width: 760px; }
+.c-loop__n { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; opacity: .4; transition: opacity .3s; }
+.c-loop__n:not(:last-child)::after { content: "→"; position: absolute; right: -8px; top: 6px; opacity: .6; }
+.c-loop__ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / 8%); font-size: 1.1rem; }
+.c-loop__hi { font-size: .72rem; font-weight: 800; }
+.c-loop__en { font-size: .62rem; opacity: .8; }
+.c-loop__n.is-done { opacity: .75; }
+.c-loop__n.is-done .c-loop__ic { background: var(--green-600); color: var(--white); font-weight: 900; }
+.c-loop__n.is-now { opacity: 1; }
+.c-loop__n.is-now .c-loop__ic { background: var(--white); box-shadow: 0 0 0 3px var(--neel-600); animation: breathe 2.4s ease-in-out infinite; }
+@media (max-width: 600px) { .c-loop__en { display: none; } }
+/* with the picture rail, the strip keeps only "waiting for" (desktop) */
+body[data-simple="1"] .c-status__step { display: none; }
+/* the intro: the insight, today vs with Saheli, who it is for */
+.c-intro__insight { margin: 0; font-size: 1.05rem; color: #FFE5DC; }
+.c-intro__vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.c-intro__vs > div { padding: 10px 12px; border-radius: var(--r-md); background: rgb(255 255 255 / 7%); }
+.c-intro__vs > div:last-child { background: rgb(102 187 106 / 18%); border: 1px solid rgb(102 187 106 / 45%); }
+.c-intro__vs span { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #F2BBA9; }
+.c-intro__vs p { margin: 4px 0 0; font-size: .88rem; line-height: 1.4; }
+.c-intro__who { margin: 0; font-size: .82rem; color: #FFD9CC; }
+@media (max-width: 420px) { .c-intro__vs { grid-template-columns: 1fr; } }
+mark.c-danger { background: #FFCDD2; color: var(--red-800); font-weight: 800; border-radius: 4px; padding: 0 3px; }
+.c-impact__last { margin: 0 0 6px; font-size: 1.35rem; font-weight: 800; line-height: 1.4; color: #FFF4EE; animation: rise .8s var(--ease); }
+.c-impact__last span { display: block; font-size: .95rem; font-weight: 500; color: #FFD9CC; }
+/* the last line is held for 3 s before anything else appears */
+.c-impact .c-intro__card > :not(.c-impact__last):not(.c-intro__brand) { animation: rise .6s var(--ease) 3s both; }
+@media (max-width: 600px) { body[data-simple="1"] .c-status { display: none; } }

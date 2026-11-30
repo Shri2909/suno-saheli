@@ -96,6 +96,7 @@ export function createMother(cfg) {
   const save = () => prefs.set(SESSION_KEY, session);
   const go = (state, sub = null) => {
     session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state);
+    ui.transcript(""); // "मैंने सुना" lives for one moment, never across screens
     if (state !== "verdict" && state !== "sent") ui.meta("");
     if (state !== "verdict") { ui.why({}); ui.result({}); }
     if (state !== "sent") delete document.body.dataset.refused;
@@ -164,6 +165,8 @@ export function createMother(cfg) {
         session.herWords = alts[0]?.transcript || "";
         ui.mila(p.signs, p.negated);
         ui.chips([]);
+        // a short "I heard you" beat: her words + what was understood stay on screen before the colour changes
+        ui.orb("thinking"); await new Promise((r) => setTimeout(r, 900));
         if (isRedNow(p.signs, input.months, p.severe)) return verdict();
         return group();
       }
@@ -236,8 +239,11 @@ export function createMother(cfg) {
     for (let attempt = 0; attempt < 2; attempt++) {
       ui.tiles(tiles);
       const id = attempt === 0 ? "M_GREEN_CONFIRM" : "M_GREEN_MORE";
-      await engine.say(id);
-      const r = await engine.turn({ kinds: ["tile", "key", "typed", "chip", "button"] });
+      // answers count from the first word of the question (a tap while Saheli speaks is never lost)
+      const early = ui.input(["tile", "key", "typed", "chip", "button"]);
+      const first = await Promise.race([early.promise, engine.say(id).then(() => null)]);
+      if (first) engine.stop(); else early.cancel();
+      const r = first ? { via: first.kind, value: first.value, text: first.kind === "typed" || first.kind === "chip" ? first.value : undefined } : await engine.turn({ kinds: ["tile", "key", "typed", "chip", "button"] });
       ui.tiles([]);
       if (r.via === "button" && r.value === "call102") { await handover(); return "UNSURE"; }
       if (r.via === "tile" || r.via === "key") {
@@ -322,7 +328,8 @@ export function createMother(cfg) {
     let callouts = 0;
     const simple = document.body.dataset.simple === "1";
     // the danger, then at once the next step: get the person who decides (simple mode)
-    let say = async () => { await engine.say("M_RED", { sign: slot }); if (simple) await engine.say("M_RED_FAMILY"); };
+    // calm -> the fact -> the path -> who is with you
+    let say = async () => { if (simple) await engine.say("M_RED_REASSURE"); await engine.say("M_RED", { sign: slot }); if (simple) await engine.say("M_RED_FAMILY"); };
     const KEYS = { 1: "call102", 2: "family", 3: "cant" };
     const VOICE = { AMBULANCE: "call102", FAMILY: "family", CANT: "cant" };
     const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR", WHO_OTHER: "F_ADDR_FAMILY" };
@@ -450,9 +457,13 @@ export function createMother(cfg) {
       // a RED case that is not on its way to care keeps 102 in front of her
       ...(session.level === "RED" && session.familyOut !== "yes" ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : []),
       { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
-      { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
+      { id: "new", hi: "नई बात शुरू करें", en: "New conversation", tone: "ghost" },
     ]);
-    let next = async () => { await engine.say(synced ? "M_SENT" : "M_SENT_PENDING"); if (document.body.dataset.simple === "1" && session.level !== "RED") await engine.say("M_END"); };
+    // who will call her, and when (never a dead end)
+    const sentLine = !synced ? "M_SENT_PENDING" : document.body.dataset.simple !== "1" ? "M_SENT"
+      : session.level === "RED" && (session.familyOut === "yes" || session.familyOut === "silent" || session.familyOut === "nobody") ? "M_SENT_RED"
+      : session.level === "YELLOW" ? "M_SENT_YELLOW" : "M_SENT";
+    let next = async () => { await engine.say(sentLine); };
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};

@@ -6,6 +6,7 @@ import { ui } from "../ui.js";
 import { store } from "../store.js";
 import { prefs } from "../config.js";
 import { newId } from "../shared/ids.js";
+import { earcon } from "../voice/earcons.js";
 import { playUrl } from "../voice/audio.js";
 import { audioExists } from "../voice/tts.js";
 
@@ -57,13 +58,18 @@ export async function runDemo() {
     const verdictMs = Date.now() - tSpeak; // the case is written (and on Rekha's screen) at this moment
     // ② Saheli decides
     ui.caption("\"Severe headache + blurred vision\" → a danger sign on the government's MCP card. **RED in one turn — rules, not AI.**");
-    await until(() => line().includes("घर में कोई"), 20000);
+    await until(() => line().includes("जगाइए"), 20000);
     ui.caption("**Sunita doesn't decide. Her mother-in-law does.** So Saheli asks for whoever is home.");
     await afterSpeech(900);
     // ③ the family decides
     ui.emit({ kind: "button", value: "family" });
     if (!(await until(() => scr() === "family"))) return;
     ui.caption("Saheli speaks to the family — in the words of the Mamta (MCP) card she already has at home.");
+    // 2:03 am: Rekha's phone gets the case; she taps "देख लिया" (seen) — the real acknowledge record (stops the 2-hour ANM alarm)
+    const cid = prefs.get("suno.session.mother", null)?.caseId;
+    if (cid) setTimeout(() => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: cid, at: store.now(), type: "asha_ack", by: "asha_rekha" } }]), 4000);
+    await sleep(4200);
+    ui.caption("**2:03 am, Rekha didi's phone:** the case arrives. She taps **\"देख लिया\" (seen)** — she knows, even before the family decides.");
     await until(() => document.body.dataset.ashaVoice === "1", 40000);
     ui.caption("Now the voice this family trusts: **Rekha didi, their own ASHA** — recorded in daylight, for exactly this night.");
     if (!(await until(() => line().includes("ले जाएँगे") && !!document.querySelector('.c-tile[data-value="yes"]'), 60000))) return;
@@ -87,6 +93,7 @@ export async function runDemo() {
     ui.caption("**Next morning**, Rekha didi calls the family: *\"पहुँच गई, PHC।\"* Only a named facility can close a case.");
     await sleep(2200);
     if (caseId) await store.putMany([{ kind: "followups", data: { id: newId("f", store.now()), caseId, at: store.now(), reached: true, facility: "phc", by: "asha_rekha", words: "पहुँच गई, PHC" } }]);
+    earcon("done");
     ui.caption("✅ **REACHED CARE — closed.** \"Reached care\" goes up on Rekha's screen. The loop is closed.");
     await sleep(4500);
     ui.caption("");

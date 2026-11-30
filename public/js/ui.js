@@ -1,6 +1,7 @@
 // Suno Saheli — DOM helpers + one input bus (orb, tiles, keypad digits, typed text, chips, buttons).
 // CSP: no inline styles or handlers; elements are built with createElement + textContent; state lives in classes/data-*.
 import { SIGN_BY_CODE } from "./shared/lexicon.js";
+import { parse } from "./shared/nlu.js";
 import { prefs } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -47,13 +48,16 @@ const GUARD_MS = 400;
  *  next waiter on the SAME screen — so a tap is never silently lost. */
 let pending = null;
 const PENDING_MS = 8000; // long enough to outlast one spoken line; cleared on any screen change
+let tilesAt = 0;
 function emit(evt) {
-  if ((evt.kind === "key" || evt.kind === "tile") && Date.now() - screenAt < GUARD_MS) return;
+  // a tap within 400 ms of a new screen OR a new question's answers is ignored (a double-press never answers the next one)
+  if ((evt.kind === "key" || evt.kind === "tile") && Date.now() - Math.max(screenAt, tilesAt) < GUARD_MS) return;
   const keep = [];
   let taken = false;
   for (const w of waiters) { if (w.kinds.includes(evt.kind)) { w.resolve(evt); taken = true; } else keep.push(w); }
   waiters = keep;
-  if (!taken && evt.kind === "button") pending = { evt, at: Date.now(), screen: document.body.dataset.screen };
+  // a tap nobody was waiting for (Saheli still speaking) is held for the next waiter on the same question
+  if (!taken && ["button", "tile", "key"].includes(evt.kind)) pending = { evt, at: Date.now(), screen: document.body.dataset.screen };
 }
 
 export const ui = {
@@ -105,7 +109,10 @@ export const ui = {
   },
   emit,
 
-  screen(name) { if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; } document.body.dataset.screen = name; this.paintRole(); },
+  screen(name) {
+    if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ } }
+    document.body.dataset.screen = name; this.paintRole();
+  },
 
   /**
    * Role tabs + the "who → whom / waiting for" strip, derived in ONE place from what the app is already doing
@@ -133,6 +140,15 @@ export const ui = {
     const key = [role, scr, orb, b.dataset.ashaVoice, b.dataset.level].join("|");
     if (key === paintedKey) return;
     paintedKey = key;
+    const rail = $("loop-rail");
+    if (rail) {
+      const NODES = [["🤰", "बताना", "she speaks"], ["🌸", "नतीजा", "Saheli decides"], ["👵", "घर वाले", "family decides"], ["🚑", "102", "the call"], ["👩🏽", "आशा दीदी", "ASHA follows up"]];
+      rail.replaceChildren(...NODES.map(([ic, hi, en], i) => {
+        const n = el("li", `c-loop__n ${i + 1 < stepN ? "is-done" : i + 1 === stepN ? "is-now" : ""}`);
+        n.append(el("span", "c-loop__ic", i + 1 < stepN ? "✓" : ic), el("span", "c-loop__hi", hi), el("span", "c-loop__en", en));
+        return n;
+      }));
+    }
     const st = $("status-step");
     if (st) st.replaceChildren(el("b", null, `स्टेप ${stepN}/5 · ${stepHi}`), el("span", "c-status__en", `Step ${stepN} of 5 · ${stepEn}`), el("span", "c-status__next", nextHi ? `अगला → ${nextHi} · next: ${nextEn}` : "✓ पूरा · done"));
     const n = $("status-now"), w = $("status-wait");
@@ -157,6 +173,7 @@ export const ui = {
   line({ hi = "", ro = "", en = "" } = {}) {
     $("line-hi").textContent = hi;
     delete $("line-hi").dataset.k;
+    const lh = $("line-hi"); lh.classList.remove("is-new"); void lh.offsetWidth; lh.classList.add("is-new");
     $("line-ro").textContent = ro;
     $("line-en").textContent = en;
   },
@@ -256,7 +273,17 @@ export const ui = {
   /** "मैंने सुना: …" — what Saheli heard, always on screen under the conversation (read-back, 0 ms). */
   heard(text) {
     const t = $("transcript"); if (!t || !text) return;
-    t.textContent = `मैंने सुना · I heard: “${text}”`;
+    // her danger words light up red as Saheli understood them
+    let spans = [];
+    try { spans = parse(text).spans || []; } catch { /* plain text */ }
+    t.replaceChildren(document.createTextNode("मैंने सुना · I heard: “"));
+    let at = 0;
+    for (const sp of [...spans].sort((a, b) => a.start - b.start)) {
+      if (sp.start < at) continue;
+      t.append(document.createTextNode(text.slice(at, sp.start)), el("mark", "c-danger", text.slice(sp.start, sp.end)));
+      at = sp.end;
+    }
+    t.append(document.createTextNode(`${text.slice(at)}”`));
     t.classList.add("is-final"); t.hidden = false;
   },
 
@@ -278,6 +305,8 @@ export const ui = {
     const box = $("tiles");
     box.replaceChildren();
     box.hidden = !items.length;
+    tilesAt = Date.now();
+    if (pending && pending.evt.kind !== "button") pending = null; // new answers on screen: an old tile tap must not answer them
     if (items.length && document.body.dataset.simple === "1") box.append(el("p", "c-tiles__how", "🎤 बोलिए, या 👇 जवाब दबाइए · Speak, or tap an answer"));
     for (const it of items) {
       const b = el("button", `c-tile${it.tone ? " c-tile--" + it.tone : ""}`);
@@ -287,7 +316,7 @@ export const ui = {
       b.append(el("span", "c-tile__hi", it.hi));
       b.append(el("span", "c-tile__en", it.en));
       if (it.key) b.append(el("span", "c-tile__key", it.key));
-      b.addEventListener("click", () => emit({ kind: "tile", value: it.value }));
+      b.addEventListener("click", () => { b.classList.add("is-picked"); emit({ kind: "tile", value: it.value }); });
       box.append(b);
     }
   },
