@@ -514,3 +514,38 @@ body[data-simple="1"][data-screen="family"] .c-role[data-role="ghar"] :is(.c-rol
 body[data-simple="1"][data-screen="family"] .c-role[data-role="ghar"] .c-role__en { color: var(--ink-500); }
 body[data-simple="1"][data-role="asha"] #btn-asha { display: none; }
 .c-caption__who { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; margin-right: 6px; }
+
+/* one consistent question screen: "speak, or tap an answer" */
+.c-tiles__how { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 700; font-size: .95rem; }
+/* the result card: all three colours, the current one lit, why, and what happens next */
+.c-result { width: 100%; max-width: 34em; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-md); background: var(--white); color: var(--ink-900); box-shadow: var(--shadow-2); }
+.c-result__meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.c-result__seg { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; padding: 8px 4px; border-radius: var(--r-sm); border: 2px solid var(--line); opacity: .35; font-size: .85rem; }
+.c-result__seg i { font-style: normal; font-size: .68rem; color: var(--ink-500); }
+.c-result[data-level="RED"] .c-result__seg[data-l="RED"] { opacity: 1; border-color: var(--red-600); background: var(--red-50); box-shadow: 0 0 0 3px rgb(198 40 40 / 25%); }
+.c-result[data-level="YELLOW"] .c-result__seg[data-l="YELLOW"] { opacity: 1; border-color: var(--yellow-600); background: var(--yellow-50); box-shadow: 0 0 0 3px rgb(178 106 0 / 25%); }
+.c-result[data-level="GREEN"] .c-result__seg[data-l="GREEN"] { opacity: 1; border-color: var(--green-600); background: var(--green-50); box-shadow: 0 0 0 3px rgb(46 125 50 / 25%); }
+.c-result__why, .c-result__next { margin: 0; font-size: .92rem; display: flex; flex-direction: column; gap: 1px; }
+.c-result__why { display: block; }
+.c-result__signs { font-weight: 700; }
+.c-result__next { padding-top: 6px; border-top: 1px solid var(--line); }
+body:not([data-screen="verdict"]) .c-result { display: none; }
+/* simple mode: the result card replaces the shouted header, the meta pill and the "understood" chips */
+body[data-simple="1"][data-screen="verdict"] .c-say::before { display: none; }
+body[data-simple="1"][data-screen="verdict"] :is(.c-vmeta, #mila) { display: none !important; }
+/* the step counter in the status strip */
+.c-status__step { display: flex; flex-direction: column; padding-right: 12px; border-right: 1px solid rgb(0 0 0 / 15%); }
+.c-status__next { font-size: .72rem; font-weight: 700; opacity: .85; }
+@media (max-width: 600px) { .c-status__step { border-right: 0; padding-right: 0; width: 100%; } }
+/* compact strip: step + (who is talking, only while someone talks) + waiting for */
+body[data-simple="1"] .c-status { padding: 6px 12px; gap: 2px 12px; }
+.c-status__now[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  body[data-simple="1"] .c-status { font-size: .8rem; }
+  body[data-simple="1"] .c-status .c-status__en { display: none; }
+  body[data-simple="1"] .c-status__step { flex-direction: row; flex-wrap: wrap; gap: 0 8px; justify-content: center; }
+  body[data-simple="1"] .c-roles__phone { display: none; }
+  body[data-simple="1"] .c-role { padding: 4px 8px; }
+  body[data-simple="1"] .c-role__en { display: none; }
+  body[data-simple="1"] .c-roles { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "maa ghar asha"; }
+}

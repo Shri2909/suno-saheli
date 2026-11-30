@@ -97,7 +97,7 @@ export function createMother(cfg) {
   const go = (state, sub = null) => {
     session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state);
     if (state !== "verdict" && state !== "sent") ui.meta("");
-    if (state !== "verdict") ui.why({});
+    if (state !== "verdict") { ui.why({}); ui.result({}); }
     if (state !== "sent") delete document.body.dataset.refused;
     delete document.body.dataset.answer;
   };
@@ -191,7 +191,7 @@ export function createMother(cfg) {
     go("group", "danger");
     ui.chips([]);
     ui.actions([{ id: "call102", hi: "📞 102", en: "Free ambulance", tone: "red" }]);
-    const g = await engine.ask("M_Q_GROUP", "G_GROUP", { tiles: GROUP_TILES, reask: ["M_Q_GROUP_REASK1"], showTilesAtStart: tilesFirst });
+    const g = await engine.ask("M_Q_GROUP", "G_GROUP", { tiles: document.body.dataset.simple === "1" ? GROUP_TILES.filter((t) => t.value !== "yes") : GROUP_TILES, reask: ["M_Q_GROUP_REASK1"], showTilesAtStart: tilesFirst });
     turns++;
     if (g.intent === "BUTTON" && g.slot === "call102") return handover();
     if (g.intent === "STOP") return home();
@@ -298,6 +298,7 @@ export function createMother(cfg) {
     ui.paneNotify(session.caseId);
     const hw = session.herWords || "";
     ui.why({ words: hw, spans: hw ? parse(hw.split(" · ")[0]).spans : [], reasons: r.reasons, signs, level, turns: row?.turns, ms: row?.msToVerdict });
+    ui.result({ level, words: hw, signs });
     const slot = signSlot(signs, r.reasons);
     if (level === "RED") return redScreen(slot);
     ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }, { id: "next", hi: "आगे", en: "Continue", tone: "primary" }]);
@@ -469,7 +470,8 @@ export function createMother(cfg) {
   async function start() {
     const s = prefs.get(SESSION_KEY, null);
     // resume only a recent emergency (a reload mid-call); an old or finished session starts fresh
-    const fresh30 = s && Date.now() - (s.enteredAt || 0) < 30 * 60 * 1000 && s.state !== "sent";
+    // simple mode always starts fresh (a "continue where we were" screen confused testers); full mode resumes a recent call
+    const fresh30 = document.body.dataset.simple !== "1" && s && Date.now() - (s.enteredAt || 0) < 30 * 60 * 1000 && s.state !== "sent";
     if (s && s.caseId && fresh30 && ["verdict", "handover", "family", "barrier"].includes(s.state) && store.state.cases[s.caseId]) {
       session = s;
       const c = store.state.cases[s.caseId];

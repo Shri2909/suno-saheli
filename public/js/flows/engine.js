@@ -108,7 +108,9 @@ export const engine = {
    */
   async ask(promptId, grammar, { slots = {}, tiles = [], reask = [], allowStop = true, readback = false, timeoutMs = C.NO_SPEECH_MS, speaker = "saheli", showTilesAtStart = false } = {}) {
     let fails = 0;
-    if (showTilesAtStart || !this.voiceOn()) ui.tiles(tiles);
+    // One consistent screen for every question: the answers are on screen from the first second, and the mic
+    // listens at the same time ("बोलिए, या दबाइए"). Nothing appears or switches mid-question.
+    if (showTilesAtStart || !this.voiceOn() || document.body.dataset.simple === "1") ui.tiles(tiles);
     // Barge-in by tap: taps, keys, chips, typing — and a tap on the orb — count from the first word of the question.
     const early = ui.input(["tile", "key", "typed", "chip", "button", "orb"]);
     const spoken = this.say(promptId, slots, { speaker }).then(() => null);

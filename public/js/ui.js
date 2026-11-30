@@ -26,6 +26,18 @@ const WAIT_FOR = {
   handover: ["102 को फ़ोन (डेमो)", "the 102 call (demo)"],
   sent: ["रेखा दीदी: क्या वह अस्पताल पहुँची?", "Rekha didi: did she reach care?"],
 };
+/** The 5 steps of every case: where we are, and what comes next (shown, never spoken). */
+const STEP_OF = {
+  home: [1, "तकलीफ़ बताना", "say what's wrong", "नतीजा", "the result"],
+  listening: [1, "तकलीफ़ बताना", "say what's wrong", "नतीजा", "the result"],
+  group: [1, "तकलीफ़ बताना", "a few yes/no questions", "नतीजा", "the result"],
+  verdict: [2, "नतीजा", "the result", "घर वालों का फ़ैसला", "the family decides"],
+  resume: [2, "नतीजा", "the result", "घर वालों का फ़ैसला", "the family decides"],
+  family: [3, "घर वालों का फ़ैसला", "the family decides", "102 और अस्पताल", "102 and hospital"],
+  barrier: [4, "क्या रोक रहा है", "what's stopping her", "आशा दीदी तक", "to the ASHA"],
+  handover: [4, "102 को फ़ोन (डेमो)", "the 102 call (demo)", "आशा दीदी तक", "to the ASHA"],
+  sent: [5, "आशा दीदी तक", "the ASHA follows up", "", ""],
+};
 let lastRole = "maa", paintedKey = "";
 let waiters = [];
 let screenAt = 0;
@@ -114,12 +126,17 @@ export const ui = {
     else if (orb === "listening") now = [`🎤 अब बोल रहे हैं: ${rh} → सहेली`, `Now: ${re} → Saheli (mic open)`];
     else if (scr === "sent") now = ["📲 केस रेखा दीदी के फ़ोन पर", "The case is on Rekha didi's phone"];
     else now = [`🌸 सहेली सुन रही है · ${rh}`, `Saheli is with ${re}`];
-    const wait = WAIT_FOR[scr] || WAIT_FOR.home;
-    const key = [role, scr, orb, b.dataset.ashaVoice].join("|");
+    const calm = scr === "verdict" && b.dataset.level && b.dataset.level !== "RED"; // YELLOW / GREEN: no family step
+    const wait = calm ? ["सुनिए, फिर 'आगे' (या 102)", "listen, then 'Continue' (or 102)"] : (WAIT_FOR[scr] || WAIT_FOR.home);
+    let [stepN, stepHi, stepEn, nextHi, nextEn] = STEP_OF[scr] || STEP_OF.home;
+    if (calm) [nextHi, nextEn] = ["आशा दीदी तक", "to the ASHA"];
+    const key = [role, scr, orb, b.dataset.ashaVoice, b.dataset.level].join("|");
     if (key === paintedKey) return;
     paintedKey = key;
+    const st = $("status-step");
+    if (st) st.replaceChildren(el("b", null, `स्टेप ${stepN}/5 · ${stepHi}`), el("span", "c-status__en", `Step ${stepN} of 5 · ${stepEn}`), el("span", "c-status__next", nextHi ? `अगला → ${nextHi} · next: ${nextEn}` : "✓ पूरा · done"));
     const n = $("status-now"), w = $("status-wait");
-    if (n) n.replaceChildren(el("b", null, now[0]), el("span", "c-status__en", now[1]));
+    if (n) { n.replaceChildren(el("b", null, now[0]), el("span", "c-status__en", now[1])); n.hidden = !(orb === "speaking" || orb === "listening" || b.dataset.ashaVoice === "1"); }
     if (w) w.replaceChildren(el("b", null, `⏳ इंतज़ार: ${wait[0]}`), el("span", "c-status__en", `Waiting for ${wait[1]}`));
   },
   level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
@@ -219,6 +236,23 @@ export const ui = {
     c.hidden = false;
   },
 
+  /** The result card: all three colours with their meaning, the current one lit, why, and what happens next. */
+  result({ level, words = "", signs = [] } = {}) {
+    const box = $("result"); if (!box) return;
+    if (!level) { box.hidden = true; return; }
+    box.hidden = false;
+    box.dataset.level = level;
+    const names = signs.map((c) => SIGN_BY_CODE[c]?.hi).filter(Boolean).join(", ");
+    const namesEn = signs.map((c) => SIGN_BY_CODE[c]?.en).filter(Boolean).join(", ");
+    $("result-why").replaceChildren(el("b", null, "क्यों · Why: "), document.createTextNode(words ? `“${words.split(" · ")[0]}”` : "आपके जवाब · your answers"), names ? el("span", "c-result__signs", ` → ${names} · ${namesEn}`) : document.createTextNode(""));
+    const NEXT = {
+      RED: ["अब: घर वालों को बुलाकर अभी अस्पताल भेजना (102 मुफ़्त)", "Next: call the family, go to hospital now (102 is free)"],
+      YELLOW: ["अब: आज ही जाँच; रेखा दीदी आज मिलेंगी", "Next: a check-up today; Rekha didi visits today"],
+      GREEN: ["अब: कुछ भी बदले, तो फिर गोला दबाइए (पक्का नहीं)", "Next: press again if anything changes (not a guarantee)"],
+    }[level];
+    $("result-next").replaceChildren(el("b", null, NEXT[0]), el("span", "c-status__en", NEXT[1]));
+  },
+
   /** "मैंने सुना: …" — what Saheli heard, always on screen under the conversation (read-back, 0 ms). */
   heard(text) {
     const t = $("transcript"); if (!t || !text) return;
@@ -244,6 +278,7 @@ export const ui = {
     const box = $("tiles");
     box.replaceChildren();
     box.hidden = !items.length;
+    if (items.length && document.body.dataset.simple === "1") box.append(el("p", "c-tiles__how", "🎤 बोलिए, या 👇 जवाब दबाइए · Speak, or tap an answer"));
     for (const it of items) {
       const b = el("button", `c-tile${it.tone ? " c-tile--" + it.tone : ""}`);
       b.type = "button";

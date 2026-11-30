@@ -85,7 +85,7 @@
   <button class="c-role" type="button" data-role="ghar"><span class="c-role__pic">👵</span><span class="c-role__hi">घर वाले</span><span class="c-role__en">सास · पति · who decides</span></button>
   <button class="c-role" type="button" data-role="asha"><span class="c-role__pic">👩🏽</span><span class="c-role__hi">आशा दीदी</span><span class="c-role__en">रेखा दीदी · the ASHA</span></button>
 </nav>
-<p id="status" class="c-status" aria-live="polite"><span id="status-now" class="c-status__now"></span><span id="status-wait" class="c-status__wait"></span></p>
+<p id="status" class="c-status" aria-live="polite"><span id="status-step" class="c-status__step"></span><span id="status-now" class="c-status__now"></span><span id="status-wait" class="c-status__wait"></span></p>
 <p id="caption" class="c-caption" hidden aria-live="polite"></p>
 
 <main class="c-stage" id="stage">
@@ -109,6 +109,15 @@
     <p id="line-hi" class="c-say__hi">बताइए दीदी, क्या हो रहा है?</p>
     <p id="line-ro" class="c-say__ro">Bataiye didi, kya ho raha hai?</p>
     <p id="line-en" class="c-say__en">Tell me, didi, what's happening?</p>
+  </section>
+  <section id="result" class="c-result" hidden aria-label="नतीजा · Result">
+    <div class="c-result__meter">
+      <span class="c-result__seg" data-l="RED">🔴 <b>अभी अस्पताल</b><i>go to hospital now</i></span>
+      <span class="c-result__seg" data-l="YELLOW">🟡 <b>आज जाँच</b><i>check-up today</i></span>
+      <span class="c-result__seg" data-l="GREEN">🟢 <b>अभी ख़तरा नहीं</b><i>no danger found now</i></span>
+    </div>
+    <p id="result-why" class="c-result__why"></p>
+    <p id="result-next" class="c-result__next"></p>
   </section>
   <p id="verdict-meta" class="c-vmeta" hidden></p>
   <details id="why" class="c-why" hidden>
