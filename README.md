@@ -4,7 +4,7 @@
 
 **The patient can't decide. We talk to the person who can.**
 
-**▶ Demo video:** _link added at upload_ · **Live:** _link added at deploy_
+**▶ Demo video (2:37):** https://youtu.be/Q0dfq2VjlqA
 
 A danger sign the mother speaks aloud becomes a case. Her ASHA closes it by voice, and **it closes only when she reaches care.**
 
