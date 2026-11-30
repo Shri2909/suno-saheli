@@ -455,3 +455,13 @@ body[data-embed="1"] .c-demotools { display: none; }
   .c-card__acts { flex-direction: row; flex-wrap: wrap; }
   .c-card__acts .c-btn { flex: 1 1 140px; }
 }
+/* her turn is unmistakable: the orb turns green and breathes with her voice */
+.c-orb[data-state="listening"] { background: radial-gradient(circle at 35% 30%, #4CAF50, var(--green-600) 60%, var(--green-800)); box-shadow: var(--shadow-2), 0 0 0 calc(10px + var(--lvl) * 26px) rgb(46 125 50 / calc(22% + var(--lvl) * 40%)); }
+.c-orb[data-state="listening"] .c-orb__ring { border-color: #A5D6A7; }
+.c-orb[data-state="listening"] .c-orb__label { font-size: 1.35rem; }
+/* the "your turn" orb also appears on RED / family / barrier while the mic is open */
+body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-screen="barrier"], [data-screen="handover"]) .c-orb:is([data-state="listening"]) {
+  display: flex; width: 132px; order: 0;
+}
+body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-screen="barrier"], [data-screen="handover"]) .c-orb[data-state="listening"] .c-orb__label { display: block; font-size: 1rem; }
+body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-screen="barrier"], [data-screen="handover"]) .c-orb[data-state="listening"] .c-orb__en { display: none; }

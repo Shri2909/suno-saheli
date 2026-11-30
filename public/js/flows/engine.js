@@ -64,6 +64,9 @@ export const engine = {
     let sttHandle = null, meter = 0, orbWait = null;
     const racers = [inputs.promise.then((e) => (e.kind === "cancelled" ? new Promise(() => {}) : { via: e.kind, value: e.value, text: e.kind === "typed" || e.kind === "chip" ? e.value : undefined }))];
     if (voice && this.voiceOn()) {
+      // "अब बोलिए" is SPOKEN on her first turn and on every family turn (an elder may not see the screen)
+      if (!this.cuedOnce || ui.speakerNow === "family") { this.cuedOnce = true; await ttsSay("X_YOUR_TURN"); }
+      if (myEpoch !== epoch) { inputs.cancel(); ui.orb("idle"); return { via: "cancelled" }; }
       ui.orb("thinking");
       await sleep(C.MIC_OPEN_DELAY_MS); // the tail of Saheli's voice dies away before the mic opens (no echo)
       if (myEpoch !== epoch) { inputs.cancel(); ui.orb("idle"); return { via: "cancelled" }; }

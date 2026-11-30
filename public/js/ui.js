@@ -8,7 +8,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 const ORB_LABEL = {
   idle: ["दबाइए और बोलिए", "Tap and speak"],
-  listening: ["सुन रही हूँ… बोलिए", "Listening — speak now"],
+  listening: ["अब बोलिए", "Your turn — speak now"],
   speaking: ["सहेली बोल रही है", "Saheli is speaking · tap to interrupt"],
   thinking: ["समझ रही हूँ…", "Understanding…"],
 };
@@ -258,6 +258,7 @@ export const ui = {
   speaker(who) {
     const map = { saheli: ["सहेली बोल रही है", "Saheli is speaking"], mother: ["आप बोलिए", "Your turn to speak"], family: ["घर वालों के लिए", "For the family"], asha_voice: ["रेखा दीदी की आवाज़", "Rekha didi's own voice"], listening: ["सुन रही हूँ…", "Listening…"] };
     const [hi, en] = map[who] || map.saheli;
+    if (who !== "listening") this.speakerNow = who;
     const chip = $("speaker-chip");
     if (!chip) return;
     chip.dataset.who = who;
