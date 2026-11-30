@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/css/app.css">
 <script type="module" src="/js/pages/asha.js"></script>
 </head>
-<body data-screen="today" data-page="asha">
+<body data-screen="today" data-page="asha" data-simple="1">
 <a class="c-skip" href="#cards">Skip to the cases</a>
 <header class="c-top">
   <div class="c-brand"><span class="c-brand__hi">सुनो सहेली</span><span class="c-brand__en">Suno Saheli · ASHA view</span></div>
@@ -32,15 +32,20 @@
   <div id="ribbon" class="c-ribbon" hidden></div>
   <div class="c-row" id="toolbar">
     <button id="btn-round" class="c-btn c-btn--primary" type="button"><span class="c-btn__hi">🎧 आज की सूची सुनिए</span><span class="c-btn__en">Hear today's list (eyes-free round)</span></button>
-    <button id="btn-clock" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">⏩ +24 घंटे</span><span class="c-btn__en">Demo: skip 24 hours</span></button>
-    <button id="btn-reset" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">↺ डेमो रीसेट</span><span class="c-btn__en">Reset demo data</span></button>
   </div>
+  <details class="c-demotools">
+    <summary>डेमो टूल्स · Demo tools (judges)</summary>
+    <div class="c-row">
+      <button id="btn-clock" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">⏩ +24 घंटे</span><span class="c-btn__en">Skip 24 hours: see open cases go to the ANM</span></button>
+      <button id="btn-reset" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">↺ डेमो रीसेट</span><span class="c-btn__en">Reset demo data</span></button>
+    </div>
+  </details>
   <div id="reset-confirm" class="c-row" hidden>
     <button id="btn-reset-yes" class="c-btn c-btn--red" type="button"><span class="c-btn__hi">हाँ, रीसेट करें</span><span class="c-btn__en">Yes, reset</span></button>
     <button id="btn-reset-no" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">नहीं</span><span class="c-btn__en">Cancel</span></button>
   </div>
   <div id="stats" class="c-kpis" aria-live="polite"></div>
-  <div id="stats-sub" class="c-stats c-stats--sub"></div>
+
   <div id="banners" class="c-banners"></div>
 
   <section id="panel" class="c-panel" hidden aria-live="polite">
@@ -64,6 +69,7 @@
   </section>
 
   <div id="cards" class="c-cards" aria-live="polite"></div>
+  <div id="stats-sub" class="c-stats c-stats--sub"></div>
 </main>
 
 <footer class="c-foot">

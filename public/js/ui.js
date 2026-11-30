@@ -124,6 +124,54 @@ export const ui = {
     p.classList.remove("is-ping"); void p.offsetWidth; p.classList.add("is-ping");
   },
 
+  /** "क्यों? · Why": her words with the matched danger words highlighted, the rule in plain words, and the time. */
+  why({ words = "", spans = [], reasons = [], signs = [], level, turns, ms } = {}) {
+    const box = $("why"); if (!box) return;
+    if (!level) { box.hidden = true; return; }
+    box.hidden = false; box.open = false;
+    const w = $("why-words"); w.replaceChildren();
+    if (words) {
+      let at = 0;
+      for (const sp of [...spans].sort((a, b) => a.start - b.start)) {
+        if (sp.start < at) continue;
+        w.append(document.createTextNode(words.slice(at, sp.start)), el("mark", null, words.slice(sp.start, sp.end)));
+        at = sp.end;
+      }
+      w.append(document.createTextNode(words.slice(at)));
+    } else w.textContent = "— (tapped, not spoken)";
+    const sign = (c) => SIGN_BY_CODE[c]?.en || c;
+    const RULE = {
+      C1_preeclampsia: "Severe headache with blurred vision, swelling, belly pain or fits → a pre-eclampsia warning (MCP card) → RED",
+      C2_two_yellow: "Two different warning signs together → RED",
+      C3_fever_leaking: "Fever with leaking water → infection risk → RED",
+      C4_severe_anaemia: "Severe weakness with breathlessness → severe anaemia → RED",
+      C6_bleed_pain: "Bleeding with belly pain → RED",
+      G2_fetal_movement_unknown: "Baby moving less, month unknown → RED",
+      G3_leaking_preterm: "Water leaking before the 9th month → RED",
+      G4_leaking_term: "Water leaking in the 9th month → go now (RED)",
+      G5_pains_preterm: "Labour pains before the 9th month → RED",
+      G6_pains_term: "Labour pains in the 9th month → go now (RED)",
+      G7_bleeding_early: "Bleeding in the first 3 months → RED",
+      GROUP_YES: "She said yes to the danger question (bleeding, severe headache, fits, baby not moving) → RED",
+      UNSURE: "Not sure or unclear → never 'safe' → at least YELLOW",
+      UNCLEAR_TWICE: "Couldn't understand her twice → YELLOW, never GREEN",
+      SCREEN_CLEAR: "A clear 'no' to all 8 checklist questions and 'nothing else' → GREEN (not a guarantee)",
+    };
+    const items = reasons.map((r) => RULE[r]).filter(Boolean);
+    for (const c of signs) if (!items.some((t) => t.toLowerCase().includes(sign(c).toLowerCase()))) items.push(`${SIGN_BY_CODE[c]?.hi || c} · ${sign(c)} → on the MCP card's ${level === "RED" ? "danger" : "warning"} list`);
+    $("why-rules").replaceChildren(...(items.length ? items : ["Checklist rules from the MCP card"]).map((t) => el("li", null, t)));
+    $("why-meta").textContent = [turns && `${turns} ${turns === 1 ? "turn" : "turns"}`, ms >= 500 && `${(ms / 1000).toFixed(1)} s from tap to verdict`, "deterministic rules · no AI model · clinician review pending"].filter(Boolean).join("  ·  ");
+  },
+
+  /** One English caption line for the story (a judge who doesn't read Hindi always knows what is happening). */
+  caption(html) {
+    const c = $("caption"); if (!c) return;
+    if (!html) { c.hidden = true; return; }
+    c.replaceChildren(); // trusted, fixed strings only: **bold** markup, no HTML injection
+    for (const [i, part] of html.split("**").entries()) c.append(i % 2 ? el("b", null, part) : document.createTextNode(part));
+    c.hidden = false;
+  },
+
   /** "मैंने सुना: …" — what Saheli heard, always on screen under the conversation (read-back, 0 ms). */
   heard(text) {
     const t = $("transcript"); if (!t || !text) return;

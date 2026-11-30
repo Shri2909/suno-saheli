@@ -427,3 +427,31 @@ body[data-simple="1"][data-pane="1"]:not([data-screen="sent"]) .c-pane { display
 .c-menu__text { margin: 0; font-size: .85rem; color: var(--ink-700); }
 @media (max-width: 600px) { .c-menu__grid { grid-template-columns: 1fr; } }
 body[data-simple="1"][data-typed="1"] .c-chip--try ~ .c-chip--try { display: inline-flex; }
+
+/* "क्यों? · Why": the evidence behind the verdict (her words, the rule, the time) */
+.c-why { width: 100%; max-width: 30em; border-radius: var(--r-md); background: rgb(0 0 0 / 14%); padding: 6px 14px; font-size: .9rem; }
+.c-why summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.c-why__k { margin: 8px 0 2px; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.c-why__words { margin: 0; font-size: 1.05rem; }
+.c-why__words mark { background: #FFE082; color: var(--ink-900); border-radius: 4px; padding: 0 3px; }
+.c-why__rules { margin: 0; padding-left: 18px; }
+.c-why__meta { margin: 8px 0 4px; font-size: .78rem; opacity: .85; }
+body[data-level="YELLOW"] .c-why { background: rgb(0 0 0 / 7%); }
+body:not([data-screen="verdict"]) .c-why { display: none; }
+/* the impact card */
+.c-impact__facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: .92rem; color: #FFE5DC; }
+.c-impact__facts b { color: #FFD180; }
+
+/* ASHA screen, simple mode: counts, one round button, cards; demo tools folded away */
+.c-demotools { font-size: .85rem; color: var(--fg-3); }
+.c-demotools summary { cursor: pointer; padding: 4px 0; }
+.c-demotools .c-row { margin-top: var(--s-2); }
+body[data-page="asha"][data-simple="1"] #btn-round { min-height: 64px; font-size: 1.15rem; }
+body[data-page="asha"][data-simple="1"] .c-card__acts [data-act="play"] { min-height: 36px; box-shadow: none; border: 0; text-decoration: underline; background: transparent; }
+body[data-page="asha"][data-simple="1"] .c-card__acts [data-act="close"] { min-height: 52px; }
+body[data-embed="1"] .c-demotools { display: none; }
+@media (max-width: 600px) {
+  .c-card { grid-template-columns: 1fr; }
+  .c-card__acts { flex-direction: row; flex-wrap: wrap; }
+  .c-card__acts .c-btn { flex: 1 1 140px; }
+}

@@ -47,6 +47,25 @@
   </div>
 </nav>
 
+<div id="impact" class="c-intro c-impact" hidden role="dialog" aria-modal="true" aria-labelledby="impact-title">
+  <div class="c-intro__card">
+    <p class="c-intro__brand">What just happened</p>
+    <h2 id="impact-title" class="c-intro__h">Without Saheli, this night is written down only in her <b>death review</b>.</h2>
+    <p id="impact-live" class="c-intro__fact"></p>
+    <ul class="c-impact__facts">
+      <li><b>104 vs 88</b> · Bihar's maternal mortality vs India's (SRS 2021-23)</li>
+      <li><b>81%</b> of 200 obstetric emergencies had a delay; the most common was <b>deciding</b> to go (47%) · Patna Medical College</li>
+      <li><b>1,941</b> free 102 ambulances in Bihar. The vehicle exists. The decision doesn't.</li>
+    </ul>
+    <button id="btn-impact-try" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">🎤 Now try it with your voice</span><span class="c-btn__en">say "नीचे से ख़ून आ रहा है" — or anything, in Hindi or English</span></button>
+    <div class="c-menu__row">
+      <a class="c-btn c-btn--ghost" href="/asha" target="_blank" rel="noopener"><span class="c-btn__hi">👩🏽 Rekha's morning</span><span class="c-btn__en">her spoken round, close only at care</span></a>
+      <button id="btn-impact-again" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">↺ Watch again</span><span class="c-btn__en">the same story</span></button>
+    </div>
+    <p class="c-intro__foot">Rules, not AI · voices are role-play · the 102 call is simulated</p>
+  </div>
+</div>
+
 <div id="intro" class="c-intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-title">
   <div class="c-intro__card">
     <p class="c-intro__brand">सुनो सहेली · Suno Saheli</p>
@@ -90,6 +109,14 @@
     <p id="line-en" class="c-say__en">Tell me, didi, what's happening?</p>
   </section>
   <p id="verdict-meta" class="c-vmeta" hidden></p>
+  <details id="why" class="c-why" hidden>
+    <summary>क्यों? · Why this verdict</summary>
+    <p class="c-why__k">उनके शब्द · Her words</p>
+    <p id="why-words" class="c-why__words"></p>
+    <p class="c-why__k">नियम · The rule (government checklist, not AI)</p>
+    <ul id="why-rules" class="c-why__rules"></ul>
+    <p id="why-meta" class="c-why__meta"></p>
+  </details>
 
   <progress id="clip-progress" class="c-progress" max="1" value="0" hidden></progress>
 

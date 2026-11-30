@@ -19,6 +19,8 @@ import { ui, iconFor } from "../ui.js";
 import { C, prefs } from "../config.js";
 
 const SESSION_KEY = "suno.session.mother";
+/** Words that mean "nothing is wrong / just asking": a clear answer, never treated as unclear speech. */
+const FINE = ["सब ठीक", "ठीक हूँ", "ठीक हूं", "बस पूछ", "कुछ नहीं हो", "कोई तकलीफ़ नहीं", "कोई तकलीफ नहीं", "चेकअप", "sab theek", "sab thik", "theek hoon", "bas pooch", "bas puch", "checkup", "check up", "koi takleef nahi", "all fine", "i am fine", "i'm fine", "just asking", "nothing wrong"];
 const SLOT = { bleeding: "S_BLEEDING", headache: "S_HEADACHE", blurred_vision: "S_BLURRED", fits: "S_FITS", leaking: "S_LEAKING", reduced_movement: "S_MOVE", labour_pain: "S_LABOUR" };
 
 /** The sign fragment spoken in M_RED / M_102_SAY / F_DANGER. */
@@ -95,6 +97,7 @@ export function createMother(cfg) {
   const go = (state, sub = null) => {
     session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state);
     if (state !== "verdict" && state !== "sent") ui.meta("");
+    if (state !== "verdict") ui.why({});
     if (state !== "sent") delete document.body.dataset.refused;
     delete document.body.dataset.answer;
   };
@@ -163,6 +166,17 @@ export function createMother(cfg) {
         ui.mila(p.signs, p.negated);
         ui.chips([]);
         if (isRedNow(p.signs, input.months, p.severe)) return verdict();
+        return group();
+      }
+      // A clear "nothing is wrong" ("सब ठीक है", "बस पूछना था", "khoon nahi aa raha") is an ANSWER, not noise:
+      // go straight to the danger question and the 8 checks. GREEN still needs every check to be a clear "no".
+      const said = (alts[0]?.transcript || "").toLowerCase();
+      if (p && (p.negated.length || FINE.some((w) => said.includes(w)))) {
+        turns++;
+        Object.assign(input, { denied: p.negated });
+        session.herWords = alts[0]?.transcript || "";
+        ui.mila([], p.negated);
+        ui.chips([]);
         return group();
       }
       fails++;
@@ -283,6 +297,8 @@ export function createMother(cfg) {
     const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "अभी ख़तरा नहीं · GREEN" };
     ui.meta([LABEL[level], secs && `${secs} s`, row?.turns && `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, "rules, not AI"].filter(Boolean).join("  ·  "));
     ui.paneNotify(session.caseId);
+    const hw = session.herWords || "";
+    ui.why({ words: hw, spans: hw ? parse(hw.split(" · ")[0]).spans : [], reasons: r.reasons, signs, level, turns: row?.turns, ms: row?.msToVerdict });
     const slot = signSlot(signs, r.reasons);
     if (level === "RED") return redScreen(slot);
     ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }, { id: "next", hi: "आगे", en: "Continue", tone: "primary" }]);
@@ -452,7 +468,9 @@ export function createMother(cfg) {
   /** Boot: resume a written case (T2) without auto-audio, else start fresh (T1). */
   async function start() {
     const s = prefs.get(SESSION_KEY, null);
-    if (s && s.caseId && ["verdict", "handover", "family", "barrier", "sent"].includes(s.state) && store.state.cases[s.caseId]) {
+    // resume only a recent emergency (a reload mid-call); an old or finished session starts fresh
+    const fresh30 = s && Date.now() - (s.enteredAt || 0) < 30 * 60 * 1000 && s.state !== "sent";
+    if (s && s.caseId && fresh30 && ["verdict", "handover", "family", "barrier"].includes(s.state) && store.state.cases[s.caseId]) {
       session = s;
       const c = store.state.cases[s.caseId];
       ui.level(c.level);

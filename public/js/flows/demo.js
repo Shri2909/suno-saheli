@@ -3,6 +3,8 @@
 // nothing is faked — the case is really written and really appears on Rekha didi's screen.
 import { engine } from "./engine.js";
 import { ui } from "../ui.js";
+import { playUrl } from "../voice/audio.js";
+import { audioExists } from "../voice/tts.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const scr = () => document.body.dataset.screen;
@@ -18,42 +20,84 @@ async function until(cond, ms = 45000) {
 async function afterSpeech(beat = 700) { await sleep(300); await until(() => !speaking(), 30000); await sleep(beat); }
 
 let running = false;
+
+/** A role-play clip (Sunita / the mother-in-law), if it has been recorded; it plays from the speaker like a real voice. */
+async function roleClip(id) {
+  if (!(await audioExists(`/audio/${id}.mp3`))) return false;
+  const r = await playUrl(`/audio/${id}.mp3`, { timeoutMs: 15000 });
+  return r.ok;
+}
+/** Her words go in through the same bus as speech: the transcript shows them, then the flow hears them. */
+async function speakAs(id, text) {
+  const t0 = Date.now();
+  await roleClip(id);
+  if (Date.now() - t0 < 300) await sleep(500);
+  ui.emit({ kind: "typed", value: text });
+}
+
 export async function runDemo() {
   if (running) return;
   running = true;
   const prevVoice = engine.voiceOff;
   engine.voiceOff = "demo"; // the story never opens the mic
   document.body.dataset.demo = "1";
+  const t0 = Date.now();
+  let arrivedMs = null;
   try {
     if (scr() !== "home") return;
-    ui.toast("कहानी चल रही है — हर क़दम असली है", "Story playing — every step runs the real app");
-    // 2 am: she says what is happening (the chip goes through the same pipeline as her speech)
-    await sleep(600);
-    ui.emit({ kind: "chip", value: "सिर में बहुत तेज़ दर्द है और आँखों के आगे धुंधला दिख रहा है" });
+    // ① 2 am: she says what is happening
+    ui.caption("**2 am, near Gaya.** Sunita can't read. She just speaks — in Hindi.");
+    await sleep(1800);
+    const tSpeak = Date.now();
+    await speakAs("ROLE_SUNITA", "सिर में बहुत तेज़ दर्द है और आँखों के आगे धुंधला दिख रहा है");
     if (!(await until(() => scr() === "verdict"))) return;
-    await afterSpeech(1200);
-    // the family decides: "let the family hear"
+    const verdictMs = Date.now() - tSpeak; // the case is written (and on Rekha's screen) at this moment
+    // ② Saheli decides
+    ui.caption("\"Severe headache + blurred vision\" → a danger sign on the government's MCP card. **RED in one turn — rules, not AI.**");
+    await until(() => line().includes("घर में कोई"), 20000);
+    ui.caption("**Sunita doesn't decide. Her mother-in-law does.** So Saheli asks for whoever is home.");
+    await afterSpeech(900);
+    // ③ the family decides
     ui.emit({ kind: "button", value: "family" });
     if (!(await until(() => scr() === "family"))) return;
-    if (document.body.dataset.simple !== "1") { await afterSpeech(400); ui.emit({ kind: "tile", value: "saas" }); }
-    // the danger in the Mamta card's words, Rekha didi's own voice, the firm line, then the question
+    ui.caption("Saheli speaks to the family — in the words of the Mamta (MCP) card she already has at home.");
+    await until(() => document.body.dataset.ashaVoice === "1", 40000);
+    ui.caption("Now the voice this family trusts: **Rekha didi, their own ASHA** — recorded in daylight, for exactly this night.");
     if (!(await until(() => line().includes("ले जाएँगे") && !!document.querySelector('.c-tile[data-value="yes"]'), 60000))) return;
-    await afterSpeech(900);
-    // the mother-in-law pushes back, as she would at 2 am
-    ui.emit({ kind: "typed", value: "अरे, सुबह दिखा देंगे। रात में कहाँ जाओगी?" });
+    await afterSpeech(700);
+    ui.caption("\"We'll see in the morning.\" At Patna Medical College, **81%** of emergencies had a delay — most often **deciding** to go.");
+    await speakAs("ROLE_SAAS_NO", "अरे, सुबह दिखा देंगे। रात में कहाँ जाओगी?");
     await sleep(800);
+    ui.caption("Saheli answers the objection — 102 comes at night too, and it's free. The reason is saved for Rekha.");
     await afterSpeech(600);
-    if (!(await until(() => line().includes("ले जाएँगे"), 20000))) return;
-    await afterSpeech(900);
-    ui.emit({ kind: "typed", value: "हाँ, ले जा रहे हैं" });
-    if (!(await until(() => scr() === "sent", 60000))) return;
-    await afterSpeech(800);
-    ui.toast("अब ख़ुद आज़माइए — माइक दबाकर बोलिए", "Now try it yourself — tap the mic and speak");
+    if (!(await until(() => line().includes("ले जाएँगे"), 25000))) return;
+    await afterSpeech(700);
+    await speakAs("ROLE_SAAS_YES", "हाँ, ले जा रहे हैं");
+    ui.caption("**Yes.** Saheli reads out exactly what to tell the 102 dispatcher: her month, the sign, the village.");
+    // ④ Rekha's phone
+    if (!(await until(() => scr() === "sent", 90000))) return;
+    arrivedMs = verdictMs;
+    ui.caption("**Rekha didi's phone:** the case arrives live, in Sunita's own words — and stays open until she reaches care.");
+    await afterSpeech(1500);
+    ui.caption("");
+    showImpact({ arrivedMs, totalMs: Date.now() - t0 });
   } finally {
     engine.voiceOff = prevVoice;
     delete document.body.dataset.demo;
     running = false;
   }
+}
+
+/** The closing card: the severity, and what Saheli changed tonight (times are measured, never hard-coded). */
+function showImpact({ arrivedMs }) {
+  const card = document.getElementById("impact"); if (!card) return;
+  const live = document.getElementById("impact-live");
+  const secs = Math.max(1, Math.round(arrivedMs / 1000));
+  live.textContent = `Tonight her own words reached her ASHA ${secs} second${secs === 1 ? "" : "s"} after she spoke — before her family had even decided. The family's reason is on record, and the case stays open until she reaches care.`;
+  try { localStorage.removeItem("suno.session.mother"); } catch { /* blocked */ } // "try it yourself" starts fresh
+  card.hidden = false;
+  document.getElementById("btn-impact-try").onclick = () => location.assign("/?app=1");
+  document.getElementById("btn-impact-again").onclick = () => location.assign("/?scn=story");
 }
 
 /** Answer the current question once Saheli has finished asking it (the same bus a tap or her speech uses). */
@@ -91,7 +135,7 @@ export async function runScenario(name) {
       say("सब ठीक है, बस पूछना था");
       // the grouped danger question, then all 8 screening questions, then the open last check
       for (let i = 0; i < 12 && scr() !== "verdict"; i++) {
-        const ok = await answer(i < 10 ? "नहीं" : "कुछ नहीं", { when: () => scr() === "group" || scr() === "listening", ms: 25000 });
+        const ok = await answer(i < 9 ? "नहीं" : "कुछ नहीं", { when: () => scr() === "group", ms: 25000 });
         if (!ok) break;
       }
     }

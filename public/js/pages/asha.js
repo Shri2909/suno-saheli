@@ -65,7 +65,7 @@ function card(c, now) {
   acts.append(play);
   if (status !== "reached" && status !== "info") {
     const close = el("button", "c-btn c-btn--primary"); close.type = "button"; close.dataset.act = "close";
-    close.append(el("span", "c-btn__hi", "✔ बंद करें"), el("span", "c-btn__en", "Close / update"));
+    close.append(el("span", "c-btn__hi", "✔ पहुँची? बताइए"), el("span", "c-btn__en", "Did she reach care? Close only at a facility"));
     acts.append(close);
   }
   d.append(main, acts);
