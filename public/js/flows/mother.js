@@ -237,6 +237,7 @@ export function createMother(cfg) {
       { value: "something", intent: "SOMETHING", hi: "हाँ, कुछ है", en: "Yes, something", icon: "⚠️", key: "1" },
     ];
     for (let attempt = 0; attempt < 2; attempt++) {
+      ui.newQuestion();
       ui.tiles(tiles);
       const id = attempt === 0 ? "M_GREEN_CONFIRM" : "M_GREEN_MORE";
       // answers count from the first word of the question (a tap while Saheli speaks is never lost)

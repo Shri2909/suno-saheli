@@ -108,6 +108,7 @@ export const engine = {
    */
   async ask(promptId, grammar, { slots = {}, tiles = [], reask = [], allowStop = true, readback = false, timeoutMs = C.NO_SPEECH_MS, speaker = "saheli", showTilesAtStart = false } = {}) {
     let fails = 0;
+    ui.newQuestion();
     // One consistent screen for every question: the answers are on screen from the first second, and the mic
     // listens at the same time ("बोलिए, या दबाइए"). Nothing appears or switches mid-question.
     if (showTilesAtStart || !this.voiceOn() || document.body.dataset.simple === "1") ui.tiles(tiles);

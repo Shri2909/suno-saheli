@@ -108,6 +108,8 @@ export const ui = {
     return { promise, cancel: () => { waiters = waiters.filter((x) => x !== w); w.resolve({ kind: "cancelled" }); } };
   },
   emit,
+  /** A NEW question starts: an old held tap must never answer it, and taps in its first 400 ms are ignored. */
+  newQuestion() { tilesAt = Date.now(); if (pending && pending.evt.kind !== "button") pending = null; },
 
   screen(name) {
     if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ } }
@@ -305,8 +307,6 @@ export const ui = {
     const box = $("tiles");
     box.replaceChildren();
     box.hidden = !items.length;
-    tilesAt = Date.now();
-    if (pending && pending.evt.kind !== "button") pending = null; // new answers on screen: an old tile tap must not answer them
     if (items.length && document.body.dataset.simple === "1") box.append(el("p", "c-tiles__how", "🎤 बोलिए, या 👇 जवाब दबाइए · Speak, or tap an answer"));
     for (const it of items) {
       const b = el("button", `c-tile${it.tone ? " c-tile--" + it.tone : ""}`);
