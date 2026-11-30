@@ -31,24 +31,17 @@ Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
 
 The app starts and works fully without any key. The optional Sarvam voice upgrade is off by default and its routes answer `503 {"error":"key not set"}`.
 
-## Judge path (about 90 seconds)
+## Judge path (90 seconds, no mic or Hindi needed)
 
-**Fastest:** open `/` on a laptop and press **▶ Watch the 90-second story**. It plays the whole loop through the real app (no mic, no Hindi needed): a danger sign → RED → "let the family hear" → Rekha didi's voice → the mother-in-law's "we'll see in the morning" and Saheli's answer → "yes, we're taking her" → the case lands live on Rekha didi's screen, which sits on the right of the same window (≥ 1100 px wide).
+Open **http://localhost:3000** on a laptop (sound on). A one-sentence card explains the night; then:
 
-**Or do it yourself:**
+1. **▶ Watch the 90-second story.** The whole loop plays through the real app, with an English caption on every beat and a 4-step rail at the top: ① Sunita speaks → ② Saheli decides (**RED in one turn, rules not AI**) → ③ the family decides: the danger in the Mamta card's words, **Rekha didi's own recorded voice**, the mother-in-law's *"we'll see in the morning"* answered → ④ **Rekha's phone slides in** with the case, in Sunita's own words. It ends on an impact card.
+2. **🎤 Be Sunita.** Tap the big circle (Saheli explains the mic first), wait for the green circle and **"अब बोलिए"**, and say *"नीचे से ख़ून आ रहा है"*: or *"I am bleeding"* after switching ⚙ → English. Pause mid-sentence if you like: the turn ends 1.2 s after you stop. Tap the circle while you talk to finish at once.
+3. On RED, say **"सास को सुनाओ"** (or tap 🔊), **"एम्बुलेंस"**, or **"कोई नहीं"**. Open **क्यों? · Why this verdict** to see your words highlighted and the rule that fired.
+4. **⚙ → Try a scenario:** RED · Hinglish RED · Magahi YELLOW · unclear speech (never GREEN) · GREEN (only after 8 clear "no"s and an open last question). Each runs through the real pipeline.
+5. **`/asha`:** Rekha's 10-second screen. 🎧 *आज की सूची सुनिए* reads open cases, riskiest first; **पहुँची? बताइए** closes a case **only with a named facility**; *Demo tools → +24 h* shows open cases escalating to the ANM.
 
-| # | Do this | You should see / hear |
-|---|---|---|
-| 1 | Open `/` | Home: the mic orb, "बताइए दीदी, क्या हो रहा है?" with English captions |
-| 2 | Press the orb (allow the mic once) and say **"नीचे से ख़ून आ रहा है"** — or tap that "Try saying" chip | A full-screen **RED** verdict in one turn, with "RED · 0.8 s · 1 turn · rules, not AI" |
-| 3 | Say **"एम्बुलेंस"** (or press **📞 102**) | A simulated dialler ("Demo — real call disabled") speaks what to tell the dispatcher: her month, the sign, village, landmark |
-| 4 | Press **🔊 घर वालों को सुनाइए · Let the family hear** | **Do Awaazein:** "Who is home?" → the danger in the government's words → **Rekha didi's own voice** (or an honest fallback line) → a firm line → "Will you take her now?" |
-| 5 | Answer **नहीं · No** twice (say it, tap ❌, or press **2**) | The family's refusal is recorded and the case is escalated to the ANM at once |
-| 6 | Barrier: say "पैसे नहीं" or tap 💰 | "102 और इलाज मुफ़्त है" — the barrier is stored as data |
-| 7 | Look right (desktop) or press **रेखा दीदी की स्क्रीन देखिए** | Your case is pinned on top of Rekha didi's screen, marked "JUST ARRIVED", live |
-| 8 | On your case press **✔ बंद करें**, then **1** (reached) and **1** (PHC) | The card turns green ✅ — closed only because a facility was named |
-| 9 | Press **⏩ +24 घंटे** | Open cases cross their deadlines and get **ANM को भेजा** badges with the reason |
-| 10 | Press **🎧 आज की सूची सुनिए** | The eyes-free round: each open case, riskiest first, with her own words read back |
+`?full=1` shows the complete (expert) interface with every control; `?app=1` skips the intro card (as a real phone would).
 
 ## No mic, no Hindi, or Firefox
 
@@ -102,14 +95,14 @@ False GREEN: **0** · phrases known to the matcher: **916**
 
 ## Limits (every number is a constant in `public/js/config.js`)
 
-No-speech timeout 5 s · max speech 15 s · end of turn 1.2 s · confidence floor 0.6 · 2 retries, then tiles + keypad · RED call-out after 10 s of silence (max 2) · family answer window 8 s · barrier window 6 s · recording 12 s target / 15 s hard stop · TTS rate 0.85 · escalation: RED 2 h (no ASHA response) / 6 h (not at a facility), YELLOW due 24 h / escalated 48 h, family refused twice → immediately · body limits: records 64 KB, clips 1.5 MB · Sarvam (optional): 20 calls / 10 min / IP, 300 / day.
+No-speech timeout 6 s · max speech 20 s · end of turn 1.2 s after her last word (2 s after a filler like "और"; desktop Chrome) · mic opens 150 ms after Saheli stops · confidence floor 0.6 (words Chrome never confirmed count as unsure) · 2 retries, then tiles + keypad · RED: one call-out after 10 s of silence, then the 102 card opens by itself · family answer window 8 s · barrier window 6 s · recording 12 s target / 15 s hard stop · TTS rate 0.85 · escalation: RED 2 h (no ASHA response) / 6 h (not at a facility), YELLOW due 24 h / escalated 48 h, family refused twice → immediately · body limits: records 64 KB, clips 1.5 MB · Sarvam (optional): 20 calls / 10 min / IP, 300 / day.
 
 ## Architecture
 
 - **Zero-dependency Node 22 server** (`server/`): static files, a small records API, live updates over **Server-Sent Events**, a demo clock, consent-gated voice clips, and an optional Sarvam proxy. Strict CSP (`'self'` only).
 - **Vanilla ES-module front end** (`public/js/`): `shared/` (lexicon, NLU, triage, intents, case logic — the same code runs in the browser, the server and the tests), `voice/` (speech input, voice output chain, earcons, prompts), `flows/` (engine, mother, family, ASHA round), `store.js` (outbox-first writes, SSE + polling fallback).
 - **Voice output chain:** committed recording → Sarvam (if a key is set) → the browser's Hindi voice → text held for reading time. It always resolves, so a missing voice never blocks the flow.
-- **Voice (honest):** the 121 prompt recordings in `public/audio/` are **synthetic** (Microsoft neural voice `hi-IN-SwaraNeural`, rendered once with `tools/render_prompts.py`; only the public prompt text was sent). Rekha didi's family message (`ASHA_REKHA_MSG.mp3`) is a **human role-play recording**. Regenerate: `node tools/prompt-lines.mjs > lines.json && python tools/render_prompts.py lines.json public/audio`.
+- **Voice (honest):** the prompt recordings in `public/audio/` (one voice for every line Saheli speaks) are **synthetic** (Microsoft neural voice `hi-IN-SwaraNeural`, rendered once with `tools/render_prompts.py`; only the public prompt text was sent). Rekha didi's family message (`ASHA_REKHA_MSG.mp3`) and, when present, the story's Sunita and mother-in-law lines (`ROLE_*.mp3`) are **human role-play recordings**. Regenerate: `node tools/prompt-lines.mjs > lines.json && python tools/render_prompts.py lines.json public/audio`.
 
 | Method + path | Purpose |
 |---|---|
