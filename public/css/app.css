@@ -388,13 +388,6 @@ body[data-simple="1"] #actions #btn-call102, body[data-simple="1"] #btn-cant { d
 body[data-simple="1"][data-level="RED"] #btn-family { min-height: 96px; font-size: 1.45rem; background: var(--white); color: var(--red-800); border-color: var(--white); }
 body[data-simple="1"] .c-vmeta { font-weight: 600; }
 
-/* Rekha's phone is a reveal, not a distraction: hidden until step 4 */
-body[data-simple="1"][data-pane="1"]:not([data-screen="sent"]) .c-pane { display: none !important; }
-@media (min-width: 1100px) {
-  body[data-simple="1"][data-pane="1"]:not([data-screen="sent"]) :is(.c-stage, .c-top, .c-foot, .c-rail) { margin-left: auto; margin-right: auto; }
-  body[data-simple="1"][data-pane="1"][data-screen="sent"] .c-pane { animation: slideFromRight .7s var(--ease); }
-  body[data-simple="1"][data-pane="1"][data-screen="sent"] .c-rail { margin-left: max(20px, calc((100vw - min(46vw, 640px) - 40px - 560px) / 2)); margin-right: auto; }
-}
 @keyframes slideFromRight { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* the story caption: one English line per beat, for a judge who doesn't read Hindi */
@@ -465,3 +458,59 @@ body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-
 }
 body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-screen="barrier"], [data-screen="handover"]) .c-orb[data-state="listening"] .c-orb__label { display: block; font-size: 1rem; }
 body[data-simple="1"]:is([data-screen="verdict"], [data-screen="family"], [data-screen="barrier"], [data-screen="handover"]) .c-orb[data-state="listening"] .c-orb__en { display: none; }
+
+/* =====================================================================
+   ROLE TABS (simple mode): three people, one voice (Saheli), two phones.
+   The active tab follows the conversation; a tap on another only peeks.
+   ===================================================================== */
+.c-roles, .c-status { display: none; }
+body[data-simple="1"] .c-rail { display: none !important; }
+body[data-simple="1"] .c-roles { display: grid; grid-template-columns: 2fr 1fr; grid-template-areas: "p1 p2" "maa asha" "ghar asha"; gap: 4px 8px; width: 100%; max-width: 760px; margin: 0 auto; padding: 0 var(--s-4); }
+@media (min-width: 640px) { body[data-simple="1"] .c-roles { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "p1 p1 p2" "maa ghar asha"; } }
+.c-roles__phone { margin: 0; font-size: .7rem; font-weight: 700; letter-spacing: .03em; opacity: .7; border-bottom: 2px dashed currentColor; padding-bottom: 2px; }
+.c-roles__phone[data-phone="1"] { grid-area: p1; }
+.c-roles__phone[data-phone="2"] { grid-area: p2; }
+.c-role[data-role="maa"] { grid-area: maa; } .c-role[data-role="ghar"] { grid-area: ghar; } .c-role[data-role="asha"] { grid-area: asha; }
+.c-role { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 6px 10px; border-radius: var(--r-md); border: 2px solid transparent; background: rgb(255 255 255 / 55%); color: var(--ink-900); opacity: .55; transition: opacity .3s, transform .3s, border-color .3s, box-shadow .3s; }
+.c-role__pic { grid-row: 1 / 3; font-size: 1.6rem; line-height: 1; }
+.c-role__hi { font-weight: 800; font-size: .95rem; }
+.c-role__en { font-size: .68rem; color: var(--ink-500); }
+body[data-role="maa"] .c-role[data-role="maa"], body[data-role="ghar"] .c-role[data-role="ghar"], body[data-role="asha"] .c-role[data-role="asha"] {
+  opacity: 1; background: var(--white); border-color: var(--neel-600); box-shadow: 0 0 0 4px rgb(57 73 171 / 18%), var(--shadow-1); transform: scale(1.02);
+}
+/* the active person's face shows who is talking: waves while Saheli speaks to them, green while it's their turn */
+body .c-role::after { content: ""; position: absolute; top: 6px; right: 8px; font-size: .8rem; }
+body:has(#orb[data-state="speaking"])[data-role="maa"] .c-role[data-role="maa"]::after,
+body:has(#orb[data-state="speaking"])[data-role="ghar"] .c-role[data-role="ghar"]::after { content: "🔊"; }
+body:has(#orb[data-state="listening"])[data-role="maa"] .c-role[data-role="maa"],
+body:has(#orb[data-state="listening"])[data-role="ghar"] .c-role[data-role="ghar"] { border-color: var(--green-600); box-shadow: 0 0 0 5px rgb(46 125 50 / 30%); }
+body:has(#orb[data-state="listening"])[data-role="maa"] .c-role[data-role="maa"]::after,
+body:has(#orb[data-state="listening"])[data-role="ghar"] .c-role[data-role="ghar"]::after { content: "🎤"; }
+body[data-role="asha"] .c-role[data-role="asha"]::after { content: "🔔"; }
+
+/* the strip: who is talking to whom, and who we are waiting for (shown, never spoken) */
+body[data-simple="1"] .c-status { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: center; width: 100%; max-width: 760px; margin: 6px auto 0; padding: 8px 14px; border-radius: var(--r-md); background: rgb(0 0 0 / 6%); font-size: .88rem; text-align: center; }
+.c-status__now, .c-status__wait { display: flex; flex-direction: column; }
+.c-status__en { font-size: .7rem; opacity: .75; font-weight: 500; }
+body:is([data-level="RED"], [data-screen="family"]) .c-status { background: rgb(0 0 0 / 22%); }
+body:is([data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]), [data-screen="family"]) .c-role { background: rgb(255 255 255 / 25%); color: inherit; }
+body:is([data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]), [data-screen="family"]) .c-role__en { color: inherit; opacity: .8; }
+body:is([data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]), [data-screen="family"]) :is(.c-role[data-role="maa"], .c-role[data-role="ghar"], .c-role[data-role="asha"]) { color: inherit; }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"])[data-role="maa"] .c-role[data-role="maa"],
+body[data-screen="family"] .c-role[data-role="ghar"] { color: var(--ink-900); background: var(--white); }
+body[data-screen="family"] .c-role[data-role="ghar"] .c-role__en, body[data-level="RED"][data-role="maa"] .c-role[data-role="maa"] .c-role__en { color: var(--ink-500); opacity: 1; }
+
+/* Rekha's phone: a tab, not a side pane. On the ASHA step it sits under the receipt; a peek replaces the stage. */
+body[data-simple="1"] .c-pane { display: none !important; position: static !important; }
+body[data-simple="1"]:is([data-role="asha"], [data-view="asha"]) .c-pane { display: flex !important; flex-direction: column; width: calc(100% - 32px); max-width: 1100px; height: min(78svh, 760px); margin: var(--s-3) auto var(--s-5); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-2); background: var(--white); animation: slideFromRight .6s var(--ease); }
+body[data-simple="1"][data-view="asha"]:not([data-role="asha"]) .c-stage { display: none; }
+body[data-simple="1"][data-view="asha"]:not([data-role="asha"]) .c-pane__head::after { content: "↩ बातचीत पर लौटने के लिए चमकता टैब दबाइए · tap the glowing tab to return to the call"; margin-left: 12px; font-size: .75rem; opacity: .85; }
+body[data-simple="1"][data-view="asha"]:not([data-role="asha"]) .c-role[data-role="asha"] { opacity: 1; border-color: var(--neel-300); }
+body[data-simple="1"][data-role="asha"] .c-stage { max-width: 760px; gap: var(--s-2); }
+body[data-simple="1"][data-role="asha"] .c-orb { display: none; }
+/* role-tab fixes: centred stage on desktop, a readable active family tab, no redundant ASHA button */
+body[data-simple="1"] :is(.c-stage, .c-top, .c-foot) { margin-left: auto !important; margin-right: auto !important; }
+body[data-simple="1"][data-screen="family"] .c-role[data-role="ghar"] :is(.c-role__hi, .c-role__en) { color: var(--ink-900); opacity: 1; }
+body[data-simple="1"][data-screen="family"] .c-role[data-role="ghar"] .c-role__en { color: var(--ink-500); }
+body[data-simple="1"][data-role="asha"] #btn-asha { display: none; }
+.c-caption__who { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; margin-right: 6px; }

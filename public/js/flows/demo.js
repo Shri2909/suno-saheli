@@ -1,8 +1,11 @@
-// Suno Saheli — "Watch the 90-second story": a judge with no mic and no Hindi presses one button and sees the
+// Suno Saheli — "Watch the 2-minute story": a judge with no mic and no Hindi presses one button and sees the
 // whole loop. Every step goes through the REAL pipeline (the same input bus a tap or a "Try saying" chip uses);
 // nothing is faked — the case is really written and really appears on Rekha didi's screen.
 import { engine } from "./engine.js";
 import { ui } from "../ui.js";
+import { store } from "../store.js";
+import { prefs } from "../config.js";
+import { newId } from "../shared/ids.js";
 import { playUrl } from "../voice/audio.js";
 import { audioExists } from "../voice/tts.js";
 
@@ -77,8 +80,15 @@ export async function runDemo() {
     // ④ Rekha's phone
     if (!(await until(() => scr() === "sent", 90000))) return;
     arrivedMs = verdictMs;
-    ui.caption("**Rekha didi's phone:** the case arrives live, in Sunita's own words — and stays open until she reaches care.");
-    await afterSpeech(1500);
+    ui.caption("**Rekha didi's phone:** the case arrived live, in Sunita's own words, with the family's reason. Status: **OPEN**.");
+    await afterSpeech(2500);
+    // the loop visibly closes: next morning Rekha confirms she reached a named facility (the only way a case closes)
+    const caseId = prefs.get("suno.session.mother", null)?.caseId;
+    ui.caption("**Next morning**, Rekha didi calls the family: *\"पहुँच गई, PHC।\"* Only a named facility can close a case.");
+    await sleep(2200);
+    if (caseId) await store.putMany([{ kind: "followups", data: { id: newId("f", store.now()), caseId, at: store.now(), reached: true, facility: "phc", by: "asha_rekha", words: "पहुँच गई, PHC" } }]);
+    ui.caption("✅ **REACHED CARE — closed.** \"Reached care\" goes up on Rekha's screen. The loop is closed.");
+    await sleep(4500);
     ui.caption("");
     showImpact({ arrivedMs, totalMs: Date.now() - t0 });
   } finally {

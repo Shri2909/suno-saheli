@@ -30,7 +30,7 @@
 <nav id="menu" class="c-menu" hidden aria-label="More">
   <p class="c-menu__title">डेमो · Try a scenario <span>(each one runs through the real app)</span></p>
   <div class="c-menu__grid">
-    <button class="c-scn" type="button" data-scn="story"><b>▶ 90 सेकंड की कहानी</b><span>The full story, with real voices</span></button>
+    <button class="c-scn" type="button" data-scn="story"><b>▶ 2 मिनट की कहानी</b><span>The full story, with real voices</span></button>
     <button class="c-scn" type="button" data-scn="red"><b>🩸 ख़ून आ रहा है</b><span>RED in one turn</span></button>
     <button class="c-scn" type="button" data-scn="hinglish"><b>🗣 Hinglish</b><span>"mujhe bleeding ho rahi hai" → RED</span></button>
     <button class="c-scn" type="button" data-scn="magahi"><b>🗣 Magahi</b><span>"maatha dukhaat ba" → YELLOW</span></button>
@@ -72,18 +72,20 @@
     <h1 id="intro-title" class="c-intro__h"><b>2 am, near Gaya.</b> Sunita is eight months pregnant, with a blinding headache. Her mother-in-law says, <i>"We'll see in the morning."</i></h1>
     <p class="c-intro__fact">India records why she didn't go in only one place: <b>her death review.</b></p>
     <p class="c-intro__p">Suno Saheli hears it tonight.</p>
-    <button id="btn-intro-story" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">▶ Watch the 90-second story</span><span class="c-btn__en">sound on · no mic or Hindi needed</span></button>
+    <button id="btn-intro-story" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">▶ Watch the 2-minute story</span><span class="c-btn__en">sound on · no mic or Hindi needed</span></button>
     <button id="btn-intro-try" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🎤 Be Sunita: try it with your voice</span><span id="intro-try-sub" class="c-btn__en">Chrome or Edge · speak Hindi, Hinglish or English</span></button>
     <p class="c-intro__foot">All people are fictional · the 102 call is simulated · a triage aid, not a diagnosis</p>
   </div>
 </div>
 
-<ol id="rail" class="c-rail" aria-label="Where we are in the story">
-  <li data-step="1"><span>1</span> सुनीता बोलती है <em>Sunita speaks</em></li>
-  <li data-step="2"><span>2</span> सहेली पहचानती है <em>Saheli decides</em></li>
-  <li data-step="3"><span>3</span> घर वाले फ़ैसला करते हैं <em>The family decides</em></li>
-  <li data-step="4"><span>4</span> रेखा दीदी का फ़ोन <em>Rekha's phone</em></li>
-</ol>
+<nav id="roles" class="c-roles" aria-label="कौन किससे बात कर रहा है · who is talking to whom">
+  <p class="c-roles__phone" data-phone="1">📱 सुनीता का फ़ोन · Sunita's phone</p>
+  <p class="c-roles__phone" data-phone="2">📱 रेखा दीदी का फ़ोन · Rekha's phone</p>
+  <button class="c-role" type="button" data-role="maa"><span class="c-role__pic">🤰</span><span class="c-role__hi">होने वाली माँ</span><span class="c-role__en">सुनीता · the pregnant woman</span></button>
+  <button class="c-role" type="button" data-role="ghar"><span class="c-role__pic">👵</span><span class="c-role__hi">घर वाले</span><span class="c-role__en">सास · पति · who decides</span></button>
+  <button class="c-role" type="button" data-role="asha"><span class="c-role__pic">👩🏽</span><span class="c-role__hi">आशा दीदी</span><span class="c-role__en">रेखा दीदी · the ASHA</span></button>
+</nav>
+<p id="status" class="c-status" aria-live="polite"><span id="status-now" class="c-status__now"></span><span id="status-wait" class="c-status__wait"></span></p>
 <p id="caption" class="c-caption" hidden aria-live="polite"></p>
 
 <main class="c-stage" id="stage">
@@ -91,7 +93,7 @@
   <section class="c-hero" aria-label="What this is">
     <p class="c-hero__en">At 2 am a pregnant mother <b>speaks</b> a danger sign in Hindi. Saheli decides RED / YELLOW / GREEN, <b>talks to the family member who decides</b>, and keeps the case open with her ASHA <b>until she reaches care</b>.</p>
     <div class="c-hero__row">
-      <button id="btn-demo" class="c-btn c-btn--demo" type="button"><span class="c-btn__hi">▶ 90 सेकंड की कहानी देखिए</span><span class="c-btn__en">Watch the 90-second story (auto-play, no mic needed)</span></button>
+      <button id="btn-demo" class="c-btn c-btn--demo" type="button"><span class="c-btn__hi">▶ 2 मिनट की कहानी देखिए</span><span class="c-btn__en">Watch the 2-minute story (auto-play, no mic needed)</span></button>
     </div>
   </section>
   <div class="c-dialler" aria-hidden="true">

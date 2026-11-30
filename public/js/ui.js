@@ -12,6 +12,21 @@ const ORB_LABEL = {
   speaking: ["सहेली बोल रही है", "Saheli is speaking · tap to interrupt"],
   thinking: ["समझ रही हूँ…", "Understanding…"],
 };
+/** Which person each screen belongs to (role tabs). "handover" keeps whoever holds the phone. */
+const ROLE_OF = { boot: "maa", home: "maa", listening: "maa", group: "maa", verdict: "maa", resume: "maa", barrier: "maa", family: "ghar", sent: "asha" };
+const ROLE_NAME = { maa: ["होने वाली माँ", "the pregnant woman"], ghar: ["घर वाले", "the family"], asha: ["रेखा दीदी", "the ASHA"] };
+/** What we are waiting for, per screen (shown, never spoken). */
+const WAIT_FOR = {
+  home: ["होने वाली माँ: गोला दबाकर अपनी तकलीफ़ बोलें", "the pregnant woman: tap the circle and say what's wrong"],
+  listening: ["होने वाली माँ की बात", "the pregnant woman's words"],
+  group: ["होने वाली माँ: हाँ / नहीं", "the pregnant woman: yes / no"],
+  verdict: ["घर वालों को बुलाना (या 'एम्बुलेंस')", "calling the family over (or 'ambulance')"],
+  family: ["घर वालों का जवाब: हाँ / नहीं", "the family's answer: yes / no"],
+  barrier: ["होने वाली माँ: क्या रोक रहा है?", "the pregnant woman: what's stopping you?"],
+  handover: ["102 को फ़ोन (डेमो)", "the 102 call (demo)"],
+  sent: ["रेखा दीदी: क्या वह अस्पताल पहुँची?", "Rekha didi: did she reach care?"],
+};
+let lastRole = "maa", paintedKey = "";
 let waiters = [];
 let screenAt = 0;
 /** Ignore a tap/key that lands within 400 ms of a screen change (a double-press must not answer the next question). */
@@ -78,11 +93,40 @@ export const ui = {
   },
   emit,
 
-  screen(name) { if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; } document.body.dataset.screen = name; },
+  screen(name) { if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; } document.body.dataset.screen = name; this.paintRole(); },
+
+  /**
+   * Role tabs + the "who → whom / waiting for" strip, derived in ONE place from what the app is already doing
+   * (screen, speaker, orb). The flow files never set it, so it can't drift from the real conversation.
+   */
+  paintRole() {
+    const b = document.body, scr = b.dataset.screen || "home";
+    const role = ROLE_OF[scr] || (scr === "handover" ? lastRole : "maa");
+    if (role !== lastRole && role !== b.dataset.role) delete b.dataset.view; // an automatic handoff ends any peek
+    lastRole = role;
+    b.dataset.role = role;
+    const orb = $("orb")?.dataset.state || "idle";
+    const [rh, re] = ROLE_NAME[role];
+    let now;
+    if (b.dataset.ashaVoice === "1") now = ["🔊 अभी बात: रेखा दीदी (रिकॉर्डिंग) → घर वाले", "Now: Rekha didi's recorded voice → the family"];
+    else if (orb === "speaking" && scr === "sent") now = ["🔊 अभी बात: सहेली → होने वाली माँ (बात पहुँच गई)", "Now: Saheli → the pregnant woman (her words were delivered)"];
+    else if (orb === "speaking") now = [`🔊 अभी बात: सहेली → ${rh}`, `Now: Saheli → ${re}`];
+    else if (orb === "listening") now = [`🎤 अब बोल रहे हैं: ${rh} → सहेली`, `Now: ${re} → Saheli (mic open)`];
+    else if (scr === "sent") now = ["📲 केस रेखा दीदी के फ़ोन पर", "The case is on Rekha didi's phone"];
+    else now = [`🌸 सहेली सुन रही है · ${rh}`, `Saheli is with ${re}`];
+    const wait = WAIT_FOR[scr] || WAIT_FOR.home;
+    const key = [role, scr, orb, b.dataset.ashaVoice].join("|");
+    if (key === paintedKey) return;
+    paintedKey = key;
+    const n = $("status-now"), w = $("status-wait");
+    if (n) n.replaceChildren(el("b", null, now[0]), el("span", "c-status__en", now[1]));
+    if (w) w.replaceChildren(el("b", null, `⏳ इंतज़ार: ${wait[0]}`), el("span", "c-status__en", `Waiting for ${wait[1]}`));
+  },
   level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
   orb(state) {
     const o = $("orb"); if (!o) return;
     o.dataset.state = state;
+    queueMicrotask(() => this.paintRole());
     o.setAttribute("aria-busy", String(state === "thinking"));
     const [hi, en] = ORB_LABEL[state] || ORB_LABEL.idle;
     const l = o.querySelector(".c-orb__label"), e = o.querySelector(".c-orb__en");
@@ -119,6 +163,8 @@ export const ui = {
   /** Live ASHA pane (desktop): tell it which case is ours, and ping it so the eye goes there. */
   paneOn() { return document.body.dataset.pane === "1" && globalThis.matchMedia?.("(min-width: 1100px)").matches; },
   paneNotify(caseId) {
+    const f = $("asha-frame");
+    if (f && f.getAttribute("src") === "about:blank") f.src = caseId ? `/asha?embed=1&c=${encodeURIComponent(caseId)}` : "/asha?embed=1"; // Rekha's phone loads at the first verdict (or a peek)
     try { $("asha-frame")?.contentWindow?.postMessage({ type: "suno:mine", caseId }, location.origin); } catch { /* pane not ready */ }
     const p = $("asha-pane"); if (!p) return;
     p.classList.remove("is-ping"); void p.offsetWidth; p.classList.add("is-ping");
@@ -168,7 +214,8 @@ export const ui = {
     const c = $("caption"); if (!c) return;
     if (!html) { c.hidden = true; return; }
     c.replaceChildren(); // trusted, fixed strings only: **bold** markup, no HTML injection
-    for (const [i, part] of html.split("**").entries()) c.append(i % 2 ? el("b", null, part) : document.createTextNode(part));
+    c.append(el("span", "c-caption__who", "📖 कहानी · Story  "));
+    for (const [i, part] of html.split("**").entries()) c.append(i % 2 ? el("b", null, part) : document.createTextNode(part.replace(/\*/g, "")));
     c.hidden = false;
   },
 
@@ -259,6 +306,7 @@ export const ui = {
     const map = { saheli: ["सहेली बोल रही है", "Saheli is speaking"], mother: ["आप बोलिए", "Your turn to speak"], family: ["घर वालों के लिए", "For the family"], asha_voice: ["रेखा दीदी की आवाज़", "Rekha didi's own voice"], listening: ["सुन रही हूँ…", "Listening…"] };
     const [hi, en] = map[who] || map.saheli;
     if (who !== "listening") this.speakerNow = who;
+    queueMicrotask(() => this.paintRole());
     const chip = $("speaker-chip");
     if (!chip) return;
     chip.dataset.who = who;
@@ -278,7 +326,7 @@ export const ui = {
   },
 
   /** Progress bar for a playing clip (0..1). */
-  progress(p) { const bar = $("clip-progress"); if (!bar) return; bar.hidden = p == null; if (p != null) bar.value = p; },
+  progress(p) { this.paintRole(); const bar = $("clip-progress"); if (!bar) return; bar.hidden = p == null; if (p != null) bar.value = p; },
 };
 
 const ICONS = { "i-blood": "🩸", "i-head": "🤕", "i-fits": "⚡", "i-fever": "🌡️", "i-belly": "🤰", "i-water": "💧", "i-baby": "👶", "i-swelling": "🫳", "i-breath": "😮‍💨", "i-vomit": "🤢", "i-weak": "😵", "i-worry": "😟", "i-rupee": "💰", "i-vehicle": "🚗", "i-family": "👪", "i-house": "🏠", "i-fear": "😨" };

@@ -39,7 +39,7 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
   let addr = knownAddr;
   if (document.body.dataset.simple === "1") {
     await engine.say(addr || "F_ADDR_FAMILY", {}, { speaker: "family" });
-    await engine.say("F_LISTEN", {}, { speaker: "family" });
+    await engine.say("F_INTRO", {}, { speaker: "family" }); // Saheli says who she is to the family, once
     return afterAddress();
   }
   const who = await engine.ask("F_SPEAKER", "G_WHO", {
@@ -79,8 +79,8 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
   }
   if (!played) await engine.say("F_ASHA_FALLBACK", {}, { speaker: "family" });
 
-  // 4) firm line, then yes / no (two refusals escalate)
-  await engine.say("F_FIRM", {}, { speaker: "family" });
+  // 4) (full mode only) the firm line; in simple mode the danger line already says "now", Rekha says "102 is free"
+  if (document.body.dataset.simple !== "1") await engine.say("F_FIRM", {}, { speaker: "family" });
   let refusals = session.refusals || 0;
   let first = true;
   while (true) {
@@ -124,7 +124,7 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
       await engine.say("F_REFUSED", {}, { speaker: "family" });
       return "refused";
     }
-    await engine.say(OBJ_REPLY[ans.intent] || (document.body.dataset.simple === "1" ? "F_FIRM" : "F_REASK"), {}, { speaker: "family" });
+    await engine.say(OBJ_REPLY[ans.intent] || "F_REASK", {}, { speaker: "family" });
   }
   }
 }

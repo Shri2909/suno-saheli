@@ -31,11 +31,13 @@ Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
 
 The app starts and works fully without any key. The optional Sarvam voice upgrade is off by default and its routes answer `503 {"error":"key not set"}`.
 
-## Judge path (90 seconds, no mic or Hindi needed)
+## Judge path (2 minutes, no mic or Hindi needed)
 
-Open **http://localhost:3000** on a laptop (sound on). A one-sentence card explains the night; then:
+Open **http://localhost:3000** on a laptop (sound on). A one-sentence card explains the night.
 
-1. **▶ Watch the 90-second story.** The whole loop plays through the real app, with an English caption on every beat and a 4-step rail at the top: ① Sunita speaks → ② Saheli decides (**RED in one turn, rules not AI**) → ③ the family decides: the danger in the Mamta card's words, **Rekha didi's own recorded voice**, the mother-in-law's *"we'll see in the morning"* answered → ④ **Rekha's phone slides in** with the case, in Sunita's own words. It ends on an impact card.
+**Who is who, always on screen.** Three tabs: **🤰 होने वाली माँ** (the pregnant woman) and **👵 घर वाले** (the family member who decides) share *Sunita's phone*; **👩🏽 आशा दीदी** (the ASHA) is *Rekha's phone*. Saheli is the voice, not a person. The active tab follows the conversation, and a strip under it always says **who is talking to whom** and **who we are waiting for** (in Hindi, with English). Tapping another tab only peeks; it never changes the call. Then:
+
+1. **▶ Watch the 2-minute story.** The whole loop plays through the real app, with an English caption on every beat and a 4-step rail at the top: ① Sunita speaks → ② Saheli decides (**RED in one turn, rules not AI**) → ③ the family decides: the danger in the Mamta card's words, **Rekha didi's own recorded voice**, the mother-in-law's *"we'll see in the morning"* answered → ④ **Rekha's phone slides in** with the case, in Sunita's own words. It ends on an impact card.
 2. **🎤 Be Sunita.** Tap the big circle (Saheli explains the mic first), wait for the green circle and **"अब बोलिए"**, and say *"नीचे से ख़ून आ रहा है"*: or *"I am bleeding"* after switching ⚙ → English. Pause mid-sentence if you like: the turn ends 1.2 s after you stop. Tap the circle while you talk to finish at once.
 3. On RED, say **"सास को सुनाओ"** (or tap 🔊), **"एम्बुलेंस"**, or **"कोई नहीं"**. Open **क्यों? · Why this verdict** to see your words highlighted and the rule that fired.
 4. **⚙ → Try a scenario:** RED · Hinglish RED · Magahi YELLOW · unclear speech (never GREEN) · GREEN (only after 8 clear "no"s and an open last question). Each runs through the real pipeline.

@@ -21,12 +21,9 @@ store.on((e) => {
 });
 document.getElementById("version").textContent = `v${cfg.version}`;
 
-// Desktop: Rekha didi's screen lives on the right, so the loop closes in front of the judge (no new tab).
-if (window.top === window && matchMedia("(min-width: 1100px)").matches) {
-  document.body.dataset.pane = "1";
-  document.getElementById("asha-pane").hidden = false;
-  document.getElementById("asha-frame").src = "/asha?embed=1";
-}
+// Rekha didi's phone is the third tab (every screen width); it loads lazily at the first verdict.
+document.body.dataset.pane = "1";
+document.getElementById("asha-pane").hidden = false;
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -40,6 +37,13 @@ if (scn) prefs.del("suno.session.mother");
 createMother(cfg).start();
 
 // ---------- simple-mode controls ----------
+// role tabs: the active one follows the conversation; tapping another only PEEKS (never changes the call)
+for (const tab of document.querySelectorAll(".c-role")) tab.addEventListener("click", () => {
+  const r = tab.dataset.role, b = document.body;
+  if (r === "asha") { b.dataset.view = b.dataset.view === "asha" && b.dataset.role !== "asha" ? "" : "asha"; ui.paneNotify(null); return; }
+  if (r === b.dataset.role) { delete b.dataset.view; return; }
+  ui.toast(r === "ghar" ? "अभी घर वालों की बारी नहीं" : "अभी होने वाली माँ की बारी नहीं", `It's ${b.dataset.role === "ghar" ? "the family's" : b.dataset.role === "asha" ? "Rekha's" : "the pregnant woman's"} turn now`);
+});
 $("hdr-102")?.addEventListener("click", () => { unlock(); ui.emit({ kind: "button", value: "call102" }); });
 $("btn-cantspeak")?.addEventListener("click", () => { document.body.dataset.typed = "1"; $("typed-input")?.focus(); });
 const menu = $("menu"), menuBtn = $("btn-menu");

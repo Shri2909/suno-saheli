@@ -130,8 +130,6 @@ export function createMother(cfg) {
           ui.line(engineLine("M_HOME_PROMPT"));
           continue; // chips, the typed box and 102 keep working
         }
-        // first time on this phone: teach the whole app in two sentences; the real "your turn" chime follows "टन"
-        if (!prefs.get("suno.guided", null)) { prefs.set("suno.guided", { at: Date.now() }); await engine.say("X_GUIDE"); await engine.say("X_GUIDE_2"); }
         return listening(null, { fresh: true });
       }
       if (ev.kind === "chip" || ev.kind === "typed") return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] });
@@ -148,8 +146,9 @@ export function createMother(cfg) {
     let res = preset;
     while (true) {
       if (!res) {
-        // first tap: the question is already on screen, so open the mic at once (no re-speak, no dead air)
-        if (!fresh) await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
+        // first tap: ONE line asks and teaches the cue ("…क्या हो रहा है? टन के बाद बोलिए"); a re-ask is the short prompt
+        if (fresh && document.body.dataset.simple === "1") await engine.say("M_HOME_ASK", {}, { speaker: "saheli" });
+        else if (!fresh) await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
         fresh = false;
         ui.chips(CHIPS);
         res = await engine.turn({ kinds: ["chip", "typed", "button", "tile", "key"] });
@@ -405,6 +404,7 @@ export function createMother(cfg) {
 
   // ------------------------------------------------------------- M6 family ("Do Awaazein")
   async function family(slot, addr = null) {
+    if (document.body.dataset.simple === "1") await engine.say("M_TO_FAMILY"); // the handoff, said once, to her
     go("family");
     if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "family_mode", by: "mother" } }]);
     const out = await runFamily({ caseId: session.caseId, signSlot: slot, cfg, session, save, addr });
@@ -451,7 +451,7 @@ export function createMother(cfg) {
       { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
       { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
     ]);
-    let next = async () => { await engine.say(synced ? "M_SENT" : "M_SENT_PENDING"); if (document.body.dataset.simple === "1") await engine.say("M_END"); };
+    let next = async () => { await engine.say(synced ? "M_SENT" : "M_SENT_PENDING"); if (document.body.dataset.simple === "1" && session.level !== "RED") await engine.say("M_END"); };
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};
