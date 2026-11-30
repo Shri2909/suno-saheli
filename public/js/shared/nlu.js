@@ -55,7 +55,10 @@ const PUNCT_ONLY = /^[।॥,.?!;:…–—"'()\[\]{}|/\\*_]+$/;
  *   tokens include "|" clause marks; words maps each non-"|" token index to its char span in the original.
  */
 export function normalize(text) {
-  const src = String(text || "").normalize("NFC").replace(/[‌‍﻿]/g, "");
+  const src = String(text || "").normalize("NFC").replace(/[‌‍﻿]/g, "")
+    // English contractions: "can't" -> "cannot", "isn't" -> "is not" (otherwise the apostrophe splits the word)
+    .replace(/\b(can)[’']?t\b/gi, "cannot").replace(/\bwon[’']t\b/gi, "will not")
+    .replace(/\b(is|are|do|does|did|was|were|has|have|could|should|would|ai)n[’']t\b/gi, "$1 not");
   const tokens = [], words = [];
   const re = /[^\s।॥,.?!;:…–—"'()\[\]{}|/\\*_]+|[।॥,.?!;:…–—"'()\[\]{}|/\\*_]+/g;
   let m;
@@ -101,8 +104,9 @@ const LEX = ENTRIES.map((e) => ({
   code: e.code,
   keywords: [...new Set(e.keywords.map((k) => norm1(k)[0]).filter((k) => k && !STOP.has(k)))],
   stems: [...new Set(e.stems.map(normStem).filter((s) => s.length >= 2))],
-  variants: new Set(e.variants.flatMap(norm1)),
-  phrases: e.phrases.map(normPhrase).filter((p) => p.length > 1),
+  // a multi-word ASR variant is a PHRASE: splitting it would let "dukhat" alone mean headache ("pet dukhat ba")
+  variants: new Set(e.variants.filter((v) => !/\s/.test(v.trim())).flatMap(norm1)),
+  phrases: [...e.phrases, ...e.variants.filter((v) => /\s/.test(v.trim()))].map(normPhrase).filter((p) => p.length > 1),
   negations: e.negations.map(normPhrase).filter((p) => p.length),
   negExc: e.negExceptions.map(normPhrase).filter((p) => p.length),
   exclusions: e.exclusions.map(normPhrase).filter((p) => p.length),
@@ -148,7 +152,7 @@ function findPhrase(clause, phrase, mask) {
     let i = s + 1, p = 1, skipped = 0;
     while (p < phrase.length && i < clause.length) {
       if (!mask.has(i) && tokEq(clause[i], phrase[p])) { p++; i++; }
-      else if (skipped === 0) { skipped++; i++; }
+      else if (skipped === 0 && !NEG.has(clause[i]) && !ENNEG.has(clause[i])) { skipped++; i++; } // a negator is never filler
       else break;
     }
     if (p === phrase.length) out.push([s, i - 1]);
@@ -178,10 +182,14 @@ function polarity(cl, s, e, entry, mask) {
   const last = toks.length - 1;
   for (let k = e + 1; k <= Math.min(last, e + 3); k++) {
     if (mask.has(k)) continue;
+    if (EXACT_ALL.has(toks[k]) && !NEG.has(toks[k])) break; // "bleeding hai, pain nahi": the "nahi" belongs to pain
     if (NEG.has(toks[k]) && !(toks[k] === "na" && k === last)) return "neg";
   }
   for (let k = Math.max(0, s - 2); k < s; k++) if ((toks[k] === "koi" || toks[k] === "bilkul") && spanHas(toks, s, last, (t) => NEG.has(t))) return "neg";
-  for (let k = Math.max(0, s - 3); k < s; k++) if (ENNEG.has(toks[k])) return "neg";
+  for (let k = s - 1; k >= Math.max(0, s - 3); k--) {
+    if (EXACT_ALL.has(toks[k]) && !ENNEG.has(toks[k])) break; // "no pain, bleeding heavy": the "no" belongs to pain
+    if (ENNEG.has(toks[k])) return "neg";
+  }
   return "pos";
 }
 

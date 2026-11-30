@@ -113,7 +113,7 @@ if (run("unit")) {
   ok(p4.signs.length === 0 && eqSet(p4.unsure, ["leaking"]), "NLU safed paani -> unsure leaking");
   ok(isRedNow(["bleeding"], 8) && isRedNow(["headache", "blurred_vision"], 8) && !isRedNow(["fever"], 8), "isRedNow");
   ok(nextQuestion({ signs: [], months: 8 }) === "M_Q_GROUP" && nextQuestion({ signs: [], group: "NO", screen: {}, months: 8 }) === "M_Q_S1", "nextQuestion order");
-  ok(SIGNS.length === 14, "14 antenatal signs");
+  ok(SIGNS.length === 15, "15 antenatal signs (14 LEX + presenting part)");
 
   // prompts (D05 §13.1): every id the code speaks exists; D00 §5.2 anchors exist; ≤ 2 sentences per Hindi line
   const { PROMPTS, ALIASES } = await import("../public/js/voice/prompts.js");
@@ -143,6 +143,23 @@ if (run("golden")) {
   ok(r.pass === r.total, "golden all pass");
   ok(r.falseGreen === 0, "golden false GREEN = 0");
   ok(r.total >= 40 && Object.values(r.byDialect).every((d) => d.total >= 5), "golden ≥40 cases, ≥5 per dialect");
+
+  // Clinical regression (30 Nov review): phrases a clinician typed that were misread. Level after free speech alone.
+  // RED = red at once; YELLOW = a sign, not red; NONE = no sign heard (the group question + screening follow).
+  const REG = [
+    ["khoon nahi ruk raha", "RED", 8], ["खून नहीं रुक रहा", "RED", 8], ["bleeding hai pain nahi hai", "RED", 8],
+    ["no pain, bleeding heavy", "RED", 8], ["रक्तस्राव हो रहा है", "RED", 8], ["I can't breathe", "RED", 8],
+    ["no fever, but can't breathe", "RED", 8], ["saans nahi le pa rahi", "RED", 8], ["baby isn't moving since morning", "RED", 8],
+    ["I can't feel the baby move", "RED", 8], ["aankhon ke aage andhera chha raha hai", "RED", 8], ["paani toot gaya", "RED", 9],
+    ["dard shuru ho gaya hai", "RED", 8], ["bachche ka haath bahar aa gaya", "RED", 9], ["sir mein bahut tez dard hai", "RED", 8],
+    ["tez bukhar hai", "RED", 8], ["aankh upar chadh gayi", "RED", 8],
+    ["saans phool rahi hai", "YELLOW", 8], ["pet dukhat ba", "YELLOW", 8], ["sir mein dard hai", "YELLOW", 8],
+    ["bukhar nahi hai, chakkar nahi aa rahe", "NONE", 8], ["khoon nahi aa raha", "NONE", 8], ["no bleeding", "NONE", 8],
+  ];
+  const level = (t, m) => { const p = parse(t, { months: m }); return isRedNow(p.signs, m, p.severe) ? "RED" : p.signs.length ? "YELLOW" : "NONE"; };
+  const bad = REG.filter(([t, want, m]) => level(t, m) !== want).map(([t, want, m]) => `"${t}" want ${want} got ${level(t, m)}`);
+  ok(bad.length === 0, `clinical regression ${REG.length - bad.length}/${REG.length}`, bad.join("; "));
+  ok(!parse("bleeding hai pain nahi hai").negated.includes("bleeding") && !parse("khoon nahi ruk raha").negated.includes("bleeding"), "negation never crosses to another sign");
 }
 
 // ---------------------------------------------------------------- fuzz

@@ -29,38 +29,42 @@ const UI = {
   pallor: ["बहुत कमज़ोरी / चक्कर", "bahut kamzori / chakkar", "severe weakness, dizziness", "i-weak", null, null],
   labour_pain: ["जचगी का दर्द", "jachgi ka dard", "labour pains", "i-belly", null, null],
   unwell: ["कुछ ठीक नहीं लग रहा", "kuch theek nahi lag raha", "something feels wrong", "i-worry", null, null],
+  presenting_part: ["हाथ/पैर/नाल बाहर दिखना", "haath/pair/naal bahar dikhna", "a hand, foot or cord showing", "i-baby", null, null],
 };
+/** Signs not in LEX v0.1, with their level (clinician review pending). */
+const LEVEL_EXTRA = { presenting_part: "RED" };
 
 /** Additions beyond LEX (D08 §10.2 English + Devanagari loans; D06 §9.3 dialect forms). Stems end in `*`. */
 const EXTRA = {
-  bleeding: { kw: ["bleeding", "blood", "spotting", "bleed", "bled", "ब्लीडिंग", "ब्लड", "lahu"], ph: ["khoon gir", "khun gir"] },
+  bleeding: { kw: ["bleeding", "blood", "spotting", "bleed", "bled", "ब्लीडिंग", "ब्लड", "lahu", "रक्तस्राव", "raktsrav", "raktasrav"], ph: ["khoon gir", "khun gir", "khoon ja raha", "khoon nahi ruk", "खून नहीं रुक"] },
   headache: {
     kw: ["headache", "हेडेक", "हैडेक", "kapar", "कपार", "matha", "maatha", "माथा", "kapaar", "sir", "sar", "सिर", "head", "dard", "pain", "दर्द"],
     ph: ["head ache", "head hurts", "head is hurting", "head pain", "my head hurts", "sir dard", "sar dard"],
   },
   blurred_vision: {
     kw: ["blurry", "blurred", "blur", "ब्लर", "dhundla", "dhundhla", "dhundh", "धुंधला", "धुंध"],
-    ph: ["vision blur", "can't see clearly", "cant see clearly", "spots in eyes", "flashing lights", "विज़न ब्लर", "dhundh lagat", "saaf nahi dikh", "saaf na lauke", "nai dekhai"],
+    ph: ["vision blur", "can't see clearly", "cant see clearly", "spots in eyes", "flashing lights", "विज़न ब्लर", "dhundh lagat", "saaf nahi dikh", "saaf na lauke", "nai dekhai", "aankhon ke aage andhera", "aankh ke aage andhera", "andhera chha", "andhera dikh", "आँखों के आगे अंधेरा", "आंखों के आगे अंधेरा", "अंधेरा छा"],
   },
   fits: {
     kw: ["fits", "seizure", "convulsion", "fainted", "unconscious", "behosh", "बेहोश", "behoshi", "बेहोशी", "jhatka", "jhatke", "झटका", "झटके"],
-    ph: ["fit came", "passed out", "मुंह से झाग", "muh se jhag", "munh se jhaag", "haath pair ainth gaye", "daura pad", "daura padal", "daura aaya", "दौरा पड़"],
+    ph: ["fit came", "passed out", "मुंह से झाग", "muh se jhag", "munh se jhaag", "haath pair ainth gaye", "daura pad", "daura padal", "daura aaya", "दौरा पड़", "aankh upar chadh", "aankh palat", "dant baith", "आंख ऊपर चढ़", "आँख ऊपर चढ़"],
   },
-  fever: { kw: ["fever", "feverish", "temperature", "फीवर", "bukhar", "bokhar", "बोखार", "बुखार"], ph: ["high temperature"] },
+  fever: { kw: ["fever", "feverish", "temperature", "फीवर", "bukhar", "bokhar", "बोखार", "बुखार"], ph: ["high temperature", "high fever"] },
   abdominal_pain: {
     kw: ["cramps", "pet", "पेट", "stomach", "tummy", "belly", "pain", "dard", "दर्द"],
     ph: ["stomach pain", "tummy pain", "belly pain", "abdominal pain", "pain in stomach", "स्टमक पेन", "pet dard", "pet mein dard"],
   },
-  leaking: { kw: [], ph: ["water broke", "water break", "waters broke", "fluid leaking", "water bag", "paani ki thaili", "paani ke thaili", "thaili phat", "thaili phoot", "thaili fut"] },
+  leaking: { kw: [], ph: ["water broke", "water break", "waters broke", "fluid leaking", "water bag", "paani ki thaili", "paani ke thaili", "thaili phat", "thaili phoot", "thaili fut", "paani toot gaya", "paani tut gaya", "pani toot gaya", "paani toot gayi", "thaili toot", "jhilli phat", "पानी टूट गया", "थैली फट"] },
   reduced_movement: {
     kw: ["movement", "moving", "kicking", "harkat", "हरकत", "halchal", "हलचल", "hil*", "dol*", "hal"],
-    ph: ["not moving", "stopped moving", "not kicking", "less movement", "no movement", "moving less", "हरकत बंद", "movement band"],
+    ph: ["not moving", "stopped moving", "not kicking", "less movement", "no movement", "moving less", "हरकत बंद", "movement band", "cannot feel the baby", "cannot feel baby", "can't feel the baby", "cant feel the baby", "baby is not moving", "baby not moving", "do not feel the baby"],
   },
-  swelling: { kw: ["swelling", "swollen", "sujan", "soojan", "सूजन", "ful*", "phool*", "फूल*", "फुल*"], ph: ["puffy face", "face swelling", "फेस पे सूजन"] },
-  breathless: { kw: ["breathless"], ph: ["short of breath", "can't breathe", "cant breathe", "breathing problem", "breathing difficulty", "saans phool", "saans ful", "saans nahi aa rahi", "sans nahi aa rahi", "साँस नहीं आ रही", "सांस फूल"] },
+  swelling: { kw: ["swelling", "swollen", "sujan", "soojan", "सूजन", "ful*", "phool*", "फूल*", "फुल*"], ph: ["puffy face", "face swelling", "फेस पे सूजन"], ex: ["saans phool", "saans ful", "sans phool", "sans ful", "saans phul", "dam phool", "dam ful", "साँस फूल", "सांस फूल", "सास फूल"] },
+  breathless: { kw: ["breathless"], ph: ["short of breath", "can't breathe", "cant breathe", "breathing problem", "breathing difficulty", "saans phool", "saans ful", "saans nahi aa rahi", "sans nahi aa rahi", "साँस नहीं आ रही", "सांस फूल", "cannot breathe", "can not breathe", "saans nahi le pa", "saans nahi le paa", "सांस नहीं ले पा", "साँस नहीं ले पा", "seene mein dard", "chhati mein dard", "chhaati mein dard", "chest pain", "सीने में दर्द", "छाती में दर्द"], ex: ["aankh upar chadh", "aankh chadh"] },
   vomiting: { kw: ["vomiting", "vomit", "वोमिटिंग", "ulti*", "उल्टी"], ph: ["throwing up", "cant keep anything down", "can't keep anything down"] },
   pallor: { kw: ["weak", "weakness", "dizzy", "dizziness", "anaemia", "anemia", "kamzori", "kamjori", "कमज़ोरी", "कमजोरी", "chakkar", "चक्कर"], ph: ["low hb", "khoon ki kami"] },
-  labour_pain: { kw: ["contractions", "lahar", "लहर"], ph: ["labour pain", "labor pain", "delivery pain", "lahar jaisa dard", "dard ke jhatke", "दर्द के झटके"] },
+  labour_pain: { kw: ["contractions", "lahar", "लहर"], ph: ["labour pain", "labor pain", "delivery pain", "lahar jaisa dard", "dard ke jhatke", "दर्द के झटके", "dard shuru", "dard uth raha", "pains started", "pain started", "दर्द शुरू", "bachcha nahi hua", "bachcha nahi ho raha", "बच्चा नहीं हुआ"] },
+  presenting_part: { kw: [], ph: ["haath bahar", "hath bahar", "pair bahar", "naal bahar", "cord bahar", "kuch bahar aa gaya", "हाथ बाहर", "पैर बाहर", "नाल बाहर", "cord is out", "hand is out"] },
   unwell: { kw: ["unwell", "ghabrahat", "घबराहट"], ph: ["not feeling well", "feeling weird", "something is wrong", "kuch theek nahi lag", "कुछ ठीक नहीं लग"] },
 };
 
@@ -106,8 +110,10 @@ export const ROUTES = [
 
 /** Severity markers for the three R-02 codes only (SEVERE_YELLOW; D12 §6, D08 §11.3). Same clause. */
 export const SEVERE_MARKERS = {
+  headache: ["bahut", "bahot", "tez", "tej", "fat*", "phat*", "bhayankar", "lagatar", "pirail", "severe", "very", "badly", "बहुत", "तेज", "फट*", "फाट*", "भयंकर", "लगातार"],
+  fever: ["tez", "tej", "high", "bahut", "bahot", "kanpkanpi", "kaanp*", "kamp*", "jaada", "jada", "103", "104", "तेज", "बहुत", "कंपकंपी", "काँप*"],
   abdominal_pain: ["bahut", "bahot", "tez", "tej", "bhayankar", "lagatar", "patthar", "sakht", "fat*", "sahan", "bardasht", "upar", "severe", "very", "a lot", "बहुत", "तेज", "भयंकर", "लगातार", "पत्थर", "सख्त", "ja nahi raha", "nahi ja raha"],
-  breathless: ["lete", "baithe", "aaram", "chhaati", "chhati", "hoth", "rest", "lying", "chest", "लेटे", "बैठे", "छाती", "nahi aa rahi", "नहीं आ रही"],
+  breathless: ["lete", "baithe", "aaram", "chhaati", "chhati", "hoth", "rest", "lying", "chest", "लेटे", "बैठे", "छाती", "nahi aa rahi", "नहीं आ रही", "nahi le pa", "नहीं ले पा", "cannot", "seene", "सीने", "dard", "pain"],
   vomiting: ["continuous", "lagatar", "lagaataar", "bahut", "bahot", "tikta", "tik", "रुक नहीं", "लगातार", "बहुत", "kuch nahi tikta"],
 };
 export const SEVERE_ESCALATES = new Set(Object.keys(SEVERE_MARKERS));
@@ -117,8 +123,11 @@ export const YES_WORDS = [...G.yes_words, "yes", "yeah", "ok", "okay"];
 export const NO_WORDS = [...G.no_words, "no", "nope"];
 export const UNSURE_WORDS = [...G.unsure_words, "don't know", "dont know", "not sure", "maybe"];
 export const NEGATIONS = G.negators;
-export const EN_NEGATORS = ["no", "not", "don't", "dont", "never", "without", "isn't", "isnt"];
-export const NEG_EXCEPTIONS = [...(G.global_negation_exceptions || []), "ja nahi raha", "ja nahi rahi", "saans nahi aa rahi", "sans nahi aa rahi", "saans nahi aa raha", "साँस नहीं आ रही", "सांस नहीं आ रही", "jaan nahi", "hosh nahi"];
+export const EN_NEGATORS = ["no", "not", "don't", "dont", "never", "without", "isn't", "isnt", "cannot"];
+export const NEG_EXCEPTIONS = [...(G.global_negation_exceptions || []), "ja nahi raha", "ja nahi rahi", "saans nahi aa rahi", "sans nahi aa rahi", "saans nahi aa raha", "साँस नहीं आ रही", "सांस नहीं आ रही", "jaan nahi", "hosh nahi",
+  // "won't stop" / "can't breathe" style: the negator describes the sign, it does not deny it
+  "nahi ruk", "ruk nahi", "nahi ruk raha", "nahi ruk rahi", "band nahi ho raha", "band nahi ho rahi", "nahi le pa", "le nahi pa", "nahi le paa",
+  "नहीं रुक", "रुक नहीं", "बंद नहीं हो", "नहीं ले पा"];
 /** Stoplist: never a keyword, never fuzzy (D08 §9.1). */
 export const STOPLIST = ["gaya", "gayi", "gaye", "gai", "hua", "hui", "aya", "aaya", "aayi", "ayi", "jata", "jati", "jate", "lag", "laga", "lagta", "lagti", "pad", "men", "main", "mai", "hun", "hoon", "hu", "ek", "yeh", "ye", "vo", "wo", "hai", "he", "ha", "na", "nahi", "nahin", "sab", "me", "mein", "se", "ka", "ki", "ke", "ko", "bhi", "to", "aur", "par", "ho", "raha", "rahi", "rahe", "tha", "thi", "kya", "koi", "kuch", "ab", "bas", "ji", "didi", "is", "the", "a", "my", "i", "am", "and", "since", "an", "ba", "hey"];
 /** Clause split words (always) and conditional ones (only when the next token is a subject noun). */
@@ -140,14 +149,14 @@ export const ENTRIES = Object.entries(UI).map(([code]) => {
   return {
     code,
     lex: lex?.sign_id,
-    level: lex?.level || "YELLOW",
+    level: LEVEL_EXTRA[code] || lex?.level || "YELLOW",
     keywords: words.filter((w) => !w.includes(" ") && !w.endsWith("*")),
     stems: words.filter((w) => w.endsWith("*")).map((w) => w.slice(0, -1)),
     phrases: [...(lex?.phrases || []), ...ex.ph, ...words.filter((w) => w.includes(" "))].filter((w) => !DROP.has(w)),
     variants: (lex?.asr_variants || []).filter((w) => !DROP.has(w)),
     negations: lex?.negations || [],
     negExceptions: lex?.negation_exceptions || [],
-    exclusions: lex?.context_exclusions || [],
+    exclusions: [...(lex?.context_exclusions || []), ...(ex.ex || [])],
     source: lex?.source || "",
   };
 });
@@ -184,7 +193,7 @@ export const MODIFIERS = [
 export const SCREENING = DATA.screening.map((q) => ({
   id: q.id, prompt: `M_Q_${q.id}`, hi: q.hi, ro: q.roman, en: q.en,
   signs: q.id === "S3" ? ["headache", "blurred_vision"] : [SIGN_CODE[q.sign]].filter(Boolean),
-  severeYes: q.id === "S6",
+  severeYes: q.id === "S6" || q.id === "S7", // severe belly pain, high fever
   onlyIf: q.only_if ? (months) => months == null || months >= 5 : null,
 }));
 

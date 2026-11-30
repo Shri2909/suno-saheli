@@ -75,6 +75,13 @@ async function speakThenWait(sayFn, kinds = ["button"], timeoutMs = null) {
   return ev;
 }
 
+const MONTHS = ["", "पहला|pehla|first", "दूसरा|doosra|second", "तीसरा|teesra|third", "चौथा|chautha|fourth", "पाँचवाँ|paanchvaan|fifth", "छठा|chhatha|sixth", "सातवाँ|saatvaan|seventh", "आठवाँ|aathvaan|eighth", "नौवाँ|nauvaan|ninth"];
+/** {hi, ro, en} ordinal for the gestational month (slot for the 102 handover). */
+export function monthWord(m) {
+  const [hi, ro, en] = (MONTHS[m] || "||").split("|");
+  return hi ? { hi, ro, en } : { hi: "", ro: "", en: "" };
+}
+
 export function createMother(cfg) {
   const mom = cfg?.demoMother || { name: "Sunita Devi", village: "Bakraur", landmark: "शिव मंदिर के पास", months: C.DEFAULT_MONTHS, ashaId: "asha_rekha" };
   let session = prefs.get(SESSION_KEY, null) || fresh();
@@ -320,7 +327,9 @@ export function createMother(cfg) {
       ...(session.caseId ? [{ id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost" }] : []),
       { id: "close", hi: "बंद करें", en: "Close", tone: "ghost" },
     ]);
-    const speak = async () => { await engine.say("M_102_SAY", { sign: slot }); await engine.say("M_102_PLACE"); if (session.level === "RED") await engine.say("M_102_AFTER"); };
+    // the dispatcher needs HER month and HER place (from the enrolment profile), never a fixed demo string
+    const place = { village: mom.village, landmark: { hi: mom.landmark || "", ro: mom.landmarkRo || "Shiv mandir ke paas", en: mom.landmarkEn || "near the Shiv temple" } };
+    const speak = async () => { await engine.say("M_102_SAY", { sign: slot, month: monthWord(input.months) }); await engine.say("M_102_PLACE", place); if (session.level === "RED") await engine.say("M_102_AFTER"); };
     let next = speak;
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
