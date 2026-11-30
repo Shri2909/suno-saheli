@@ -77,6 +77,8 @@ export const store = {
   startPolling() {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(() => this.refresh(), C.POLL_MS);
+    // keep trying to get live updates back (server restarted, network came back)
+    setTimeout(() => { clearInterval(this.pollTimer); this.pollTimer = null; this.sseErrors = 0; this.connect(); }, 30000);
   },
 
   /** Write records: outbox first (survives reloads/offline), then POST. Resolves {sent:boolean}. */
@@ -100,7 +102,7 @@ export const store = {
       return { sent: true, ...res };
     } catch {
       this.online = false;
-      setTimeout(() => this.flush(), 4000);
+      if (!this.retryTimer) this.retryTimer = setTimeout(() => { this.retryTimer = null; this.flush(); }, 4000); // one pending retry, never a stack
       return { sent: false };
     }
   },

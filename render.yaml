@@ -10,3 +10,5 @@ services:
     envVars:
       - key: SEED_DEMO
         value: "true"
+      - key: TRUST_PROXY
+        value: "1"

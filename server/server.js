@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Store } from "./db.js";
 import * as sarvam from "./sarvam.js";
 
-const VERSION = "0.2.0";
+const VERSION = "1.0.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT || 3000);
@@ -100,7 +100,7 @@ store.onChange((evt) => {
   for (const res of clients) res.write(line);
 });
 setInterval(() => { for (const res of clients) res.write(": heartbeat\n\n"); }, 20000).unref();
-setInterval(() => store.tick(), 60000).unref();
+setInterval(() => { try { store.tick(); } catch (e) { console.warn("[tick]", e.message); } }, 60000).unref();
 
 function openEvents(req, res) {
   res.writeHead(200, {
@@ -120,7 +120,7 @@ async function seed() {
   try {
     if (!seedMod) return 0;
     const records = seedMod.buildSeed(store.now());
-    store.apply(records);
+    store.apply(records, { trusted: true });
     return records.length;
   } catch (e) {
     console.warn("[seed] skipped:", e.message);
@@ -129,19 +129,36 @@ async function seed() {
 }
 
 const CLIP_ID = /^v_[A-Za-z0-9]{8,32}$/;
+
+// Demo controls (reset, seed, +24 h clock). On by default so `docker compose up` gives the full judge demo;
+// set DEMO_ADMIN=false on a shared deployment to lock them.
+const DEMO_ADMIN = process.env.DEMO_ADMIN !== "false";
+const DEMO_ROUTES = new Set(["/api/clock", "/api/demo/reset", "/api/demo/seed"]);
+
+/** Browser writes must come from this same site. Tools without Origin/Sec-Fetch headers (curl) are allowed. */
+function sameOrigin(req) {
+  const site = req.headers["sec-fetch-site"];
+  if (site && site !== "same-origin" && site !== "none") return false;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
 const CLIP_EXT = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4" };
 
 // ---------- router ----------
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname;
-  const ip = req.headers["x-forwarded-for"]?.split(",")[0].trim() || req.socket.remoteAddress || "?";
+  // Trust X-Forwarded-For only behind a known proxy (Render sets TRUST_PROXY=1); otherwise it is spoofable.
+  const ip = (process.env.TRUST_PROXY === "1" && req.headers["x-forwarded-for"]?.split(",")[0].trim()) || req.socket.remoteAddress || "?";
 
   try {
     if (req.method === "GET" && p === "/health")
       return sendJson(res, 200, { ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - started) / 1000), storage: store.mode });
 
     if (p.startsWith("/api/")) {
+      // Writes are accepted only from our own pages (or non-browser tools like curl), never cross-site.
+      if (req.method === "POST" && !sameOrigin(req)) return sendJson(res, 403, { error: "cross-site request refused" });
       if (req.method === "GET" && p === "/api/config")
         return sendJson(res, 200, {
           version: VERSION, sarvam: sarvam.keyStatus(), clockOffsetMs: store.state.clockOffsetMs,
@@ -156,7 +173,7 @@ async function handle(req, res) {
         const parsed = JSON.parse(body.toString("utf8") || "{}");
         // C-15: a non-array body is a client error, never a 500.
         if (!parsed || !Array.isArray(parsed.records)) return sendJson(res, 400, { error: "records must be an array" });
-        return sendJson(res, 200, store.apply(parsed.records));
+        return sendJson(res, 200, store.apply(parsed.records.slice(0, 200)));
       }
 
       const clipMatch = p.match(/^\/api\/clips\/([^/]+)$/);
@@ -184,6 +201,7 @@ async function handle(req, res) {
         }
       }
 
+      if (req.method === "POST" && DEMO_ROUTES.has(p) && !DEMO_ADMIN) return sendJson(res, 403, { error: "demo controls are off on this server" });
       if (req.method === "POST" && p === "/api/clock") {
         const body = await readBody(req, 1024);
         store.setClock(JSON.parse(body.toString("utf8") || "{}"));

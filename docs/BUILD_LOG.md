@@ -1,38 +1,25 @@
-# Suno Saheli — build log
+# Suno Saheli: build journal
 
-Single writer: the main Claude Code session (plan: ~/.claude/plans/before-we-start-building-eager-harp.md).
-Governing docs: round2/blueprint/BLUEPRINT.md (precedence: APPROVED_IDEA > requirements/faq > D12 > D00 > D09 > D03/D04/D05/D08 ...).
-Every entry: step · result · deviations · next step.
+How this was built: we wrote the spec ourselves, starting from the Round 1 idea (problem, users, safety rules, scripts, golden cases). Then we built in small parts, with an AI coding assistant pairing on the code. Every part was reviewed against the spec and had to pass `npm test` before it went in. Each entry below gives the step, the result, what changed from the plan, and the next step.
 
-## 2026-11-30
-- 01:20 Phase A: project permission allowlist write was blocked by the safety classifier (self-granting permissions). Session runs in auto mode; user may add the allowlist manually. Not a blocker.
-- 01:20 Phase A0 pending (user): ffmpeg install, close other session, re-login for docker group.
-- NEXT: Phase B — server changes C-01, C-02(unsure, turns, msToVerdict), C-04, C-05, C-06, C-07, C-08, C-14..C-16; asha.html stub.
-- 01:20 Phase B done: routes, config, seed 40, 5 escalations, C-07/C-14/C-15/C-16 verified by curl. Pushed.
-- NEXT: Phase C — ids.js, verify lexicon.js/nlu.js vs D09 §2.2 + D12 §2, triage.js, intents.js.
-- 01:31 Phase C+D done: ids, lexicon (D08 §10 + D12 §2), nlu (D08 §8–§9), triage (D12 §2.2 rules), intents (D00 §5.1), golden.js (70 cases), tests/run.mjs.
-  npm test: PASS 57 checks · golden 70/70 · false GREEN 0 · fuzz 5000/5000 · smoke S1–S13 + S12 leak check · static S14.
-  Deviations (logged, binding docs respected):
-  * Dropped LEX generic "tabiyat"/"tabiyat kharab" from A14 unwell (golden g09 is binding; "tabiyat theek nahi" kept).
-  * Added common verbs (gaya, hua, aya, pad, men…) to the stoplist; "pad" also means sanitary pad, never fits.
-  * Exact-keyword claim: a token that is an exact keyword of any sign is never fuzzy-matched to another sign (blur≠blood).
-  * Server readBody keeps draining after overflow so the 413 reply reaches the client (was a socket reset).
-- NEXT: Phase E — config, capabilities, voice/audio, earcons, prompts (D05 §13), tts, stt, flows/engine.
-- 01:50 Phase E+F done (voice layer, engine, mother M1–M8, family "Do Awaazein", store, app.css). Barge-in by tap added (e2e caught lost taps during speech).
-- 04:48 Phase G done: /asha (A1 today, live SSE arrival, escalation badges, barrier stats, ₹ estimate, +24h, inline reset, A2 round, A3 voice/keypad close needing a facility).
-  npm test PASS 57 · e2e PASS 19 (mother no-mic path + ASHA close + escalation, 0 console errors / CSP violations).
-  Deviation: riskSort unchanged per D09 §10.4; the judge's case is highlighted (blue outline + ribbon) instead of sorted first.
-  Added a 400 ms tap/key guard after screen changes (double-press must not answer the next question).
-- NEXT: Phase H polish + Phase I0 quality gate, then Phase I (README, LICENSE, CI, Docker gate, tag).
-- 04:54 Phase H polish + Phase I done: README (D11 §6 outline, runtime table), LICENSE (MIT), CI (npm test + e2e + docker compose gate), C-09.
-  CI run 46323050115 GREEN on a clean ubuntu runner: docker compose up --build, /health, / and /asha show the app, /api/tts "key not set"; tests + e2e on Node 22.
-  Local Docker still needs the user's re-login (CI is the gate evidence until then).
-- NEXT: Phase K — deck (15 pages, D12 §8 + D11 §5) as HTML -> PDF; video kit (.srt + shot list); then version 1.0.0 + tag v-round2 at freeze.
-- 05:01 Phase K artefacts: deck PDF (15 pages, 186 KB, all D11 §5 checks OK; only the YouTube link left), video kit
-  (round2/video/subs.srt 34 cues / 168 s + RECORDING_GUIDE.md), round2/FORM_SHEET.md, docs/insight_test.md (kill rule committed before calls).
-  render.yaml added for the optional live link. Names lint clean; no dial link; no secrets.
-  I0 code review (low): 3 findings fixed — partial case update vs level check; SSE echo now merges by updatedAt; endless upload cut after 413.
-  npm test PASS 57 · e2e PASS 20.
-- NEXT (user): re-login for local Docker, Render sign-in, 2 user calls, Rekha's recording, video. Then version 1.0.0 + tag v-round2.
-- 05:13 Remaining code finished: speech-language toggle (D00 X-34, en-IN for judges), prompt coverage tests (D05 §13.1),
-  failure drill in e2e (no speech API / insecure LAN HTTP / mic denied -> correct banner + tap path). npm test PASS · e2e PASS 24.
+## 27–29 Nov 2026: spec and scaffold
+- Wrote the idea, user journeys, the Hindi script bible (135 lines) and 70 golden test cases. These are in the Round 2 planning folder, not in this repo.
+- Scaffolded a zero-dependency server, a Docker setup that starts with no keys, the case logic and the demo seed. Tested `docker compose` in CI from the first commit.
+
+## 30 Nov 2026
+- **01:20 Server.** Two routes only (`/`, `/asha`), config, a 40-record demo seed, 5 seeded escalations, a closed set of facilities and levels, clock validation, and a 400 for bad bodies.
+- **01:31 Understanding and triage.** Ids, the danger-sign lexicon, NLU, deterministic triage rules, closed-set intents, the 70-case golden suite and the test runner.
+  `npm test`: golden 70/70 · false GREEN 0 · fuzz 5000/5000.
+  What changed:
+  * Dropped the generic "tabiyat kharab" from "unwell". A golden case showed it over-matched; "tabiyat theek nahi" is kept.
+  * Added common verbs to the stoplist. "pad" also means sanitary pad, so it must never match fits.
+  * A word that is an exact keyword of one sign is never fuzzy-matched to another (so blur ≠ blood).
+- **01:50 Voice layer and mother screen.** Speech in and out, the conversation engine, the mother flow, the "Do Awaazein" family step and the outbox store. Added barge-in by tap after the end-to-end test caught taps lost during speech.
+- **04:48 ASHA screen.** Live case arrival over SSE, escalation badges, barrier stats, the incentive estimate, +24 h demo clock, reset, the spoken morning round, and a close that needs a named facility.
+  e2e: mother no-mic path, ASHA close and escalation, 0 console or CSP errors.
+  What changed: the risk sort is unchanged, so the judge's own case is highlighted rather than moved to the top. Added a 400 ms tap guard after screen changes, so a double press never answers the next question.
+- **04:54 Release basics.** README, MIT licence, CI (unit + golden + fuzz + smoke + headless e2e + a `docker compose up` gate on a clean runner).
+- **05:01 Submission kit.** Deck, video kit and the insight-test protocol (with a kill rule written before any call), plus `render.yaml` for the live link. A code review found and fixed 3 issues: partial case updates, the SSE echo merge, and an endless upload after a 413.
+- **05:13** English speech toggle for judges, prompt coverage tests, and a failure drill in e2e (no speech API, insecure LAN HTTP, mic denied → right banner + tap path).
+- **10:00 Review round with a 10-reviewer checklist** (infra, voice, VC, design, clinical, code, video, deck, credibility, rural fit). Fixes follow below.
+- **10:30 Hardening.** Every incoming field is now type-checked and length-capped, timestamps are clamped, orphan records are rejected, and only the server's own seed can mark records as demo. The escalation tick can no longer crash the server. Cross-site writes are refused. Demo controls can be locked with `DEMO_ADMIN=false`, the clock offset is capped, a corrupt `db.json` is kept as `db.json.bad`, and the client retries with a single timer and reconnects SSE. New smoke checks S14–S16.

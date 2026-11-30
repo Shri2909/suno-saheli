@@ -259,6 +259,22 @@ if (run("smoke")) {
     ok((await post("/api/demo/seed", {})).json.records === 40, "S10 demo seed = 40");
     ok((await post("/api/records", "{bad")).status === 400 && (await post("/api/records", JSON.stringify({ records: [], pad: "x".repeat(70 * 1024) }))).status === 413, "S11 bad json 400 / big body 413");
     ok(!!home.headers.get("content-security-policy")?.includes("default-src 'self'"), "S13 CSP header");
+
+    // S14: malformed records are sanitised, never stored raw, and never crash the escalation tick
+    const bad = await post("/api/records", { records: [
+      { kind: "followups", data: { id: "f_badtype01", caseId: "c_seed01", at: 1, by: 5 } },
+      { kind: "cases", data: { id: "c_badtype01", level: "RED", updatedAt: 9e99, signs: { x: 1 }, herWords: "a".repeat(5000), demo: true } },
+      { kind: "barriers", data: { id: "b_orphan001", caseId: "c_nobody00", type: "money" } },
+    ] });
+    const s14 = JSON.parse((await get("/api/state")).text);
+    const bc = s14.cases.c_badtype01;
+    ok(bad.status === 200 && s14.followups.f_badtype01 && s14.followups.f_badtype01.by === undefined
+      && Array.isArray(bc.signs) && bc.updatedAt < 1e13 && bc.herWords.length === 500 && bc.demo === undefined
+      && bad.json.rejected.some((r) => r.reason === "unknown case"), "S14 records sanitised (types, caps, clamp, orphans)");
+    const clk2 = await post("/api/clock", { skipHours: 1 });
+    ok(clk2.status === 200 && (await get("/health")).status === 200, "S15 server survives the tick after bad input");
+    const xs = await post("/api/demo/reset", {}, { "content-type": "application/json", origin: "https://evil.example" });
+    ok(xs.status === 403, "S16 cross-site write refused");
   } finally { srv.p.kill(); }
 
   const srv2 = await start(3998, { SARVAM_API_KEY: "sk_test_LEAKCHECK" });
