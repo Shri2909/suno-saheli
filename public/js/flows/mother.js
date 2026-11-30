@@ -389,6 +389,8 @@ export function createMother(cfg) {
     ui.meta(synced ? "✓ रेखा दीदी की स्क्रीन पर पहुँचा · Delivered to Rekha didi's screen" : "फ़ोन में सुरक्षित, नेटवर्क आते ही जाएगा · Saved on the phone, will send when online");
     ui.paneNotify(session.caseId);
     ui.actions([
+      // a RED case that is not on its way to care keeps 102 in front of her
+      ...(session.level === "RED" && session.familyOut !== "yes" ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : []),
       { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
       { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
     ]);
@@ -402,6 +404,7 @@ export function createMother(cfg) {
         continue;
       }
       if (ev.value === "new") { prefs.del(SESSION_KEY); return home(); }
+      if (ev.value === "call102") return handover();
     }
   }
 

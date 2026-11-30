@@ -326,3 +326,14 @@ body[data-embed="1"] .c-kpi__n { font-size: 1.4rem; }
 @media (prefers-reduced-motion: reduce) {
   body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) #btn-call102 { outline: 4px solid var(--white); }
 }
+
+/* "gaon mode": Hindi large, a small English caption for judges; the romanised line only on request */
+.c-say__ro { display: none; }
+body[data-roman="1"] .c-say__ro { display: block; }
+/* header: always one row on a phone; chip captions keep their own colour on any surface */
+.c-speaker .c-speaker__en { color: var(--ink-500); }
+@media (max-width: 600px) {
+  .c-top { flex-wrap: nowrap; gap: var(--s-2); padding-inline: var(--s-3); }
+  .c-top__chips { flex-wrap: nowrap; }
+  .c-engine, .c-speaker__en { display: none; }
+}
