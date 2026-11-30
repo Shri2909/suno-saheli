@@ -25,17 +25,22 @@ async function afterSpeech(beat = 700) { await sleep(300); await until(() => !sp
 
 let running = false;
 
-/** A role-play clip (Sunita / the mother-in-law), if it has been recorded; it plays from the speaker like a real voice. */
-async function roleClip(id) {
-  if (!(await audioExists(`/audio/${id}.mp3`))) return false;
-  const r = await playUrl(`/audio/${id}.mp3`, { timeoutMs: 15000 });
-  return r.ok;
-}
-/** Her words go in through the same bus as speech: the transcript shows them, then the flow hears them. */
+/**
+ * A role-play recording (Sunita / the mother-in-law) plays from the speaker like a real voice: the green "speaking"
+ * circle shows, the strip says who is talking, and her words appear word by word — then they go into the flow
+ * through the same bus as live speech. (Labelled role-play; never presented as a real patient.)
+ */
 async function speakAs(id, text) {
-  const t0 = Date.now();
-  await roleClip(id);
-  if (Date.now() - t0 < 300) await sleep(500);
+  const words = text.split(/\s+/);
+  const has = await audioExists(`/audio/${id}.mp3`);
+  ui.orb("listening");
+  if (has) {
+    await playUrl(`/audio/${id}.mp3`, { timeoutMs: 15000, onProgress: (p) => ui.transcript(words.slice(0, Math.max(1, Math.ceil(p * words.length))).join(" ")) });
+  } else {
+    for (let i = 1; i <= words.length; i++) { ui.transcript(words.slice(0, i).join(" ")); await sleep(220); }
+  }
+  ui.orb("idle");
+  await sleep(250);
   ui.emit({ kind: "typed", value: text });
 }
 
@@ -81,7 +86,7 @@ export async function runDemo() {
     await afterSpeech(600);
     if (!(await until(() => line().includes("ले जाएँगे"), 25000))) return;
     await afterSpeech(700);
-    await speakAs("ROLE_SAAS_YES", "हाँ, ले जा रहे हैं");
+    await speakAs("ROLE_SAAS_YES", "ठीक है, हाँ, ले जा रहे हैं");
     ui.caption("**Yes.** Saheli reads out exactly what to tell the 102 dispatcher: her month, the sign, the village.");
     // ④ Rekha's phone
     if (!(await until(() => scr() === "sent", 90000))) return;

@@ -114,6 +114,9 @@
   "M_YELLOW_SOS.mp3",
   "M_YN_HINT.mp3",
   "M_YN_TAP.mp3",
+  "ROLE_SAAS_NO.mp3",
+  "ROLE_SAAS_YES.mp3",
+  "ROLE_SUNITA.mp3",
   "S_BLEEDING.mp3",
   "S_BLURRED.mp3",
   "S_FITS.mp3",
@@ -141,5 +144,5 @@
  ],
  "voice": "hi-IN-SwaraNeural",
  "synthetic": true,
- "note": "Pre-rendered prompts (synthetic voice). ASHA_REKHA_MSG.mp3, if present, is a human role-play recording."
+ "note": "Pre-rendered prompts (synthetic voice). ASHA_REKHA_MSG.mp3 and ROLE_*.mp3 are human role-play recordings."
 }
