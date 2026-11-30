@@ -77,8 +77,13 @@ export async function say(idOrLine, slots = {}) {
     // tier 1: committed recording (fixed lines only; mp3+slot plays the fragment, 150 ms, then the line)
     if (p.id && (p.src === "mp3" || p.src === "mp3+slot") && await hasMp3(p.id)) {
       const frag = p.src === "mp3+slot" && slots.sign && await hasMp3(slots.sign) ? slots.sign : null;
-      if (frag) { await playUrl(`/audio/${frag}.mp3`, { timeoutMs: 4000 }); await new Promise((r) => setTimeout(r, 150)); }
-      const r = await playUrl(`/audio/${p.id}.mp3`, { timeoutMs: (p.maxSec + C.TTS_WATCHDOG_EXTRA_S) * 1000 });
+      const fragFirst = p.hi.trim().startsWith("{S_"); // "{sign} — it is a danger sign" vs "pregnant, 8th month — {sign}"
+      const gap = () => new Promise((r) => setTimeout(r, 150));
+      if (frag && fragFirst) { await playUrl(`/audio/${frag}.mp3`, { timeoutMs: 4000 }); await gap(); }
+      if (my !== token) return { ok: false, tier: "cancelled", text };
+      // a recording ends on its own (onended); the timeout is only a guard against a stalled player
+      const r = await playUrl(`/audio/${p.id}.mp3`, { timeoutMs: Math.max(p.maxSec + C.TTS_WATCHDOG_EXTRA_S, 12) * 1000 });
+      if (frag && !fragFirst && r.ok && my === token) { await gap(); await playUrl(`/audio/${frag}.mp3`, { timeoutMs: 4000 }); }
       if (my !== token) return { ok: false, tier: "cancelled", text };
       if (r.ok) return { ok: true, tier: "mp3", text };
     }

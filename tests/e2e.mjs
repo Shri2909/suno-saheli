@@ -69,6 +69,8 @@ try {
   const msVerdict = Date.now() - t0;
   ok(msVerdict < 10000, `RED in under 10 s (${msVerdict} ms)`);
   ok(await js(`[...document.querySelectorAll(".c-chip--sign")].some(c => c.textContent.includes("bleeding"))`), "'मिला · Understood' shows bleeding");
+  // headless Chrome has no Hindi voice — exactly a judge's laptop: the recorded prompts must still speak
+  ok(await waitFor(`document.getElementById("engine-chip").textContent.includes("रिकॉर्डेड")`, 20000), "RED line plays from the recorded prompts (no Hindi voice needed)", await js(`document.getElementById("engine-chip").textContent`));
   await shot("m4-red");
   let s = await state();
   const live = Object.values(s.cases).find((c) => !c.demo);

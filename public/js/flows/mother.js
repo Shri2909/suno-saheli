@@ -91,7 +91,12 @@ export function createMother(cfg) {
   function fresh() { return { state: "home", sub: null, caseId: null, turn: 0, retries: 0, refusals: 0, level: null, enteredAt: Date.now(), signs: [], reasons: [] }; }
   function blankInput() { return { signs: [], denied: [], unsure: [], hedged: false, severe: [], months: mom.months ?? C.DEFAULT_MONTHS, group: null, groupSign: null, screen: {}, confirm: null, unclearTwice: false }; }
   const save = () => prefs.set(SESSION_KEY, session);
-  const go = (state, sub = null) => { session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state); };
+  const go = (state, sub = null) => {
+    session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state);
+    if (state !== "verdict" && state !== "sent") ui.meta("");
+    if (state !== "sent") delete document.body.dataset.refused;
+    delete document.body.dataset.answer;
+  };
   const caseRow = () => store.state.cases[session.caseId];
 
   // ------------------------------------------------------------- M1 home
@@ -266,6 +271,12 @@ export function createMother(cfg) {
         } },
       ]);
     }
+    const row = caseRow();
+    // time from her tap to the verdict; a tapped chip has no speaking time, so no number is shown for it
+    const secs = row?.msToVerdict != null && row.msToVerdict >= 500 ? (row.msToVerdict / 1000).toFixed(1) : null;
+    const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "अभी ख़तरा नहीं · GREEN" };
+    ui.meta([LABEL[level], secs && `${secs} s`, row?.turns && `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, "rules, not AI"].filter(Boolean).join("  ·  "));
+    ui.paneNotify(session.caseId);
     const slot = signSlot(signs, r.reasons);
     if (level === "RED") return redScreen(slot);
     ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }, { id: "next", hi: "आगे", en: "Continue", tone: "primary" }]);
@@ -347,7 +358,9 @@ export function createMother(cfg) {
     go("family");
     if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "family_mode", by: "mother" } }]);
     const out = await runFamily({ caseId: session.caseId, signSlot: slot, cfg, session, save });
+    session.familyOut = out; save();
     ui.speaker("mother");
+    if (out === "call102") return handover(slot);
     if (out === "yes") return sent();
     return barrier();
   }
@@ -372,6 +385,9 @@ export function createMother(cfg) {
     earcon("done");
     const synced = (await store.flush()).sent;
     ui.sync(synced ? "ok" : "pending");
+    if (session.level === "RED" && (session.familyOut === "refused" || session.familyOut === "silent")) document.body.dataset.refused = "1";
+    ui.meta(synced ? "✓ रेखा दीदी की स्क्रीन पर पहुँचा · Delivered to Rekha didi's screen" : "फ़ोन में सुरक्षित, नेटवर्क आते ही जाएगा · Saved on the phone, will send when online");
+    ui.paneNotify(session.caseId);
     ui.actions([
       { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
       { id: "new", hi: "नया", en: "Start again", tone: "ghost" },
@@ -380,7 +396,11 @@ export function createMother(cfg) {
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};
-      if (ev.value === "asha") { window.open(`/asha?c=${encodeURIComponent(session.caseId || "")}`, "_blank", "noopener"); continue; }
+      if (ev.value === "asha") {
+        if (ui.paneOn()) ui.paneNotify(session.caseId); // already live on the right
+        else window.open(`/asha?c=${encodeURIComponent(session.caseId || "")}`, "_blank", "noopener");
+        continue;
+      }
       if (ev.value === "new") { prefs.del(SESSION_KEY); return home(); }
     }
   }

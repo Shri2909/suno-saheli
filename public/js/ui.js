@@ -16,11 +16,17 @@ let waiters = [];
 let screenAt = 0;
 /** Ignore a tap/key that lands within 400 ms of a screen change (a double-press must not answer the next question). */
 const GUARD_MS = 400;
+/** A button press nobody was waiting for (e.g. tapped while a line was being explained) is held briefly for the
+ *  next waiter on the SAME screen — so a tap is never silently lost. */
+let pending = null;
+const PENDING_MS = 8000; // long enough to outlast one spoken line; cleared on any screen change
 function emit(evt) {
   if ((evt.kind === "key" || evt.kind === "tile") && Date.now() - screenAt < GUARD_MS) return;
   const keep = [];
-  for (const w of waiters) { if (w.kinds.includes(evt.kind)) w.resolve(evt); else keep.push(w); }
+  let taken = false;
+  for (const w of waiters) { if (w.kinds.includes(evt.kind)) { w.resolve(evt); taken = true; } else keep.push(w); }
   waiters = keep;
+  if (!taken && evt.kind === "button") pending = { evt, at: Date.now(), screen: document.body.dataset.screen };
 }
 
 export const ui = {
@@ -63,12 +69,16 @@ export const ui = {
   /** Wait for the next input of the given kinds. Returns {promise, cancel}. */
   input(kinds = ["orb", "tile", "key", "typed", "chip", "button"]) {
     let w;
+    if (pending && kinds.includes(pending.evt.kind) && Date.now() - pending.at < PENDING_MS && pending.screen === document.body.dataset.screen) {
+      const evt = pending.evt; pending = null;
+      return { promise: Promise.resolve(evt), cancel: () => {} };
+    }
     const promise = new Promise((resolve) => { w = { kinds, resolve }; waiters.push(w); });
     return { promise, cancel: () => { waiters = waiters.filter((x) => x !== w); w.resolve({ kind: "cancelled" }); } };
   },
   emit,
 
-  screen(name) { if (document.body.dataset.screen !== name) screenAt = Date.now(); document.body.dataset.screen = name; },
+  screen(name) { if (document.body.dataset.screen !== name) { screenAt = Date.now(); pending = null; } document.body.dataset.screen = name; },
   level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
   orb(state) {
     const o = $("orb"); if (!o) return;
@@ -85,8 +95,33 @@ export const ui = {
   /** Show a spoken line (always on screen, whatever the voice tier). */
   line({ hi = "", ro = "", en = "" } = {}) {
     $("line-hi").textContent = hi;
+    delete $("line-hi").dataset.k;
     $("line-ro").textContent = ro;
     $("line-en").textContent = en;
+  },
+
+  /** Word-by-word highlight of the current Hindi line, driven by clip progress 0..1 (Rekha's voice). */
+  karaoke(p) {
+    const h = $("line-hi"); if (!h) return;
+    if (!h.dataset.k) {
+      const parts = h.textContent.split(/(\s+)/);
+      h.replaceChildren(...parts.map((w) => (/^\s+$/.test(w) ? document.createTextNode(w) : el("span", "w", w))));
+      h.dataset.k = "1";
+    }
+    const ws = h.querySelectorAll(".w");
+    const n = Math.ceil(p * ws.length);
+    ws.forEach((w, i) => w.classList.toggle("is-on", i < n));
+  },
+
+  /** One small status line under the verdict ("RED in 3.8 s · 1 turn") or the sent receipt. */
+  meta(text) { const m = $("verdict-meta"); if (!m) return; m.textContent = text || ""; m.hidden = !text; },
+
+  /** Live ASHA pane (desktop): tell it which case is ours, and ping it so the eye goes there. */
+  paneOn() { return document.body.dataset.pane === "1" && globalThis.matchMedia?.("(min-width: 1100px)").matches; },
+  paneNotify(caseId) {
+    try { $("asha-frame")?.contentWindow?.postMessage({ type: "suno:mine", caseId }, location.origin); } catch { /* pane not ready */ }
+    const p = $("asha-pane"); if (!p) return;
+    p.classList.remove("is-ping"); void p.offsetWidth; p.classList.add("is-ping");
   },
 
   transcript(text, final = false) { const t = $("transcript"); if (!t) return; t.textContent = text || ""; t.classList.toggle("is-final", final); t.hidden = !text; },

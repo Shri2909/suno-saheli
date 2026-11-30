@@ -21,7 +21,16 @@ document.getElementById("version").textContent = `v${cfg.version}`;
 
 const $ = (id) => document.getElementById(id);
 const el = ui.el;
-const mine = new URLSearchParams(location.search).get("c");
+const params = new URLSearchParams(location.search);
+let mine = params.get("c");
+// embedded live in the mother's screen (desktop split view): compact, read-only
+if (params.get("embed") === "1") document.body.dataset.embed = "1";
+addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.type !== "suno:mine") return;
+  mine = e.data.caseId || null;
+  render();
+  document.querySelector(`[data-case="${CSS.escape(mine || "")}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
 const seen = new Set(Object.keys(store.state.cases));
 let busy = false;
 
@@ -74,22 +83,31 @@ function card(c, now) {
 
 function render() {
   const now = store.now();
-  const cases = riskSort(store.state, Object.values(store.state.cases).filter((c) => c.ashaId === ASHA_ID), now);
+  const sorted = riskSort(store.state, Object.values(store.state.cases).filter((c) => c.ashaId === ASHA_ID), now);
+  // the case that just arrived from this demo is pinned on top, so a judge sees it land
+  const cases = mine ? [...sorted.filter((c) => c.id === mine), ...sorted.filter((c) => c.id !== mine)] : sorted;
   const box = $("cards");
   const fresh = [];
   box.replaceChildren(...cases.map((c) => { const d = card(c, now); if (!seen.has(c.id)) { d.classList.add("is-new"); fresh.push(c); seen.add(c.id); } return d; }));
   const stats = barrierStats({ ...store.state, barriers: Object.fromEntries(Object.entries(store.state.barriers).filter(([, b]) => store.state.cases[b.caseId]?.ashaId === ASHA_ID)) });
   const open = cases.filter((c) => !["reached", "info"].includes(caseStatus(store.state, c, now))).length;
   const esc = cases.filter((c) => escalationsFor(store.state, c.id).length && caseStatus(store.state, c, now) !== "reached").length;
+  const openRed = cases.filter((c) => c.level === "RED" && !["reached", "info"].includes(caseStatus(store.state, c, now))).length;
+  const closed = cases.filter((c) => caseStatus(store.state, c, now) === "reached").length;
+  const kpi = (n, hi, en, tone) => { const k = el("div", `c-kpi c-kpi--${tone}`); k.append(el("span", "c-kpi__n", String(n)), el("span", "c-kpi__hi", hi), el("span", "c-kpi__en", en)); return k; };
   $("stats").replaceChildren(
-    el("span", "c-stat", `खुले केस · Open: ${open}`),
-    el("span", "c-stat", `ANM को गए · Escalated: ${esc}`),
+    kpi(openRed, "लाल, खुले", "Open RED", "red"),
+    kpi(open, "खुले केस", "Open cases", "open"),
+    kpi(esc, "ANM को गए", "Escalated", "esc"),
+    kpi(closed, "अस्पताल पहुँचीं", "Reached care (closed)", "ok"),
+  );
+  $("stats-sub").replaceChildren(
     el("span", "c-stat", `रुकावटें · Barriers: ${Object.entries(stats).map(([k, v]) => `${(BARRIER[k] || [k])[0]} ${v}`).join(" · ") || "—"}`),
     el("span", "c-stat", `₹ फ़ॉलो-अप (अनुमान) · Follow-up incentive (est.): ₹${incentiveFor(store.state, ASHA_ID)}`),
   );
   const off = store.state.clockOffsetMs || 0;
   $("clock").textContent = off ? `डेमो समय +${Math.round(off / 3600000)} घंटे · demo time +${Math.round(off / 3600000)} h` : "अभी · now";
-  if (mine && store.state.cases[mine]) { $("ribbon").hidden = false; $("ribbon").textContent = "आपने अभी जो केस भेजा, वह नीले घेरे में है · The case you just sent is outlined in blue"; }
+  if (mine && store.state.cases[mine] && !document.body.dataset.embed) { $("ribbon").hidden = false; $("ribbon").textContent = "आपने अभी जो केस भेजा, वह नीले घेरे में है · The case you just sent is outlined in blue"; }
   return fresh;
 }
 

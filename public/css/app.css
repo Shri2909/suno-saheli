@@ -213,3 +213,116 @@ body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"], [da
 body[data-level="GREEN"]:is([data-screen="verdict"], [data-screen="resume"]) .c-brand__hi { color: var(--white); }
 body[data-level]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-speaker,
 body[data-level]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="resume"]) .c-engine { color: var(--ink-900); }
+
+/* =====================================================================
+   Polish pass (30 Nov review): readable header on colour, the RED moment,
+   the family step as its own dark surface, the live ASHA pane, the hero.
+   ===================================================================== */
+
+/* header controls and banners stay readable on any full-bleed surface */
+.c-captoggle { color: var(--ink-900); }
+.c-banner { color: var(--ink-900); }
+body:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"], [data-screen="sent"]) .c-banners { display: none; }
+body:not([data-screen="home"]):not([data-screen="boot"]) .c-engine { display: none; }
+
+/* hero: one sentence for a judge, only on the first screen */
+.c-hero { display: none; width: 100%; text-align: center; }
+body[data-screen="home"] .c-hero { display: flex; flex-direction: column; gap: var(--s-3); align-items: center; }
+.c-hero__en { margin: 0; max-width: 34em; font-size: .95rem; color: var(--fg-2); line-height: 1.5; }
+.c-btn--demo { background: var(--white); color: var(--neel-900); border-color: var(--neel-300); box-shadow: var(--shadow-1); min-height: 48px; }
+.c-btn--demo:hover { border-color: var(--neel-600); background: var(--neel-50); }
+body[data-demo="1"] .c-hero { display: none; }
+
+/* orb: the ring follows her voice (--lvl is set live from the mic level) */
+.c-orb { --lvl: 0; }
+.c-orb[data-state="listening"] { box-shadow: var(--shadow-2), 0 0 0 calc(10px + var(--lvl) * 26px) rgb(76 91 192 / calc(18% + var(--lvl) * 40%)); transition: box-shadow .08s linear; }
+.c-orb[data-state="speaking"] .c-orb__ring { animation: listen 1.6s ease-out infinite; opacity: .7; border-color: var(--white); }
+
+/* ---------- the RED moment ---------- */
+body[data-level="RED"][data-screen="verdict"] { animation: flood .7s var(--ease); }
+@keyframes flood { from { background-color: var(--kora-50); } 35% { background-color: #E53935; } to { background-color: var(--red-600); } }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) #btn-call102 {
+  background: var(--green-600); color: var(--on-green); border-color: var(--white); min-height: 88px; font-size: 1.4rem;
+  box-shadow: 0 0 0 0 rgb(255 255 255 / 70%); animation: heartbeat 1.4s ease-out infinite;
+}
+body[data-level="RED"] #btn-call102:hover { background: var(--green-800); }
+@keyframes heartbeat { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / 70%); } 70% { box-shadow: 0 0 0 18px rgb(255 255 255 / 0%); } 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); } }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) .c-btn--family { background: transparent; color: var(--white); border-color: var(--white); }
+.c-vmeta { margin: -4px 0 0; padding: 4px 14px; border-radius: var(--r-pill); background: rgb(0 0 0 / 18%); font-size: .85rem; font-weight: 700; letter-spacing: .02em; }
+body[data-level="YELLOW"] .c-vmeta { background: rgb(0 0 0 / 8%); }
+@media (max-width: 600px) {
+  /* the life-saving button never falls below the fold on a phone */
+  body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"], [data-screen="family"]) #btn-call102 {
+    position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5;
+  }
+}
+
+/* ---------- Do Awaazein: the family step is its own dark, warm surface ---------- */
+body[data-screen="family"] { background: radial-gradient(120% 80% at 50% 0%, #4A1616 0%, #2A0E0E 70%); color: #FFF4EE; --fg-2: #FFD9CC; --fg-3: #F2BBA9; --focus: var(--white); }
+body[data-screen="family"] .c-brand__hi { color: var(--white); }
+body[data-screen="family"] .c-speaker, body[data-screen="family"] .c-captoggle { color: var(--ink-900); }
+body[data-screen="family"] .c-tile { background: rgb(255 255 255 / 8%); color: inherit; border-color: rgb(255 255 255 / 35%); box-shadow: none; }
+body[data-screen="family"] .c-tile--go { background: var(--green-600); border-color: var(--green-600); color: var(--white); }
+body[data-screen="family"] .c-tile__en, body[data-screen="family"] .c-tile__key { color: #F2BBA9; border-color: rgb(255 255 255 / 25%); }
+body[data-screen="family"] .c-transcript, body[data-screen="family"] .c-typed__input { background: rgb(255 255 255 / 10%); color: inherit; border-color: rgb(255 255 255 / 30%); }
+body[data-screen="family"] .c-typed .c-btn--ghost, body[data-screen="family"] .c-typed__label { color: #FFD9CC; background: transparent; border-color: rgb(255 255 255 / 40%); }
+body[data-screen="family"] #btn-call102 { background: var(--green-600); color: var(--white); border-color: var(--green-600); }
+body[data-screen="family"] .c-foot { color: #F2BBA9; border-color: rgb(255 255 255 / 10%); }
+body[data-asha-voice="1"] .c-ashavoice { flex-direction: column; text-align: center; gap: var(--s-3); padding: var(--s-5) var(--s-5) var(--s-4); background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 16%); box-shadow: none; }
+.c-ashavoice__avatar { position: relative; width: 112px; height: 112px; font-size: 2.6rem; background: linear-gradient(160deg, #FFE0B2, #FFB74D); color: #5D2E0A; }
+.c-ashavoice__pulse { position: absolute; inset: -10px; border-radius: 50%; border: 3px solid #FFB74D; animation: listen 1.4s ease-out infinite; }
+.c-ashavoice__who { display: flex; flex-direction: column; gap: 2px; }
+.c-ashavoice__who b { font-size: 1.3rem; }
+.c-ashavoice__who span { font-weight: 500; font-size: .9rem; color: #F2BBA9; }
+body[data-asha-voice="1"] .c-say__hi .w { opacity: .35; transition: opacity .25s; }
+body[data-asha-voice="1"] .c-say__hi .w.is-on { opacity: 1; }
+body[data-asha-voice="1"] .c-progress { accent-color: #FFB74D; }
+body[data-screen="family"][data-answer="yes"] { animation: relief 1.2s var(--ease) forwards; }
+@keyframes relief { to { background: var(--green-800); } }
+
+/* ---------- sent: the receipt ---------- */
+body[data-screen="sent"] .c-say::before { content: "✓"; display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto var(--s-3); border-radius: 50%; background: var(--green-600); color: var(--white); font-size: 2.2rem; font-weight: 900; animation: rise .5s var(--ease); }
+body[data-screen="sent"][data-level="RED"][data-refused="1"] { background: var(--red-800); color: var(--white); --fg-2: var(--on-red-2); --fg-3: var(--on-red-2); }
+body[data-screen="sent"][data-refused="1"] .c-say::before { content: "!"; background: var(--white); color: var(--red-800); }
+
+/* ---------- the live ASHA pane (desktop): judges see the case arrive ---------- */
+.c-pane { display: none; }
+@media (min-width: 1100px) {
+  body[data-pane="1"] .c-pane { display: flex; flex-direction: column; position: fixed; top: 76px; right: 20px; bottom: 20px; width: min(46vw, 640px); border-radius: var(--r-lg); overflow: hidden; background: var(--white); box-shadow: var(--shadow-2); border: 1px solid var(--line); z-index: 4; }
+  body[data-pane="1"] .c-stage, body[data-pane="1"] .c-top, body[data-pane="1"] .c-foot { margin-left: max(20px, calc((100vw - min(46vw, 640px) - 40px - 560px) / 2)); margin-right: auto; max-width: 560px; }
+  body[data-pane="1"] .c-top { max-width: 560px; }
+}
+.c-pane__head { display: flex; align-items: center; gap: var(--s-2); padding: 10px var(--s-4); background: var(--neel-900); color: var(--white); font-size: .9rem; }
+.c-pane__dot { width: 10px; height: 10px; border-radius: 50%; background: #66BB6A; box-shadow: 0 0 0 3px rgb(102 187 106 / 30%); }
+.c-pane__live { margin-left: auto; font-size: .7rem; font-weight: 800; letter-spacing: .12em; padding: 2px 8px; border-radius: var(--r-pill); background: var(--red-600); }
+.c-pane__frame { flex: 1; width: 100%; border: 0; background: var(--kora-50); }
+.c-pane.is-ping { animation: ping .9s var(--ease); }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgb(57 73 171 / 60%), var(--shadow-2); } 100% { box-shadow: 0 0 0 22px rgb(57 73 171 / 0%), var(--shadow-2); } }
+
+/* ---------- ASHA screen: KPI tiles, wide layout, quiet demo controls ---------- */
+.c-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.c-kpi { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.c-kpi__n { font-size: 1.9rem; font-weight: 900; line-height: 1.05; }
+.c-kpi__hi { font-size: .85rem; font-weight: 700; }
+.c-kpi__en { font-size: .72rem; color: var(--fg-3); }
+.c-kpi--red .c-kpi__n { color: var(--red-600); }
+.c-kpi--esc .c-kpi__n { color: var(--red-800); }
+.c-kpi--ok .c-kpi__n { color: var(--green-600); }
+.c-stats--sub { font-size: .82rem; }
+@media (max-width: 600px) { .c-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body[data-page="asha"] #btn-clock, body[data-page="asha"] #btn-reset { flex: 0 1 auto; min-height: 44px; font-size: .9rem; box-shadow: none; }
+@media (min-width: 1100px) {
+  body[data-page="asha"]:not([data-embed="1"]) .c-stage { max-width: 1100px; }
+  body[data-page="asha"]:not([data-embed="1"]) .c-cards { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
+/* embedded in the mother's screen: compact, no page chrome */
+body[data-embed="1"] .c-top, body[data-embed="1"] .c-foot, body[data-embed="1"] #toolbar, body[data-embed="1"] #reset-confirm, body[data-embed="1"] .c-stats--sub { display: none; }
+body[data-embed="1"] .c-stage { padding: var(--s-3); gap: var(--s-3); max-width: none; }
+body[data-embed="1"] .c-card__acts { display: none; }
+body[data-embed="1"] .c-card { grid-template-columns: 1fr; }
+body[data-embed="1"] .c-kpi__n { font-size: 1.4rem; }
+.c-card.is-mine::after { content: "अभी आया · JUST ARRIVED"; position: absolute; bottom: 10px; right: 12px; font-size: .66rem; font-weight: 800; letter-spacing: .08em; color: var(--white); background: var(--neel-600); padding: 2px 8px; border-radius: var(--r-pill); }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) #btn-call102 { outline: 4px solid var(--white); }
+}

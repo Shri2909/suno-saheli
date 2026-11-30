@@ -1,6 +1,10 @@
 # Suno Saheli — सुनो सहेली · *Uski awaaz, ilaaj tak* (Her voice, all the way to care)
 
+[![CI](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml/badge.svg)](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml) ![golden 70/70](https://img.shields.io/badge/golden-70%2F70-2E7D32) ![false GREEN 0](https://img.shields.io/badge/false%20GREEN-0-2E7D32) ![no keys](https://img.shields.io/badge/keys-none%20needed-3949AB)
+
 **The patient can't decide. We talk to the person who can.**
+
+**▶ Demo video:** _link added at upload_ · **Live:** _link added at deploy_
 
 A danger sign the mother speaks aloud becomes a case. Her ASHA closes it by voice, and **it closes only when she reaches care.**
 
@@ -29,15 +33,19 @@ The app starts and works fully without any key. The optional Sarvam voice upgrad
 
 ## Judge path (about 90 seconds)
 
+**Fastest:** open `/` on a laptop and press **▶ Watch the 90-second story**. It plays the whole loop through the real app (no mic, no Hindi needed): a danger sign → RED → "let the family hear" → Rekha didi's voice → the mother-in-law's "we'll see in the morning" and Saheli's answer → "yes, we're taking her" → the case lands live on Rekha didi's screen, which sits on the right of the same window (≥ 1100 px wide).
+
+**Or do it yourself:**
+
 | # | Do this | You should see / hear |
 |---|---|---|
 | 1 | Open `/` | Home: the mic orb, "बताइए दीदी, क्या हो रहा है?" with English captions |
-| 2 | Press the orb and say **"नीचे से ख़ून आ रहा है"** — or tap that "Try saying" chip | A full-screen **RED** verdict in one turn, "मिला · Understood: bleeding" |
-| 3 | Press **📞 102** | A simulated dialler ("Demo — real call disabled") speaks what to tell the dispatcher: sign, village, landmark |
+| 2 | Press the orb (allow the mic once) and say **"नीचे से ख़ून आ रहा है"** — or tap that "Try saying" chip | A full-screen **RED** verdict in one turn, with "RED · 0.8 s · 1 turn · rules, not AI" |
+| 3 | Say **"एम्बुलेंस"** (or press **📞 102**) | A simulated dialler ("Demo — real call disabled") speaks what to tell the dispatcher: her month, the sign, village, landmark |
 | 4 | Press **🔊 घर वालों को सुनाइए · Let the family hear** | **Do Awaazein:** "Who is home?" → the danger in the government's words → **Rekha didi's own voice** (or an honest fallback line) → a firm line → "Will you take her now?" |
 | 5 | Answer **नहीं · No** twice (say it, tap ❌, or press **2**) | The family's refusal is recorded and the case is escalated to the ANM at once |
 | 6 | Barrier: say "पैसे नहीं" or tap 💰 | "102 और इलाज मुफ़्त है" — the barrier is stored as data |
-| 7 | Press **रेखा दीदी की स्क्रीन देखिए** | `/asha` opens with your case highlighted (blue outline + ribbon), live |
+| 7 | Look right (desktop) or press **रेखा दीदी की स्क्रीन देखिए** | Your case is pinned on top of Rekha didi's screen, marked "JUST ARRIVED", live |
 | 8 | On your case press **✔ बंद करें**, then **1** (reached) and **1** (PHC) | The card turns green ✅ — closed only because a facility was named |
 | 9 | Press **⏩ +24 घंटे** | Open cases cross their deadlines and get **ANM को भेजा** badges with the reason |
 | 10 | Press **🎧 आज की सूची सुनिए** | The eyes-free round: each open case, riskiest first, with her own words read back |
@@ -47,7 +55,7 @@ The app starts and works fully without any key. The optional Sarvam voice upgrad
 - **No mic / mic blocked:** every voice step also takes **picture tiles**, **number keys 1–5** and a **typed box**. After two misses the tiles come up by themselves.
 - **No Hindi:** the "**Try saying**" chips type the Hindi for you and go through the same pipeline as speech; English captions are on by default (EN toggle, top right). To **speak English**, tap **🎤 हिं** (top right) — it switches speech input to English (`en-IN`); try "I am bleeding" or "I have a headache and blurry vision".
 - **Firefox / Safari / plain HTTP on a LAN IP:** voice input needs Chrome/Edge on `localhost` or HTTPS — a bilingual banner says so and the tap/type path keeps working.
-- **No Hindi voice installed on the computer:** every line is always shown as large text, with a soft chime.
+- **No Hindi voice installed on the computer:** the judge-path lines play from pre-rendered recordings in one consistent voice (see *Voice* below); any other line is shown as large text and held on screen long enough to read.
 
 ## The four questions from the brief
 
@@ -79,13 +87,15 @@ False GREEN: **0** · phrases known to the matcher: **916**
 
 ## Safety
 
-- **Never a false GREEN:** GREEN is possible only after "no" to the grouped danger question, "no" to all 8 screening questions (MCP card) and a read-back "yes" (`SCREEN_CLEAR`). "पता नहीं", silence or low confidence → at least YELLOW. Enforced in code and by the fuzz test.
-- **Rules, not an AI model, decide:** 14 antenatal danger signs from the MCP card, ASHA Module 7, NHSRC CHO manual, PMSMA and WHO PCPNC; combinations (e.g. headache + blurred vision = RED); gestational-month modifiers. Clinician review pending.
-- Dialect forms (Magahi, Bhojpuri, Maithili-influenced Hindi) are **not yet checked with native speakers**.
+- **Built so unclear never means safe:** GREEN is possible only after "no" to the grouped danger question, "no" to all 8 screening questions (MCP card) and a clear "nothing" to an **open** last question ("और कोई तकलीफ़ है? जो भी हो, बताइए"), never a leading "no trouble, right?". 0 false GREEN in 70 golden cases + a 5000-case fuzz; clinician review pending. "पता नहीं", silence or low confidence → at least YELLOW. Enforced in code and by the fuzz test.
+- **Rules, not an AI model, decide:** 15 antenatal danger signs (14 from LEX + "a hand, foot or cord showing") from the MCP card, ASHA Module 7, NHSRC CHO manual, PMSMA and WHO PCPNC; combinations (e.g. headache + blurred vision = RED); gestational-month modifiers. Clinician review pending.
+- Dialect forms (Magahi, Bhojpuri, Maithili-influenced Hindi) are understood through the lexicon, but speech recognition is Chrome's Hindi (hi-IN) engine and the forms are **not yet checked with native speakers**.
+- A clinical regression suite in `npm test` pins phrases a clinician review found misread (e.g. "खून नहीं रुक रहा" is bleeding, never "no bleeding"; "bleeding hai, pain nahi" stays bleeding; "I can't breathe" is RED).
 - Positioned as an ASHA-facing protocol reminder and referral follow-through tool (CDSCO software guidance, 21 Jul 2026: likely Class B — to be confirmed by a regulatory lawyer).
 
 ## Privacy
 
+- **In this demo, enrolment consent is simulated** and every such record is marked `simulated: true`. The design (Round 3) is a spoken daylight enrolment at the ASHA's home visit, with the family present.
 - Consent scopes: `share_asha` (case reaches her ASHA), `voice_clip` (her recorded words), `asha_message` (the ASHA's family message). Clip uploads are refused without the matching consent.
 - Stored: the case (signs, level, her words as text, turns, time to verdict), follow-ups, barriers, consents, actions — in a JSON file inside the container's `DATA_DIR` volume. No accounts, no cookies, no third-party scripts or fonts.
 - **Chrome uses the internet (Google) to recognise speech.** The Sarvam key, if set, never reaches the browser.
@@ -98,7 +108,8 @@ No-speech timeout 5 s · max speech 15 s · end of turn 1.2 s · confidence floo
 
 - **Zero-dependency Node 22 server** (`server/`): static files, a small records API, live updates over **Server-Sent Events**, a demo clock, consent-gated voice clips, and an optional Sarvam proxy. Strict CSP (`'self'` only).
 - **Vanilla ES-module front end** (`public/js/`): `shared/` (lexicon, NLU, triage, intents, case logic — the same code runs in the browser, the server and the tests), `voice/` (speech input, voice output chain, earcons, prompts), `flows/` (engine, mother, family, ASHA round), `store.js` (outbox-first writes, SSE + polling fallback).
-- **Voice output chain:** committed recording → Sarvam (if a key is set) → the browser's Hindi voice → text + chime. It always resolves, so a missing voice never blocks the flow.
+- **Voice output chain:** committed recording → Sarvam (if a key is set) → the browser's Hindi voice → text held for reading time. It always resolves, so a missing voice never blocks the flow.
+- **Voice (honest):** the 121 prompt recordings in `public/audio/` are **synthetic** (Microsoft neural voice `hi-IN-SwaraNeural`, rendered once with `tools/render_prompts.py`; only the public prompt text was sent). Rekha didi's family message (`ASHA_REKHA_MSG.mp3`) is a **human role-play recording**. Regenerate: `node tools/prompt-lines.mjs > lines.json && python tools/render_prompts.py lines.json public/audio`.
 
 | Method + path | Purpose |
 |---|---|
@@ -121,7 +132,10 @@ No-speech timeout 5 s · max speech 15 s · end of turn 1.2 s · confidence floo
 - Speech recognition uses Chrome's online service; a fully on-device engine is Round 3 work.
 - No real 102 call or SMS: the dialler is simulated and the case reaches the ASHA screen over the app's own sync.
 - The danger-sign rules and dialect phrases await clinician and native-speaker review.
-- Rekha didi's message plays from a committed recording when present; otherwise the app says honestly that the recording isn't available — it never fakes her voice.
+- Rekha didi's message is a role-played human recording in this demo; the app never synthesises her voice.
+- "ANM escalation" is shown on the ASHA screen; no SMS or call reaches an ANM in Round 2.
+- A RED case closes at any named facility; clinically, eclampsia and heavy bleeding need a first-referral unit, so Round 3 adds "reached PHC, referred onward" as a separate status.
+- Antenatal only: postpartum signs (e.g. foul discharge with fever), self-harm thoughts and under-18 consent are Round 3.
 - **Not now, on purpose (Round 3):** ASHA enrolment recording and on-screen self-check, the mother's own voice clip, a separate family page, the ANM dashboard, offline mode, IVR / feature-phone version, real SMS.
 
 ## Real-user testing
@@ -130,7 +144,7 @@ No-speech timeout 5 s · max speech 15 s · end of turn 1.2 s · confidence floo
 
 ## Built during the hackathon
 
-Built 27–30 Nov 2026 with Claude Code: a zero-dependency Node server and vanilla JavaScript front end, about 4,000 lines of our own code (excluding generated lexicon data).
+Built 27–30 Nov 2026: we wrote the spec (using **Wispr Flow** to dictate parts of it and of the deck text), then built it with Claude Code as a pair programmer — a zero-dependency Node server and vanilla JavaScript front end, about 4,000 lines of our own code (excluding generated lexicon data and audio).
 
 ## License
 

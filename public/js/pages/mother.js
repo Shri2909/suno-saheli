@@ -5,6 +5,7 @@ import { setSuppressListen } from "../voice/earcons.js";
 import { store } from "../store.js";
 import { ui } from "../ui.js";
 import { createMother } from "../flows/mother.js";
+import { unlock } from "../voice/audio.js";
 
 const cfg = await loadConfig();
 ui.init();
@@ -19,4 +20,17 @@ store.on((e) => {
   if (e.type === "reset") ui.toast("डेमो रीसेट हुआ", "Demo was reset");
 });
 document.getElementById("version").textContent = `v${cfg.version}`;
+
+// Desktop: Rekha didi's screen lives on the right, so the loop closes in front of the judge (no new tab).
+if (window.top === window && matchMedia("(min-width: 1100px)").matches) {
+  document.body.dataset.pane = "1";
+  document.getElementById("asha-pane").hidden = false;
+  document.getElementById("asha-frame").src = "/asha?embed=1";
+}
+
 createMother(cfg).start();
+
+// "Watch the 90-second story" (and ?demo=1): the whole loop, through the real pipeline, no mic needed.
+const startDemo = async () => { unlock(); (await import("../flows/demo.js")).runDemo(); };
+document.getElementById("btn-demo")?.addEventListener("click", startDemo);
+if (new URLSearchParams(location.search).get("demo") === "1") setTimeout(startDemo, 1200);

@@ -25,17 +25,27 @@
 
 <main class="c-stage" id="stage">
   <div id="banners" class="c-banners"></div>
+  <section class="c-hero" aria-label="What this is">
+    <p class="c-hero__en">At 2 am a pregnant mother <b>speaks</b> a danger sign in Hindi. Saheli decides RED / YELLOW / GREEN, <b>talks to the family member who decides</b>, and keeps the case open with her ASHA <b>until she reaches care</b>.</p>
+    <div class="c-hero__row">
+      <button id="btn-demo" class="c-btn c-btn--demo" type="button"><span class="c-btn__hi">▶ 90 सेकंड की कहानी देखिए</span><span class="c-btn__en">Watch the 90-second story (auto-play, no mic needed)</span></button>
+    </div>
+  </section>
   <div class="c-dialler" aria-hidden="true">
     <span class="c-dialler__num">102</span>
     <span class="c-dialler__ribbon">डेमो · असली कॉल बंद · Demo — real call disabled</span>
   </div>
-  <div class="c-ashavoice" aria-hidden="true"><span class="c-ashavoice__avatar">रे</span><span>रेखा दीदी की आवाज़ · Rekha didi's own voice</span></div>
+  <div class="c-ashavoice" aria-hidden="true">
+    <span class="c-ashavoice__avatar"><span class="c-ashavoice__pulse"></span>रे</span>
+    <span class="c-ashavoice__who"><b>रेखा दीदी · Rekha didi</b><span>आपकी आशा, अपनी आवाज़ में · your own ASHA, in her own voice</span></span>
+  </div>
 
   <section class="c-say" aria-live="polite">
     <p id="line-hi" class="c-say__hi">बताइए दीदी, क्या हो रहा है?</p>
     <p id="line-ro" class="c-say__ro">Bataiye didi, kya ho raha hai?</p>
     <p id="line-en" class="c-say__en">Tell me, didi, what's happening?</p>
   </section>
+  <p id="verdict-meta" class="c-vmeta" hidden></p>
 
   <progress id="clip-progress" class="c-progress" max="1" value="0" hidden></progress>
 
@@ -58,6 +68,11 @@
     <button class="c-btn c-btn--ghost" type="submit">भेजें · Send</button>
   </form>
 </main>
+
+<aside id="asha-pane" class="c-pane" aria-label="Rekha didi's screen (ASHA view), live" hidden>
+  <div class="c-pane__head"><span class="c-pane__dot"></span><b>रेखा दीदी की स्क्रीन · Rekha didi's screen</b><span class="c-pane__live">LIVE</span></div>
+  <iframe id="asha-frame" class="c-pane__frame" title="ASHA view, live" src="about:blank"></iframe>
+</aside>
 
 <footer class="c-foot">
   <span class="c-foot__hi">यह जाँच-सहायक है, इलाज नहीं।</span>

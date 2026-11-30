@@ -9,20 +9,22 @@ import { store } from "../store.js";
 import { newId } from "../shared/ids.js";
 import { ui } from "../ui.js";
 import { C } from "../config.js";
+import { prompt, fill } from "../voice/prompts.js";
 
 const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR" };
 const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
 
 /**
  * Run the family step for a RED case.
- * @returns {Promise<"yes"|"refused"|"nobody"|"silent">}
+ * @returns {Promise<"yes"|"refused"|"nobody"|"silent"|"call102">}
  */
 export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   const act = (type, detail) => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId, at: store.now(), type, by: "family", detail } }]);
   ui.level("RED");
   ui.screen("family");
   ui.mila([]);
-  ui.actions([]);
+  // 102 is never more than one tap away, even while the family is being spoken to
+  ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }]);
 
   // 1) who is home?
   const who = await engine.ask("F_SPEAKER", "G_WHO", {
@@ -34,6 +36,7 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
       { value: "nobody", intent: "WHO_NOBODY", hi: "कोई नहीं", en: "Nobody", icon: "🏠", key: "4" },
     ],
   });
+  if (who.intent === "BUTTON" && who.slot === "call102") return "call102";
   if (who.intent === "WHO_NOBODY") return "nobody";
   const addr = ADDR[who.intent] || null;
 
@@ -48,9 +51,10 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   if (url) {
     await engine.say("F_ASHA_INTRO", {}, { speaker: "family" });
     ui.speaker("asha_voice");
-    ui.line({ hi: "मैं रेखा दीदी बोल रही हूँ। अगर सहेली ख़तरे का निशान बताए, तो देर मत कीजिए — 102 मुफ़्त है, अभी अस्पताल ले जाइए।", ro: "Main Rekha didi bol rahi hoon…", en: "This is Rekha didi. If Saheli says there's a danger sign, don't delay — 102 is free; take her to hospital now." });
+    ui.line(fill(prompt("ASHA_REKHA_MSG"))); // her exact words on screen, word by word as she speaks
     document.body.dataset.ashaVoice = "1";
-    const r = await playUrl(url, { timeoutMs: C.REC_MAX_MS + 2000, onProgress: (p) => ui.progress(p) });
+    ui.karaoke(0);
+    const r = await playUrl(url, { timeoutMs: C.REC_MAX_MS + 2000, onProgress: (p) => { ui.progress(p); ui.karaoke(p); } });
     delete document.body.dataset.ashaVoice;
     ui.progress(null);
     played = r.ok;
@@ -73,7 +77,9 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
       showTilesAtStart: true,
     });
     first = false;
+    if (ans.intent === "BUTTON" && ans.slot === "call102") return "call102";
     if (ans.intent === "FAMILY_YES") {
+      document.body.dataset.answer = "yes";
       await act("family_yes", { via: ans.via });
       earcon("done");
       await engine.say("F_YES", {}, { speaker: "family" });
