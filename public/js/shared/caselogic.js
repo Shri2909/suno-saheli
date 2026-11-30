@@ -95,6 +95,9 @@ export function computeEscalations(state, now) {
     // Family refused twice on loudspeaker -> immediate escalation.
     const refusals = actionsFor(state, c.id).filter((a) => a.type === "family_no").length;
     if (refusals >= 2) out.push({ ...mk("family_refused", 0, "Family refused twice on loudspeaker"), at: c.createdAt });
+    // Nobody answered on loudspeaker (alone, asleep, hard of hearing) -> the ASHA must call now.
+    if (c.level === "RED" && hasAction(state, c.id, "family_no_answer"))
+      out.push({ ...mk("family_no_answer", 0, "No one answered on loudspeaker"), at: c.createdAt });
   }
   return out;
 }

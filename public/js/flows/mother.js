@@ -9,7 +9,10 @@ import { evaluate, isRedNow } from "../shared/triage.js";
 import { SCREENING } from "../shared/lexicon.js";
 import { newId } from "../shared/ids.js";
 import { earcon } from "../voice/earcons.js";
-import { unlock } from "../voice/audio.js";
+import { unlock, context } from "../voice/audio.js";
+import { ensureMic } from "../voice/stt.js";
+import { match } from "../shared/intents.js";
+import { parse } from "../shared/nlu.js";
 import { store } from "../store.js";
 import { ui, iconFor } from "../ui.js";
 import { C, prefs } from "../config.js";
@@ -100,8 +103,15 @@ export function createMother(cfg) {
       if (!t0) t0 = Date.now();
       if (ev.kind === "button" && ev.value === "call102") { await handover(); return; }
       if (ev.kind === "orb") {
-        if (!prefs.get("suno.seen", null)) { prefs.set("suno.seen", { at: Date.now() }); await engine.say("X_MIC_ASK"); }
-        return listening(null);
+        // Ask for the mic on this very tap, before anything is spoken, so the browser dialog never races the recogniser.
+        const mic = await ensureMic(context());
+        if (mic === "denied" || mic === "unsupported") {
+          await engine.disableVoice(mic === "denied" ? "mic_denied" : "unsupported");
+          ui.chips(CHIPS);
+          ui.line(engineLine("M_HOME_PROMPT"));
+          continue; // chips, the typed box and 102 keep working
+        }
+        return listening(null, { fresh: true });
       }
       if (ev.kind === "chip" || ev.kind === "typed") return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] });
     }
@@ -109,7 +119,7 @@ export function createMother(cfg) {
   const engineLine = (id) => fill(prompt(id));
 
   // ------------------------------------------------------------- M2 listening (free speech)
-  async function listening(preset) {
+  async function listening(preset, { fresh = false } = {}) {
     go("listening");
     ui.chips([]);
     ui.actions([{ id: "call102", hi: "📞 102", en: "Free ambulance", tone: "red" }]);
@@ -117,7 +127,9 @@ export function createMother(cfg) {
     let res = preset;
     while (true) {
       if (!res) {
-        await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
+        // first tap: the question is already on screen, so open the mic at once (no re-speak, no dead air)
+        if (!fresh) await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
+        fresh = false;
         ui.chips(CHIPS);
         res = await engine.turn({ kinds: ["chip", "typed", "button", "tile", "key"] });
       }
@@ -174,9 +186,51 @@ export function createMother(cfg) {
       if (ans !== "NO") return verdict();
     }
     session.sub = "confirm"; save();
-    const c = await engine.ask("M_GREEN_CONFIRM", "G_YN", { tiles: YN_TILES, readback: true, reask: ["M_GREEN_CONFIRM_R1"] });
-    input.confirm = c.intent === "YES" ? "YES" : c.intent === "NO" ? "NO" : "UNSURE";
+    input.confirm = await greenCheck();
     return verdict();
+  }
+
+  /**
+   * The last check before GREEN is OPEN, never a leading "no trouble, right?": "any other trouble? tell me".
+   * Only a clear "nothing" gives GREEN. Any new sign is triaged; anything else (words we don't know, silence,
+   * "yes, something") stays YELLOW. Returns the confirm value triage expects: "YES" (= nothing else) | "UNSURE".
+   */
+  async function greenCheck() {
+    const NOTHING = ["कुछ नहीं", "कोई नहीं", "नहीं", "कोई तकलीफ़ नहीं", "सब ठीक", "सब ठीक है", "kuch nahi", "koi nahi", "nahi", "nahin", "sab theek", "sab theek hai", "nothing", "no", "none", "all fine"];
+    const isNothing = (txt) => { const n = parse(txt); if (n.signs.length || n.unsure.length) return false; return match("G_YN", txt).intent === "NO" || NOTHING.some((w) => txt.trim().toLowerCase() === w); };
+    const tiles = [
+      { value: "nothing", intent: "NOTHING", hi: "कुछ नहीं", en: "Nothing else", icon: "🙂", key: "2" },
+      { value: "something", intent: "SOMETHING", hi: "हाँ, कुछ है", en: "Yes, something", icon: "⚠️", key: "1" },
+    ];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      ui.tiles(tiles);
+      const id = attempt === 0 ? "M_GREEN_CONFIRM" : "M_GREEN_MORE";
+      await engine.say(id);
+      const r = await engine.turn({ kinds: ["tile", "key", "typed", "chip", "button"] });
+      ui.tiles([]);
+      if (r.via === "button" && r.value === "call102") { await handover(); return "UNSURE"; }
+      if (r.via === "tile" || r.via === "key") {
+        const v = r.via === "key" ? ({ 1: "something", 2: "nothing" })[r.value] : r.value;
+        if (v === "nothing") return "YES";
+        if (v === "something") continue; // ask her to say what it is
+        continue;
+      }
+      const txt = r.text || "";
+      if (!txt) return "UNSURE"; // silence never means safe
+      const p = parseAlternatives(r.alternatives?.length ? r.alternatives : [{ transcript: txt, confidence: r.confidence ?? 1 }], { months: input.months });
+      if (p.signs.length || p.unsure.length) {
+        input.signs = [...new Set([...input.signs, ...p.signs])];
+        input.unsure = [...new Set([...input.unsure, ...p.unsure])];
+        input.severe = [...new Set([...input.severe, ...p.severe])];
+        session.herWords = [session.herWords, txt].filter(Boolean).join(" · ");
+        ui.mila(input.signs, input.denied);
+        return "UNSURE";
+      }
+      if (isNothing(txt)) return "YES";
+      if (match("G_YN", txt).intent === "YES") continue; // "haan" = there is something: ask once more
+      return "UNSURE"; // words we could not place: YELLOW, never GREEN
+    }
+    return "UNSURE";
   }
 
   // ------------------------------------------------------------- M4 verdict (writes the case exactly once)
@@ -196,7 +250,8 @@ export function createMother(cfg) {
       const myCases = [caseId, ...prefs.get("suno.myCases", [])].slice(0, 5);
       prefs.set("suno.myCases", myCases);
       await store.putMany([
-        { kind: "consents", data: { id: newId("k", now), caseId, at: now, scope: "share_asha", granted: true, words: "enrolled (daytime consent)" } },
+        // Consent is designed as a spoken daylight enrolment with the family (Round 3). In this demo it is SIMULATED, and labelled so.
+        { kind: "consents", data: { id: newId("k", now), caseId, at: now, scope: "share_asha", granted: true, simulated: true, words: "demo: enrolment simulated" } },
         { kind: "cases", data: {
           id: caseId, createdAt: now, updatedAt: now, motherName: mom.name, village: mom.village, months: input.months,
           ashaId: mom.ashaId || "asha_rekha", level, signs, denied: input.denied, unsure: input.unsure, reasons: r.reasons,
@@ -210,7 +265,7 @@ export function createMother(cfg) {
     const ev = await speakThenWait(async () => {
       await engine.say(level === "YELLOW" ? "M_YELLOW" : "M_GREEN");
       await engine.say(level === "YELLOW" ? "M_YELLOW_SOS" : "M_GREEN_SOS");
-    }, ["button"], 1500);
+    }, ["button"], 6000);
     if (ev.kind === "button" && ev.value === "call102") return handover(slot);
     if (level === "YELLOW") return barrier();
     return sent();
@@ -223,17 +278,31 @@ export function createMother(cfg) {
       { id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost" },
     ]);
     earcon("red");
+    try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ }
     let callouts = 0;
     let say = () => engine.say("M_RED", { sign: slot });
+    const KEYS = { 1: "call102", 2: "family", 3: "cant" };
+    const VOICE = { AMBULANCE: "call102", FAMILY: "family", CANT: "cant" };
     while (true) {
-      const ev = await speakThenWait(say, ["button", "key"], C.RED_CALLOUT_SILENCE_MS);
-      if (ev.kind === "timeout") {
+      // voice-first: after the line, LISTEN ("ambulance" / "let the family hear"); buttons and keys always work too
+      const listenNow = engine.voiceOn() && callouts <= C.RED_CALLOUTS_MAX;
+      const ev = await speakThenWait(say, ["button", "key"], listenNow ? 0 : C.RED_CALLOUT_SILENCE_MS);
+      let v = ev.kind === "key" ? KEYS[ev.value] : ev.kind === "button" ? ev.value : null;
+      if (!v && listenNow) {
+        const r = await engine.turn({ kinds: ["button", "key"], timeoutMs: C.RED_CALLOUT_SILENCE_MS });
+        if (r.via === "button") v = r.value;
+        else if (r.via === "key") v = KEYS[r.value];
+        else if (r.text) {
+          v = VOICE[match("G_RED", r.text).intent];
+          if (!v) { say = () => engine.say("M_RED_LISTEN"); continue; }
+        }
+      }
+      if (!v) {
         // silence on RED: call out to anyone in the room (max 2), then keep waiting without nagging
         if (callouts < C.RED_CALLOUTS_MAX) { callouts++; earcon("red"); say = () => engine.say("M_RED_CALLOUT"); }
-        else say = async () => {};
+        else { callouts++; say = async () => {}; }
         continue;
       }
-      const v = ev.kind === "key" ? ({ 1: "call102", 2: "family", 3: "cant" })[ev.value] : ev.value;
       if (v === "call102") return handover(slot);
       if (v === "family") return family(slot);
       if (v === "cant") return barrier();

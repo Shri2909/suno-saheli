@@ -50,16 +50,57 @@ export function listen({ lang = "hi-IN", noSpeechMs = C.NO_SPEECH_MS, maxMs = C.
     finish({ text: alternatives[0]?.transcript || "", alternatives, confidence: alternatives[0]?.confidence || 0 });
   };
   rec.onerror = (ev) => {
-    const map = { "no-speech": "silence", "not-allowed": "mic_denied", "service-not-allowed": "mic_denied", network: "network", aborted: "aborted", "audio-capture": "mic_denied", "language-not-supported": "unsupported" };
+    // "audio-capture" = the mic is busy or briefly unavailable (common on Android): retry, it is not a denial.
+    const map = { "no-speech": "silence", "not-allowed": "mic_denied", "service-not-allowed": "mic_denied", network: "network", aborted: "aborted", "audio-capture": "silence", "language-not-supported": "unsupported" };
     const error = map[ev.error] || "network";
     if (error === "network" && ++networkErrors >= 2) srDead = true;
     finish({ error, text: lastInterim, alternatives: lastInterim ? [{ transcript: lastInterim, confidence: 0 }] : [] });
   };
   rec.onend = () => finish(lastInterim ? { text: lastInterim, alternatives: [{ transcript: lastInterim, confidence: 0 }], final: false } : { error: "silence" });
-  timers.push(setTimeout(() => { if (!started) finish({ error: "no_start" }); }, 3000));
+  // mic permission is requested up front (ensureMic), so a slow start here is the engine, not the permission dialog
+  timers.push(setTimeout(() => { if (!started) finish({ error: "no_start" }); }, 6000));
   timers.silence = setTimeout(() => { if (!lastInterim) finish({ error: "silence" }); }, noSpeechMs);
   timers.push(timers.silence);
   timers.push(setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, maxMs));
   try { rec.start(); } catch { finish({ error: "no_start" }); }
   return { promise, cancel: () => finish({ error: "aborted" }) };
+}
+
+// ---------------------------------------------------------------- mic permission + live level
+let micStream = null, analyser = null, levelBuf = null;
+
+/**
+ * Ask for the microphone on the user's first tap, BEFORE any speech plays, so the browser dialog never
+ * races the recogniser. Keeps the stream open for the live level ring on the orb.
+ * @returns {Promise<"granted"|"denied"|"unsupported">}
+ */
+export async function ensureMic(audioCtx) {
+  if (fakeEngine) return "granted";
+  if (!SR || !globalThis.isSecureContext) return "unsupported";
+  if (micStream) return "granted";
+  if (!navigator.mediaDevices?.getUserMedia) return "granted"; // let the recogniser ask by itself
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    try {
+      if (audioCtx) {
+        const src = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        levelBuf = new Uint8Array(analyser.fftSize);
+        src.connect(analyser);
+      }
+    } catch { /* level ring is optional */ }
+    return "granted";
+  } catch (e) {
+    return e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "denied" : "granted";
+  }
+}
+
+/** Live input level 0..1 (0 when unavailable). */
+export function micLevel() {
+  if (!analyser) return 0;
+  analyser.getByteTimeDomainData(levelBuf);
+  let peak = 0;
+  for (const v of levelBuf) peak = Math.max(peak, Math.abs(v - 128));
+  return Math.min(1, peak / 64);
 }

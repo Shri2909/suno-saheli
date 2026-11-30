@@ -42,8 +42,9 @@ function synth(text, maxSec) {
       let done = false;
       const end = (ok) => { if (done) return; done = true; clearTimeout(t); resolve(ok); };
       // Chrome sometimes never fires onend: the watchdog resolves and counts a stall.
-      const t = setTimeout(() => { if (++stalls >= 2) synthDead = true; speechSynthesis.cancel(); end(true); }, (maxSec + C.TTS_WATCHDOG_EXTRA_S) * 1000);
-      u.onend = () => end(true);
+      const budget = Math.max(maxSec, text.length * 0.11) + C.TTS_WATCHDOG_EXTRA_S; // long lines get the time they need
+      const t = setTimeout(() => { if (++stalls >= 3) synthDead = true; speechSynthesis.cancel(); end(true); }, budget * 1000);
+      u.onend = () => { stalls = 0; end(true); };
       u.onerror = () => end(false);
       speechSynthesis.speak(u);
     } catch { resolve(false); }
@@ -87,9 +88,14 @@ export async function say(idOrLine, slots = {}) {
     if (my !== token) return { ok: false, tier: "cancelled", text };
     // tier 3: browser Hindi voice
     if (await synth(text.hi, p.maxSec || 6)) return { ok: true, tier: "synth", text };
-    // tier 4: text only (already on screen) + a soft chime so she knows something changed
+    // tier 4: text only (already on screen) + a soft chime. Hold the line for reading time, so it is never
+    // skipped in 0 ms (a cancel — tap or barge-in — ends the wait at once).
     setDucked(false);
     earcon("heard");
+    const readMs = Math.min(7000, Math.max(1800, 65 * (text.hi || "").length));
+    const t0 = Date.now();
+    while (Date.now() - t0 < readMs && my === token) await new Promise((r) => setTimeout(r, 100));
+    if (my !== token) return { ok: false, tier: "cancelled", text };
     return { ok: true, tier: "text", text };
   } finally { setDucked(false); }
 }

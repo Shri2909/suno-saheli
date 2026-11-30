@@ -15,7 +15,7 @@ const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY", OBJ_
 
 /**
  * Run the family step for a RED case.
- * @returns {Promise<"yes"|"refused"|"nobody">}
+ * @returns {Promise<"yes"|"refused"|"nobody"|"silent">}
  */
 export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   const act = (type, detail) => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId, at: store.now(), type, by: "family", detail } }]);
@@ -64,7 +64,8 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
   let first = true;
   while (true) {
     const ans = await engine.ask(first ? "F_ASK" : "F_ASK", "G_FAM", {
-      speaker: "family", allowStop: false, timeoutMs: C.FAMILY_LISTEN_MS, reask: ["F_ASK_UNCLEAR"],
+      // first retry is a slow, louder repeat for an elder who did not catch it
+      speaker: "family", allowStop: false, timeoutMs: C.FAMILY_LISTEN_MS, reask: ["F_SLOW_REPEAT", "F_ASK_UNCLEAR"],
       tiles: [
         { value: "yes", intent: "FAMILY_YES", hi: "हाँ, ले जा रहे हैं", en: "Yes, we're taking her", icon: "✅", key: "1", tone: "go" },
         { value: "no", intent: "FAMILY_NO", hi: "नहीं", en: "No", icon: "❌", key: "2", tone: "stop" },
@@ -78,7 +79,14 @@ export async function runFamily({ caseId, signSlot, cfg, session, save }) {
       await engine.say("F_YES", {}, { speaker: "family" });
       return "yes";
     }
-    // FAMILY_NO, an objection, or silence (timedOut) all count as one refusal
+    // Silence is NOT a refusal (she may be alone, or the elder hard of hearing): it escalates as "no answer".
+    if (ans.timedOut && !ans.words) {
+      await act("family_no_answer", { via: "silence" });
+      earcon("error");
+      await engine.say("F_NO_ANSWER", {}, { speaker: "family" });
+      return "silent";
+    }
+    // FAMILY_NO or an objection counts as one refusal
     refusals += 1;
     session.refusals = refusals;
     save();

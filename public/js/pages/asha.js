@@ -30,6 +30,7 @@ const ESC_TEXT = {
   red_not_reached: ["6 घंटे में अस्पताल नहीं", "Not at a facility in 6 h"],
   yellow_48h: ["48 घंटे में जाँच नहीं", "Not checked in 48 h"],
   family_refused: ["घर वालों ने दो बार मना किया", "Family refused twice"],
+  family_no_answer: ["स्पीकर पर किसी ने जवाब नहीं दिया — अभी फ़ोन कीजिए", "No one answered on loudspeaker — call now"],
 };
 /** "33 घंटे पहले · 33 h ago" (Devanagari + English, never mixed script). */
 function ago(ts, now) {

@@ -1,7 +1,8 @@
-// Suno Saheli — conversation engine (D09 §2.5): say / turn / ask with the D00 retry ladder.
+// Suno Saheli — conversation engine: say / turn / ask with a retry ladder.
 // Every voice turn races taps, keypad digits, typed text and "Try saying" chips — the first input wins.
+// Voice failures (mic blocked, no speech engine, no internet) are SPOKEN, then the picture tiles take over.
 import { say as ttsSay, cancel as ttsCancel } from "../voice/tts.js";
-import { listen, supported as sttSupported } from "../voice/stt.js";
+import { listen, supported as sttSupported, micLevel } from "../voice/stt.js";
 import { earcon } from "../voice/earcons.js";
 import { prompt, fill } from "../voice/prompts.js";
 import { match, keypad } from "../shared/intents.js";
@@ -13,10 +14,26 @@ import { C } from "../config.js";
 let lastSaid = null;
 let activeListen = null;
 const NO_EXACT = new Set(NO_WORDS.map((w) => normalize(w).tokens.join(" ")));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Voice errors that end voice input for this session, and the line that explains it. */
+const FATAL = { mic_denied: "X_MIC_OFF", unsupported: "X_NO_STT" };
 
 export const engine = {
   failures: 0,
+  voiceOff: null, // null | "mic_denied" | "unsupported" | "network"
   sttLang() { return ui.sttLang; },
+  /** Can we listen right now? */
+  voiceOn() { return !this.voiceOff && sttSupported(); },
+
+  /** Turn voice off for the session (after it is explained once). */
+  async disableVoice(reason) {
+    if (this.voiceOff) return;
+    this.voiceOff = reason;
+    document.body.dataset.voice = "off";
+    earcon("error");
+    await this.say(FATAL[reason] || "X_NET");
+  },
 
   /** Show + speak a prompt. Returns when speech ends (or at once if audio is locked). */
   async say(id, slots = {}, { speaker = "saheli" } = {}) {
@@ -36,48 +53,61 @@ export const engine = {
   stop() { ttsCancel(); activeListen?.cancel(); ui.orb("idle"); },
 
   /**
-   * One user turn. Voice (if supported) races every non-voice input.
-   * @returns {Promise<{via:"speech"|"typed"|"chip"|"key"|"tile"|"button"|"orb", text?, alternatives?, confidence?, value?, error?}>}
+   * One user turn. Voice (if available) races every non-voice input.
+   * @returns {Promise<{via:"speech"|"typed"|"chip"|"key"|"tile"|"button"|"orb"|"timeout", text?, alternatives?, confidence?, value?, error?}>}
    */
   async turn({ kinds = ["tile", "key", "typed", "chip", "button"], voice = true, timeoutMs = C.NO_SPEECH_MS } = {}) {
     const inputs = ui.input(kinds);
-    let sttHandle = null;
+    let sttHandle = null, meter = 0;
     const racers = [inputs.promise.then((e) => ({ via: e.kind, value: e.value, text: e.kind === "typed" || e.kind === "chip" ? e.value : undefined }))];
-    if (voice && sttSupported()) {
+    if (voice && this.voiceOn()) {
       ui.orb("listening");
       ui.speaker("listening");
       earcon("listen");
+      await sleep(250); // let the beep finish before the mic opens, so the app never hears itself
       sttHandle = listen({ lang: this.sttLang(), noSpeechMs: timeoutMs, onInterim: (t) => ui.transcript(t) });
       activeListen = sttHandle;
       racers.push(sttHandle.promise.then((r) => ({ via: "speech", ...r })));
+      const tick = () => { ui.meter(micLevel()); meter = requestAnimationFrame(tick); };
+      meter = requestAnimationFrame(tick);
     } else {
-      racers.push(new Promise((resolve) => setTimeout(() => resolve({ via: "timeout", error: "silence" }), Math.max(timeoutMs, 30000))));
+      // no voice: wait for a tap (the tiles are already on screen); a long timeout keeps the ladder moving
+      racers.push(new Promise((resolve) => setTimeout(() => resolve({ via: "timeout", error: "silence" }), Math.max(timeoutMs, 45000))));
     }
     const res = await Promise.race(racers);
+    cancelAnimationFrame(meter);
+    ui.meter(0);
     inputs.cancel();
     sttHandle?.cancel();
     activeListen = null;
     ui.orb("idle");
     if (res.via === "speech" && res.text) { ui.transcript(res.text, true); earcon("heard"); }
     if (res.via === "chip" || res.via === "typed") { ui.transcript(res.text, true); earcon("heard"); }
+    if (res.via === "speech" && !res.text) {
+      if (FATAL[res.error]) await this.disableVoice(res.error);
+      else if (res.error === "network" && !sttSupported()) await this.disableVoice("network");
+    }
     return res;
   },
 
   /**
-   * Ask a closed question with the retry ladder (D00 §5.1, §5.9):
-   * prompt -> listen; no match / silence -> reask (or X_REPEAT_HINT); after MAX_RETRIES -> tiles + keypad (X_TILES_HINT).
+   * Ask a closed question with the retry ladder:
+   * prompt -> listen; no match / silence -> reask; after MAX_RETRIES -> tiles + keypad (X_TILES_HINT).
+   * Without voice the tiles are shown from the first word.
    * @returns {Promise<{intent, slot, via, words, confidence, timedOut:boolean}>}
    */
   async ask(promptId, grammar, { slots = {}, tiles = [], reask = [], allowStop = true, readback = false, timeoutMs = C.NO_SPEECH_MS, speaker = "saheli", showTilesAtStart = false } = {}) {
     let fails = 0;
-    if (showTilesAtStart) ui.tiles(tiles);
-    // Barge-in by tap: taps, keys, chips and typing count from the first word of the question.
-    const early = ui.input(["tile", "key", "typed", "chip", "button"]);
+    if (showTilesAtStart || !this.voiceOn()) ui.tiles(tiles);
+    // Barge-in by tap: taps, keys, chips, typing — and a tap on the orb — count from the first word of the question.
+    const early = ui.input(["tile", "key", "typed", "chip", "button", "orb"]);
     const spoken = this.say(promptId, slots, { speaker }).then(() => null);
     const first = await Promise.race([early.promise, spoken]);
     let pre = null;
-    if (first) { this.stop(); pre = { via: first.kind, value: first.value, text: first.kind === "typed" || first.kind === "chip" ? first.value : undefined }; }
-    else early.cancel();
+    if (first) {
+      this.stop();
+      if (first.kind !== "orb") pre = { via: first.kind, value: first.value, text: first.kind === "typed" || first.kind === "chip" ? first.value : undefined };
+    } else early.cancel();
     while (true) {
       const r = pre || await this.turn({ timeoutMs, voice: true });
       pre = null;
@@ -92,14 +122,15 @@ export const engine = {
       if (m?.intent === "REPEAT") { await this.repeat(); continue; }
       if (m?.intent === "STOP" && !allowStop) m = null;
       if (m?.intent) { ui.tiles([]); return { ...m, via: r.via, words: r.text || r.value || "", confidence: r.confidence ?? 1, timedOut: false }; }
+      if (r.via === "speech" && this.voiceOff) { ui.tiles(tiles); continue; } // voice just failed: explained already, now wait for a tap
       fails++;
-      if (fails > C.MAX_RETRIES) { ui.tiles([]); return { intent: null, slot: null, via: r.via, words: "", confidence: 0, timedOut: true }; }
-      if (fails === C.MAX_RETRIES) {
+      if (fails > C.MAX_RETRIES) { ui.tiles([]); return { intent: null, slot: null, via: r.via, words: r.text || "", confidence: 0, timedOut: true }; }
+      if (fails === C.MAX_RETRIES || !this.voiceOn()) {
         earcon("error");
         ui.tiles(tiles);
         await this.say("X_TILES_HINT");
       } else {
-        await this.say(reask[fails - 1] || (r.error === "silence" ? "X_REPEAT_HINT" : "X_NOISE"));
+        await this.say(reask[fails - 1] || (r.error === "silence" || !r.text ? "X_REPEAT_HINT" : "X_NOISE"));
       }
     }
   },

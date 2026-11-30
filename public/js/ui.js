@@ -6,6 +6,12 @@ import { prefs } from "./config.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+const ORB_LABEL = {
+  idle: ["दबाइए और बोलिए", "Tap and speak"],
+  listening: ["सुन रही हूँ… बोलिए", "Listening — speak now"],
+  speaking: ["सहेली बोल रही है", "Saheli is speaking · tap to interrupt"],
+  thinking: ["समझ रही हूँ…", "Understanding…"],
+};
 let waiters = [];
 let screenAt = 0;
 /** Ignore a tap/key that lands within 400 ms of a screen change (a double-press must not answer the next question). */
@@ -64,7 +70,17 @@ export const ui = {
 
   screen(name) { if (document.body.dataset.screen !== name) screenAt = Date.now(); document.body.dataset.screen = name; },
   level(lvl) { if (lvl) document.body.dataset.level = lvl; else delete document.body.dataset.level; },
-  orb(state) { const o = $("orb"); if (!o) return; o.dataset.state = state; o.setAttribute("aria-busy", String(state === "thinking")); },
+  orb(state) {
+    const o = $("orb"); if (!o) return;
+    o.dataset.state = state;
+    o.setAttribute("aria-busy", String(state === "thinking"));
+    const [hi, en] = ORB_LABEL[state] || ORB_LABEL.idle;
+    const l = o.querySelector(".c-orb__label"), e = o.querySelector(".c-orb__en");
+    if (l) l.textContent = hi;
+    if (e) e.textContent = en;
+  },
+  /** Live mic level 0..1 drives the orb's ring (CSSOM custom property; allowed under our CSP). */
+  meter(v) { const o = $("orb"); if (o) o.style.setProperty("--lvl", (Math.round(v * 20) / 20).toFixed(2)); },
 
   /** Show a spoken line (always on screen, whatever the voice tier). */
   line({ hi = "", ro = "", en = "" } = {}) {

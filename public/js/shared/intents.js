@@ -3,7 +3,7 @@
 import { normalize, parse } from "./nlu.js";
 import { YES_WORDS, NO_WORDS, UNSURE_WORDS, BARRIER_WORDS, FACILITY_WORDS, COMMAND_WORDS } from "./lexicon.js";
 
-export const GRAMMARS = ["G_INTAKE", "G_GROUP", "G_YN", "G_WHO", "G_FAM", "G_BAR", "G_CLOSE", "G_FACILITY", "G_CONSENT", "G_ROUND"];
+export const GRAMMARS = ["G_INTAKE", "G_GROUP", "G_YN", "G_WHO", "G_FAM", "G_BAR", "G_CLOSE", "G_FACILITY", "G_CONSENT", "G_ROUND", "G_RED"];
 
 const toks = (s) => normalize(s).tokens.filter((t) => t !== "|");
 const prep = (list) => list.map(toks).filter((p) => p.length).sort((a, b) => b.length - a.length);
@@ -46,6 +46,12 @@ const FAM = {
   FAMILY_YES: ["haan", "haan le ja rahe", "le ja rahe", "le jayenge", "le chalte", "chalo", "chalte hain", "abhi le ja", "ja rahe", "theek hai", "ok", "yes", "हाँ", "ले जा रहे", "चलो", "ठीक है"],
   FAMILY_NO: ["nahi", "nahin", "mat", "nahi jayenge", "nahi le jayenge", "no", "नहीं", "मत"],
   REPEAT: CMD.REPEAT,
+};
+// RED screen by voice: "ambulance" calls 102 (simulated), "let the family hear" starts Do Awaazein.
+const RED = {
+  CANT: ["nahi ja sakte", "nahi ja sakti", "nahi jayenge", "nahi ja payenge", "नहीं जा सकते", "नहीं जा सकती", "नहीं जाएँगे", "can't go", "cannot go", "we can't"],
+  FAMILY: ["ghar walon ko sunao", "ghar walon ko", "ghar wale", "ghar", "sunao", "sunaiye", "saas", "saasu", "pati", "amma", "family", "घर वालों को सुनाओ", "घर वालों को", "घर वाले", "घर", "सुनाओ", "सुनाइए", "सास", "पति", "अम्मा"],
+  AMBULANCE: ["ambulance", "ambulence", "embulance", "102", "ek sau do", "gaadi bulao", "gadi bulao", "bulao", "call", "phone", "haan", "han", "yes", "एम्बुलेंस", "एंबुलेंस", "एम्बुलेन्स", "१०२", "एक सौ दो", "गाड़ी बुलाओ", "बुलाओ", "बुलाइए", "फ़ोन", "हाँ", "हां"],
 };
 const REACH = ["pahunch gayi", "pahunch gai", "pahunch gaye", "pahunchi", "pahuch gayi", "pahunch", "pahuch", "reached", "admit", "bharti", "bharti ho gayi", "पहुँच गई", "पहुंच गई", "पहुँची", "पहुंची", "भर्ती"];
 const NOT_REACH = ["nahi gayi", "nahi pahunchi", "nahi gai", "nahi", "nahin", "raste mein", "on the way", "not yet", "नहीं गई", "नहीं पहुँची", "नहीं", "रास्ते में"];
@@ -146,6 +152,11 @@ export function match(grammar, text, opts = {}) {
     }
 
     case "G_ROUND": return out(cmd[0]?.label ?? null);
+
+    case "G_RED": {
+      if (shortCmd === "REPEAT") return out("REPEAT");
+      return out(firstOf(scan(t, RED), ["CANT", "FAMILY", "AMBULANCE"]));
+    }
 
     default: return out(null);
   }
