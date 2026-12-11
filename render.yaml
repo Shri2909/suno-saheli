@@ -6,9 +6,11 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeploy: false   # no redeploy mid-pitch; a deploy is a founder decision each time
     envVars:
       - key: SEED_DEMO
         value: "true"
+      - key: DEMO_ADMIN   # reset / seed / clock routes return 403 on a public link
+        value: "false"
       - key: TRUST_PROXY
         value: "1"

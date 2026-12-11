@@ -5,16 +5,23 @@ import { detect, activeBanners, BANNERS } from "../capabilities.js";
 import { store } from "../store.js";
 import { ui } from "../ui.js";
 import { engine } from "../flows/engine.js";
-import { closeCase, runRound, ASHA_ID, FACILITY, BARRIER } from "../flows/round.js";
-import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrierStats, incentiveFor } from "../shared/caselogic.js";
+import { closeCase, runRound, ASHA_ID, setAsha, FACILITY, BARRIER } from "../flows/round.js";
+import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrierStats, incentiveFor, hasAction, actionsFor } from "../shared/caselogic.js";
+import { newId } from "../shared/ids.js";
+import { buildSlip } from "../shared/slip.js";
+import { secureBoot, sessionLost } from "./secure.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
 import { unlock } from "../voice/audio.js";
 import { earcon } from "../voice/earcons.js";
 import { say as ttsSay } from "../voice/tts.js";
 
 const cfg = await loadConfig();
+const me = await secureBoot("asha", cfg);   // legacy: {legacy:true}; secure: her session, or the login screen (never returns)
+const secure = cfg.mode === "secure";
+if (secure) setAsha(me.role === "admin" ? null : me.ashaId, me.name);
 ui.init();
 await store.init("asha");
+store.on((e) => { if (e.type === "auth" && secure) sessionLost("asha", cfg); });
 await detect();
 ui.banners(activeBanners().filter((b) => b !== "no_voice"), BANNERS);
 document.getElementById("version").textContent = `v${cfg.version}`;
@@ -35,6 +42,28 @@ addEventListener("message", (e) => {
 });
 const seen = new Set(Object.keys(store.state.cases));
 let busy = false;
+if (secure) {
+  const a = (cfg.ashas || []).find((x) => x.id === me.ashaId);
+  const nm = document.querySelector(".c-who__name"), sb = document.querySelector(".c-who__sub");
+  if (nm) nm.textContent = me.role === "admin" ? "प्रशासक · Admin" : `${me.name} · आशा`;
+  if (sb) sb.textContent = me.role === "admin" ? "सभी केस · all cases (demo controls on)" : `आशा · ${a?.village || ""}`;
+  if (me.role !== "admin") document.querySelector(".c-demotools")?.setAttribute("hidden", "");       // reset / clock are demo-admin only
+  const out = ui.el("button", "c-captoggle", "बाहर · Log out"); out.type = "button"; out.id = "btn-logout";
+  out.addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); });
+  document.querySelector(".c-top__chips")?.append(out);
+}
+/** Her app showed the case: write it ONCE per case (the mother's status board reads it). Product mode only. */
+const seenSent = new Set();
+function markSeen(cases) {
+  if (!secure || me.role !== "asha") return;
+  const recs = [];
+  for (const c of cases) {
+    if (seenSent.has(c.id) || hasAction(store.state, c.id, "notification_seen")) continue;
+    seenSent.add(c.id);
+    recs.push({ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: "notification_seen", by: ASHA_ID } });
+  }
+  if (recs.length) store.putMany(recs);
+}
 
 const ESC_TEXT = {
   red_no_ack: ["2 घंटे में जवाब नहीं", "No ASHA response in 2 h"],
@@ -65,6 +94,16 @@ function card(c, now) {
   const play = el("button", "c-btn c-btn--ghost"); play.type = "button"; play.dataset.act = "play";
   play.append(el("span", "c-btn__hi", "▶ उनकी बात"), el("span", "c-btn__en", "Her words"));
   acts.append(play);
+  const slipBtn = el("button", "c-btn c-btn--ghost"); slipBtn.type = "button"; slipBtn.dataset.act = "slip";
+  slipBtn.append(el("span", "c-btn__hi", "🖨 पर्ची"), el("span", "c-btn__en", "Print slip"));
+  slipBtn.addEventListener("click", () => showSlip(c));
+  acts.append(slipBtn);
+  if (secure && c.level === "RED" && !hasAction(store.state, c.id, "asha_ack")) {
+    const ackBtn = el("button", "c-btn c-btn--primary"); ackBtn.type = "button"; ackBtn.dataset.act = "ack";
+    ackBtn.append(el("span", "c-btn__hi", "👁 देख लिया"), el("span", "c-btn__en", "I have seen this case"));
+    ackBtn.addEventListener("click", () => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: "asha_ack", by: ASHA_ID } }]));
+    acts.append(ackBtn);
+  }
   if (status !== "reached" && status !== "info") {
     const close = el("button", "c-btn c-btn--primary"); close.type = "button"; close.dataset.act = "close";
     close.append(el("span", "c-btn__hi", "✔ पहुँची? बताइए"), el("span", "c-btn__en", "Did she reach care? Close only at a facility"));
@@ -76,6 +115,14 @@ function card(c, now) {
   const f = lastFollowup(store.state, c.id);
   if (status === "reached" && f) badges.append(el("span", "c-badge c-badge--ok", `✅ पहुँच गई · Reached — ${(FACILITY[f.facility] || [f.facility])[0]}`));
   for (const e of escalationsFor(store.state, c.id)) { const [hi, en] = ESC_TEXT[e.reason] || [e.reason, e.reason]; badges.append(el("span", "c-badge c-badge--esc", `⬆ ANM को भेजा · ${hi} · ${en}`)); }
+  // what the mother and the family reported themselves (never a closure: only the read-back close above closes a case)
+  const acts2 = actionsFor(store.state, c.id), has2 = (t) => acts2.some((a) => a.type === t);
+  const note = (t) => badges.append(el("span", "c-badge c-badge--bar", t));
+  if (has2("mother_departed") && !has2("mother_arrived")) note("माँ निकल चुकी हैं (माँ ने बताया) · Mother says she has left");
+  if (has2("mother_arrived") && status !== "reached") note("माँ ने बताया: अस्पताल पहुँचीं (पुष्टि बाकी) · Mother says she arrived (not yet confirmed)");
+  if (has2("family_nobody")) note("घर पर कोई नहीं (माँ ने बताया) · No one at home");
+  if (has2("family_conditional") && !has2("family_yes")) note("घर वालों ने शर्त के साथ हाँ कहा · Family said yes with a condition");
+  if (has2("family_step_failed")) note("घर वालों को सुनाने में तकनीकी दिक्कत · The family step had a technical problem");
   for (const b of barriersFor(store.state, c.id)) { const [hi, en] = BARRIER[b.type] || [b.type, b.type]; badges.append(el("span", "c-badge c-badge--bar", `रुकावट · ${hi} · ${en}`)); }
   if (badges.childElementCount) d.append(badges);
   play.addEventListener("click", () => { unlock(); ttsSay({ hi: c.herWords || "कोई बात रिकॉर्ड नहीं", ro: "", en: "her words" }); });
@@ -83,9 +130,25 @@ function card(c, now) {
   return d;
 }
 
+/** R-82: a printable one-page slip (deterministic template, no AI). Rendered with textContent only. */
+function showSlip(c) {
+  const slip = buildSlip({ case: c, actions: actionsFor(store.state, c.id), barriers: barriersFor(store.state, c.id), followups: Object.values(store.state.followups || {}).filter((f) => f.caseId === c.id) });
+  document.getElementById("slip-overlay")?.remove();
+  const o = el("div", "c-slip"); o.id = "slip-overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Case slip");
+  const sheet = el("div", "c-slip__sheet"); sheet.append(el("h2", "c-slip__h", slip.title));
+  const dl = el("dl", "c-slip__dl");
+  for (const [k, v] of slip.rows) { dl.append(el("dt", null, k), el("dd", null, v)); }
+  const bar = el("div", "c-slip__bar");
+  const pr = el("button", "c-btn c-btn--primary", "🖨 Print · छापिए"); pr.type = "button"; pr.addEventListener("click", () => window.print());
+  const cl = el("button", "c-btn c-btn--ghost", "✕ Close · बंद"); cl.type = "button"; cl.addEventListener("click", () => o.remove());
+  bar.append(pr, cl);
+  sheet.append(dl, el("p", "c-slip__foot", slip.footer), bar); o.append(sheet); document.body.append(o); cl.focus();
+}
+
 function render() {
   const now = store.now();
-  const sorted = riskSort(store.state, Object.values(store.state.cases).filter((c) => c.ashaId === ASHA_ID), now);
+  const sorted = riskSort(store.state, Object.values(store.state.cases).filter((c) => !ASHA_ID || c.ashaId === ASHA_ID), now);
+  markSeen(sorted);
   // the case that just arrived from this demo is pinned on top, so a judge sees it land
   const cases = mine ? [...sorted.filter((c) => c.id === mine), ...sorted.filter((c) => c.id !== mine)] : sorted;
   const box = $("cards");
@@ -133,6 +196,34 @@ store.on((e) => {
 });
 
 $("btn-round").addEventListener("click", () => withPanel(runRound));
+
+// ---- product mode: her mothers, and a one-time code to pair a mother's phone (V4 R-14). Enrolment itself is a tool for now (S1: wizard).
+if (secure && me.role === "asha") {
+  const box = el("section", "c-mothers"); box.id = "mothers";
+  box.append(el("h2", "c-mothers__h", "आपकी माताएँ · Your mothers"));
+  const list = el("div", "c-mothers__list"), note = el("p", "c-mothers__note", "नई माँ जोड़ना (नाम, महीना, सहमति) अभी इस ऐप में नहीं है। · Enrolling a new mother is not in this app yet.");
+  box.append(list, note); $("toolbar").after(box);
+  const load = async () => {
+    const r = await fetch("/api/mothers", { cache: "no-store" });
+    if (!r.ok) return;
+    const { mothers } = await r.json();
+    list.replaceChildren(...(mothers.length ? mothers : []).map((m) => {
+      const row = el("div", "c-mothers__row"), info = el("span", "c-mothers__who", `${m.firstName} · ${m.village}${m.months ? ` · ${m.months} महीने` : ""} · बोलकर: ${m.consent?.speech_processing ? "हाँ" : "नहीं (तस्वीर/लिखकर)"} · आपको दिखाना: ${m.consent?.share_asha ? "हाँ" : "नहीं"}`);   // what she agreed to
+      const b = el("button", "c-btn c-btn--ghost"); b.type = "button"; b.dataset.mother = m.id;
+      b.append(el("span", "c-btn__hi", "📲 फ़ोन जोड़ें"), el("span", "c-btn__en", "Pair her phone: give a one-time code"));
+      const out = el("p", "c-mothers__code"); out.hidden = true; out.setAttribute("aria-live", "polite");
+      b.addEventListener("click", async () => {
+        const c = await fetch("/api/pair/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ motherId: m.id }) });
+        const j = await c.json();
+        out.hidden = false;
+        out.replaceChildren(...(c.ok ? [el("b", "c-mothers__digits", j.code), el("span", null, ` · ${Math.round(j.expiresInSec / 60)} मिनट, एक बार · ${Math.round(j.expiresInSec / 60)} min, works once. माँ के फ़ोन पर अपना नाम दबाकर यह कोड डालिए · On her phone tap your name, then type this code.`)] : [el("span", null, j.message || "Could not make a code")]));
+      });
+      row.append(info, b, out);
+      return row;
+    }));
+  };
+  load();
+}
 $("btn-clock").addEventListener("click", async () => {
   unlock();
   const before = Object.keys(store.state.escalations).length;

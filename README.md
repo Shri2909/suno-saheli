@@ -55,7 +55,7 @@ Open **http://localhost:3000** on a laptop (sound on). A one-sentence card expla
 ## The four questions from the brief
 
 **1. Is the problem real and frequent? Does voice make it meaningfully better?**
-In rural Bihar the help exists (free 102, free JSSK delivery, an ASHA in almost every village); the failure happens in the hours after a danger sign appears. Bihar's maternal mortality ratio is 104 (SRS 2021-23; India 88). At Patna Medical College, 81% of obstetric emergencies had at least one delay — most often the family's decision to seek care (47%). India records why a mother didn't go only after she dies (MDSR Form 5). Only 49% of rural Bihar women own a phone and about 45% cannot read — so voice is not a feature here, it is the only interface: she can't read, the family listens rather than reads, and a known voice persuades.
+In rural Bihar the help exists (free 102, free JSSK delivery, an ASHA in almost every village); the failure happens in the hours after a danger sign appears. Bihar's maternal mortality ratio is 104 (SRS 2021-23; India 88). At Patna Medical College, 81% of obstetric emergencies had at least one delay — reaching the facility (56%) and the decision to go (47%) were the most common, in one hospital's retrospective records. India's maternal death review (MDSR) looks into the delays once a woman has died. Only 49% of rural Bihar women own a phone and about 45% cannot read — so voice is not a feature here, it is the only interface: she can't read, the family listens rather than reads, and a known voice persuades.
 
 **2. Design it voice-first.** RED in ≤ 3 turns (1 turn for a clear sign). The phone speaks to three people in three registers — gentle to the mother, firm to the family, brief to the ASHA. The signature moment, *Do Awaazein (Two Voices)*: at 2 am the family hears **their own ASHA's recorded voice**. Consent is taken in daylight at enrolment, never at 2 am. No voice "stop" in the family step, so nobody can mute the warning.
 
@@ -86,7 +86,7 @@ False GREEN: **0** · phrases known to the matcher: **916**
 - **Rules, not an AI model, decide:** 15 antenatal danger signs (14 from LEX + "a hand, foot or cord showing") from the MCP card, ASHA Module 7, NHSRC CHO manual, PMSMA and WHO PCPNC; combinations (e.g. headache + blurred vision = RED); gestational-month modifiers. Clinician review pending.
 - Dialect forms (Magahi, Bhojpuri, Maithili-influenced Hindi) are understood through the lexicon, but speech recognition is Chrome's Hindi (hi-IN) engine and the forms are **not yet checked with native speakers**.
 - A clinical regression suite in `npm test` pins phrases a clinician review found misread (e.g. "खून नहीं रुक रहा" is bleeding, never "no bleeding"; "bleeding hai, pain nahi" stays bleeding; "I can't breathe" is RED).
-- Positioned as an ASHA-facing protocol reminder and referral follow-through tool (CDSCO software guidance, 21 Jul 2026: likely Class B — to be confirmed by a regulatory lawyer).
+- Positioned as an ASHA-facing protocol reminder and referral follow-through tool (regulatory class is **unresolved**: the CDSCO medical-device software guidance may place a triage tool with critical impact in a higher class than first assumed; a regulatory lawyer must decide).
 
 ## Privacy
 

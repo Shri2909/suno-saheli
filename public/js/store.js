@@ -20,8 +20,25 @@ export const store = {
   /** Demo time (server clock + the +24h skip offset). */
   now() { return Date.now() + (this.state.clockOffsetMs || 0); },
 
-  get outboxKey() { return `suno.outbox.${this.page}`; },
+  /** In product mode the outbox belongs to ONE paired mother: a different mother on the same phone never inherits it. */
+  owner: null,
+  get outboxKey() { return `suno.outbox.${this.page}${this.owner ? "." + this.owner : ""}`; },
   outbox() { return prefs.get(this.outboxKey, []); },
+  storageOk: true,
+  /** Outbox entries are {kind, data} while waiting, and {kind, data, st:"rejected", reason} when the server refused them.
+   *  A rejected record is NEVER dropped: it stays here, shown to the person, until she deals with it (R-19). */
+  saveOutbox(box) {
+    const ok = prefs.set(this.outboxKey, box.slice(-300));
+    if (ok !== this.storageOk) { this.storageOk = ok; this.emit({ type: ok ? "storage_ok" : "storage_failed" }); }
+    return ok;
+  },
+  /** What the screen may say about her records: waiting to go, refused by the server, and whether the phone could keep them. */
+  summary() {
+    const box = this.outbox();
+    // a refusal older than 12 hours is no longer shouted on every screen (it stays in the outbox, kept, never deleted)
+    const rejected = box.filter((x) => x.st === "rejected" && Date.now() - (x.at || 0) < 12 * 3600 * 1000);
+    return { queued: box.filter((x) => x.st !== "rejected").length, rejected: rejected.length, reasons: [...new Set(rejected.map((x) => x.reason))], storageOk: this.storageOk };
+  },
 
   /** Same merge rule as server/db.js: cases newer-updatedAt wins; child records first write wins. */
   mergeLocal(kind, data) {
@@ -45,6 +62,7 @@ export const store = {
   async refresh() {
     try {
       const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.status === 401 || r.status === 403) { this.emit({ type: "auth", status: r.status }); return; }
       const s = await r.json();
       this.state = { ...empty(), ...s };
       // re-apply anything still waiting in the outbox (so a reload never loses her case)
@@ -81,29 +99,57 @@ export const store = {
     setTimeout(() => { clearInterval(this.pollTimer); this.pollTimer = null; this.sseErrors = 0; this.connect(); }, 30000);
   },
 
-  /** Write records: outbox first (survives reloads/offline), then POST. Resolves {sent:boolean}. */
+  /** Write records: outbox first (survives reloads/offline), then POST. Resolves the flush result (see flush). */
   async putMany(records) {
     const box = this.outbox();
-    for (const r of records) { box.push(r); this.mergeLocal(r.kind, r.data); }
-    prefs.set(this.outboxKey, box);
+    for (const r of records) {
+      // one waiting row per record id: a double tap or a replay never queues the same record twice
+      const i = box.findIndex((x) => x.kind === r.kind && x.data?.id === r.data?.id && x.st !== "rejected");
+      if (i === -1) box.push({ kind: r.kind, data: r.data });
+      else if (r.kind === "cases") box[i] = { kind: r.kind, data: { ...box[i].data, ...r.data } };   // a case is one document: the newer fields win
+      this.mergeLocal(r.kind, r.data);
+    }
+    this.saveOutbox(box);
     this.emit({ type: "local" });
     return this.flush();
   },
 
-  async flush() {
+  /**
+   * Send what is waiting. Resolves { sent, accepted[], rejected[{id,reason}], queued, rejectedCount, offline?, auth? }.
+   * `sent` is true ONLY when the network worked AND the server accepted every record in this send.
+   * A refused record stays in the outbox marked "rejected" (never silently dropped); a failed or unauthorised send
+   * keeps everything queued. Two flushes at the same time share one request (records are idempotent by id anyway).
+   */
+  flush() {
+    if (this.flushing) return this.flushing;
+    this.flushing = this.doFlush().then((r) => { this.emit({ type: "flushed" }); return r; }).finally(() => { this.flushing = null; });
+    return this.flushing;
+  },
+
+  async doFlush() {
     const box = this.outbox();
-    if (!box.length) return { sent: true };
+    const todo = box.filter((x) => x.st !== "rejected");
+    const counts = () => { const s = this.summary(); return { queued: s.queued, rejectedCount: s.rejected }; };
+    if (!todo.length) return { sent: true, accepted: [], rejected: [], ...counts() };
+    const again = () => { if (!this.retryTimer) this.retryTimer = setTimeout(() => { this.retryTimer = null; this.flush(); }, 4000); }; // one pending retry, never a stack
     try {
-      const r = await fetch("/api/records", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ records: box }) });
+      const r = await fetch("/api/records", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ records: todo.map(({ kind, data }) => ({ kind, data })) }) });
+      if (r.status === 401 || r.status === 403) { this.emit({ type: "auth", status: r.status }); return { sent: false, auth: true, accepted: [], rejected: [], ...counts() }; }
+      if (r.status === 429 || r.status >= 500) { again(); return { sent: false, offline: false, retryable: true, accepted: [], rejected: [], ...counts() }; }
       const res = await r.json();
-      const done = new Set([...(res.accepted || []), ...(res.rejected || []).map((x) => x.id)]);
-      prefs.set(this.outboxKey, this.outbox().filter((x) => !done.has(x.data.id)));
+      const acc = new Set(res.accepted || []);
+      const rej = new Map((res.rejected || []).filter((x) => x?.id).map((x) => [x.id, x.reason || "rejected"]));
+      const next = this.outbox().filter((x) => !acc.has(x.data.id)).map((x) => (rej.has(x.data.id) && x.st !== "rejected" ? { ...x, st: "rejected", reason: rej.get(x.data.id), at: Date.now() } : x));
+      this.saveOutbox(next);
       this.online = true;
-      return { sent: true, ...res };
+      const allOk = todo.every((x) => acc.has(x.data.id));
+      if (rej.size) this.emit({ type: "rejected", rejected: [...rej].map(([id, reason]) => ({ id, reason })) });
+      if (!allOk && !rej.size) again();                 // the server answered but did not mention some record: keep it queued and try again
+      return { sent: allOk, accepted: [...acc], rejected: [...rej].map(([id, reason]) => ({ id, reason })), ...counts() };
     } catch {
       this.online = false;
-      if (!this.retryTimer) this.retryTimer = setTimeout(() => { this.retryTimer = null; this.flush(); }, 4000); // one pending retry, never a stack
-      return { sent: false };
+      again();
+      return { sent: false, offline: true, accepted: [], rejected: [], ...counts() };
     }
   },
 

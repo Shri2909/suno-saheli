@@ -13,7 +13,7 @@ const ID_RE = /^[a-z]{1,3}_[A-Za-z0-9_]{4,80}$/;
 const SCHEMA = {
   cases: ["id", "createdAt", "updatedAt", "motherName", "village", "months", "ashaId", "level", "signs", "denied",
     "herWords", "clipId", "lang", "engine", "demo", "reasons",
-    "unsure", "turns", "msToVerdict"], // C-02 (D12: `sample` stays cut)
+    "unsure", "turns", "msToVerdict", "motherId"], // C-02 (D12: `sample` stays cut); motherId: V4 Phase 1 (set by the server in secure mode)
   followups: ["id", "caseId", "at", "reached", "facility", "by", "words", "demo"],
   barriers: ["id", "caseId", "at", "type", "words", "by", "demo"],
   escalations: ["id", "caseId", "at", "reason", "to", "note", "demo"],
@@ -37,7 +37,7 @@ const SMALL_OBJ = (v) => {
   return out;
 };
 const TYPES = {
-  id: STR(90), caseId: STR(90), clipId: STR(90), ashaId: STR(60), motherName: STR(80), village: STR(80),
+  id: STR(90), caseId: STR(90), clipId: STR(90), motherId: STR(90), ashaId: STR(60), motherName: STR(80), village: STR(80),
   level: STR(10), herWords: STR(500), words: STR(500), lang: STR(10), engine: STR(20), facility: STR(30),
   by: STR(60), type: STR(40), reason: STR(60), to: STR(20), note: STR(200), scope: STR(30), mime: STR(40), src: STR(200),
   createdAt: NUM, updatedAt: NUM, at: NUM, months: NUM, turns: NUM, msToVerdict: NUM, bytes: NUM, durationMs: NUM,
@@ -231,7 +231,7 @@ export class Store {
   readClip(id) {
     if (this.memClips.has(id)) return this.memClips.get(id);
     if (!this.dir) return null;
-    for (const ext of ["webm", "ogg", "mp4"]) {
+    for (const ext of ["webm", "ogg", "mp4", "mp3"]) {
       const p = this.clipPath(id, ext);
       try { return { ext, buf: fs.readFileSync(p) }; } catch { /* next */ }
     }
@@ -241,6 +241,6 @@ export class Store {
   deleteClip(id) {
     this.memClips.delete(id);
     if (!this.dir) return;
-    for (const ext of ["webm", "ogg", "mp4"]) { try { fs.unlinkSync(this.clipPath(id, ext)); } catch { /* none */ } }
+    for (const ext of ["webm", "ogg", "mp4", "mp3"]) { try { fs.unlinkSync(this.clipPath(id, ext)); } catch { /* none */ } }
   }
 }

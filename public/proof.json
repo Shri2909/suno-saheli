@@ -1,0 +1,452 @@
+{
+ "generated": "2026-12-09T15:01:25.548Z",
+ "node": "v26.13.1",
+ "mode": "full",
+ "command": "node tools/build-proof.mjs --full",
+ "note": "Every number on the Safety Bench comes from running a command (this file is the output). SIMULATED test phrases written by the team; 0 real utterances; not clinical validation.",
+ "engine": {
+  "golden": {
+   "pass": 76,
+   "total": 76,
+   "falseGreen": 0
+  },
+  "fuzz": {
+   "pass": 5000,
+   "total": 5000
+  },
+  "frozen": [
+   {
+    "file": "triage.js",
+    "identicalToBaseline": true
+   },
+   {
+    "file": "nlu.js",
+    "identicalToBaseline": true
+   },
+   {
+    "file": "intents.js",
+    "identicalToBaseline": true
+   },
+   {
+    "file": "caselogic.js",
+    "identicalToBaseline": true
+   },
+   {
+    "file": "lexicon-data.js",
+    "identicalToBaseline": true
+   }
+  ]
+ },
+ "adversarial": {
+  "total": 92,
+  "falseGreen": 0,
+  "underTriage": [
+   {
+    "id": "A-10",
+    "text": "dard har kuch minute mein uth raha hai",
+    "expected": "RED (preterm labour)",
+    "got": "YELLOW",
+    "clinicianQ": []
+   },
+   {
+    "id": "A-13",
+    "text": "I had a fit this morning",
+    "expected": "RED",
+    "got": "YELLOW",
+    "clinicianQ": []
+   }
+  ],
+  "overTriage": 8,
+  "controls": 2,
+  "grammarGuarded": 2,
+  "unsureFloor": 17,
+  "byType": {
+   "T1": {
+    "total": 10,
+    "pass": 9
+   },
+   "T2": {
+    "total": 8,
+    "pass": 7
+   },
+   "T3": {
+    "total": 7,
+    "pass": 7
+   },
+   "T4": {
+    "total": 10,
+    "pass": 10
+   },
+   "T5": {
+    "total": 5,
+    "pass": 5
+   },
+   "T6": {
+    "total": 8,
+    "pass": 8
+   },
+   "T7": {
+    "total": 7,
+    "pass": 7
+   },
+   "T8": {
+    "total": 11,
+    "pass": 11
+   },
+   "T9": {
+    "total": 7,
+    "pass": 7
+   },
+   "T10": {
+    "total": 1,
+    "pass": 1
+   },
+   "T11": {
+    "total": 12,
+    "pass": 12
+   },
+   "T13": {
+    "total": 6,
+    "pass": 4
+   }
+  }
+ },
+ "impact": [
+  {
+   "key": "F1",
+   "question": "Should swelling of face/hands ALONE be RED?",
+   "goldenBroken": [
+    "g16",
+    "g60"
+   ],
+   "changed": [
+    {
+     "id": "A-18",
+     "text": "my face and hands are swollen",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-75",
+     "text": "chehra sooj gaya hai",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F2",
+   "question": "Should headache ALONE be RED (not only with a severity word or blurred vision)?",
+   "goldenBroken": [
+    "g14"
+   ],
+   "changed": [
+    {
+     "id": "A-24",
+     "text": "BP high hai aur sir mein dard",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-76",
+     "text": "sir dard hai",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-77",
+     "text": "sir dard hai",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F3",
+   "question": "Should plain breathlessness be RED?",
+   "goldenBroken": [
+    "g68"
+   ],
+   "changed": [
+    {
+     "id": "A-40",
+     "text": "saans phoolait hai (Magahi, written by us)",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-56",
+     "text": "saas lene mein dikkat ho rahi hai (saans -> saas)",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-57",
+     "text": "saas nahi aa rahi (saans -> saas)",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-78",
+     "text": "I have difficulty breathing",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F4",
+   "question": "Should ANY fever be RED?",
+   "goldenBroken": [
+    "g32",
+    "g39",
+    "g46",
+    "g53"
+   ],
+   "changed": [
+    {
+     "id": "A-22",
+     "text": "fever hai aur chills aa rahe hain",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-84",
+     "text": "bukhar hai",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F5",
+   "question": "Should reduced movement at months 1-4 be RED (remove the G1 downgrade)?",
+   "goldenBroken": [
+    "g20"
+   ],
+   "changed": [
+    {
+     "id": "A-80",
+     "text": "bachcha nahi hil raha",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-81",
+     "text": "bachcha nahi hil raha",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F7",
+   "question": "Should severe weakness/dizziness ALONE be RED?",
+   "goldenBroken": [
+    "g15"
+   ],
+   "changed": [
+    {
+     "id": "A-30",
+     "text": "chakkar aa rahe hain aur aankhon ke aage taare",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-42",
+     "text": "khoon nahi aa raha bas chakkar aate hain",
+     "from": "YELLOW",
+     "to": "RED"
+    },
+    {
+     "id": "A-85",
+     "text": "bahut kamzori hai aur chakkar aate hain",
+     "from": "YELLOW",
+     "to": "RED"
+    }
+   ],
+   "lowered": 0
+  },
+  {
+   "key": "F8",
+   "question": "Should vomiting ALONE be RED?",
+   "goldenBroken": [],
+   "changed": [],
+   "lowered": 0
+  }
+ ],
+ "clinicianQuestions": [
+  {
+   "id": "F1",
+   "question": "Should swelling of the face or hands ALONE be RED (at any month, or from 7 months)?",
+   "engineToday": "YELLOW alone; RED only in a combination (for example with headache).",
+   "sources": "Our research log (R3-031, R3-033, R3-035) records the national high-risk and ASHA training materials placing generalised or facial swelling in the immediate tier; a WHO-based pregnancy care guide (R3-037) says 'as soon as possible'.",
+   "impactKey": "F1"
+  },
+  {
+   "id": "F2",
+   "question": "Should a severe-sounding headache ALONE, or any headache, be RED?",
+   "engineToday": "YELLOW alone; RED with a severity word or with blurred vision.",
+   "sources": "R3-031 and R3-038 list headache itself as urgent; other national sources need 'severe with blurred vision'. The sources split.",
+   "impactKey": "F2"
+  },
+  {
+   "id": "F3",
+   "question": "Should plain breathlessness, or 'difficulty breathing', be RED?",
+   "engineToday": "YELLOW alone; RED with a marker (lying down, chest pain, cannot breathe, blue lips).",
+   "sources": "R3-030 and R3-037 put 'fast or difficult breathing' in the immediate tier.",
+   "impactKey": "F3"
+  },
+  {
+   "id": "F4",
+   "question": "How should 'any fever' be treated, given the sources disagree?",
+   "engineToday": "YELLOW alone; RED if high, shivering or 103-104, or with leaking waters.",
+   "sources": "R3-029, R3-030, R3-031 versus R3-033.",
+   "impactKey": "F4"
+  },
+  {
+   "id": "F5",
+   "question": "Is there a defensible month below which reduced baby movement is YELLOW rather than RED?",
+   "engineToday": "YELLOW at months 1-4 (the only rule that lowers a RED); RED from month 5 or if the month is unknown.",
+   "sources": "R3-029 and R3-030 give no cutoff; the month-5 line is untraced in our notes.",
+   "impactKey": "F5"
+  },
+  {
+   "id": "F7",
+   "question": "Should severe weakness or dizziness ALONE be RED?",
+   "engineToday": "YELLOW alone; RED with breathlessness (anaemia pattern).",
+   "sources": "R3-029 versus R3-033 conflict on urgency.",
+   "impactKey": "F7"
+  },
+  {
+   "id": "F8",
+   "question": "Which missing signs matter: reduced urine, epigastric pain, visual spots, itching, 'hard belly', a measured high blood pressure?",
+   "engineToday": "Not signs in the lexicon; they reach at most the 'something is wrong' YELLOW floor.",
+   "sources": "R3-030, R3-031, R3-032 mention them.",
+   "impactKey": null
+  },
+  {
+   "id": "F9",
+   "question": "Should a GREEN level exist at all, or should the lowest level say 'no danger sign heard; call if anything changes'?",
+   "engineToday": "GREEN only after all eight checks are 'no' and an open 'anything else?' is 'nothing'. The screen says 'no sign was reported (not a guarantee)'.",
+   "sources": "No fetched guideline defines a lay 'all clear'; outside evidence is weakest at the 'no care needed' end (R3-021).",
+   "impactKey": null
+  }
+ ],
+ "suites": [
+  {
+   "name": "npm test (unit, golden, fuzz, static, smoke)",
+   "ok": true,
+   "summary": "PASS — 68 checks passed, 0 failed",
+   "ms": 288
+  },
+  {
+   "name": "adversarial (92 simulated cases)",
+   "ok": true,
+   "summary": "PASS — 9 adversarial checks passed, 0 failed",
+   "ms": 84
+  },
+  {
+   "name": "raise-only (lexicon additions cannot lower a result)",
+   "ok": true,
+   "summary": "PASS — 9 raise-only checks passed, 0 failed",
+   "ms": 6698
+  },
+  {
+   "name": "impact simulator",
+   "ok": true,
+   "summary": "PASS — 6 impact-simulator checks passed, 0 failed",
+   "ms": 746
+  },
+  {
+   "name": "client outbox",
+   "ok": true,
+   "summary": "PASS — 29 store checks passed, 0 failed",
+   "ms": 20
+  },
+  {
+   "name": "status board",
+   "ok": true,
+   "summary": "PASS — 18 status checks passed, 0 failed",
+   "ms": 21
+  },
+  {
+   "name": "contract",
+   "ok": true,
+   "summary": "PASS — 42 contract checks passed, 0 failed",
+   "ms": 27
+  },
+  {
+   "name": "wording (no false or overreaching claims)",
+   "ok": true,
+   "summary": "PASS — 0 banned phrases in 43 files; self-test 14 cases ok",
+   "ms": 44
+  },
+  {
+   "name": "read-back of life-critical words",
+   "ok": true,
+   "summary": "PASS — 19 read-back checks passed, 0 failed",
+   "ms": 58
+  },
+  {
+   "name": "recordings intake (consent gate)",
+   "ok": true,
+   "summary": "PASS — 8 intake checks passed, 0 failed",
+   "ms": 143
+  },
+  {
+   "name": "case slip (no promise, no surname)",
+   "ok": true,
+   "summary": "PASS — 9 slip checks passed, 0 failed",
+   "ms": 37
+  },
+  {
+   "name": "auth (login, pairing, scoped data)",
+   "ok": true,
+   "summary": "PASS — 66 auth checks passed, 0 failed",
+   "ms": 10098
+  },
+  {
+   "name": "auth attack regressions",
+   "ok": true,
+   "summary": "PASS — 57 adversarial auth checks passed, 0 failed",
+   "ms": 20599
+  },
+  {
+   "name": "two-browser journey (13 steps)",
+   "ok": true,
+   "summary": "PASS — 100 passed, 0 failed",
+   "ms": 149693
+  },
+  {
+   "name": "zero-reading audit (360x640)",
+   "ok": true,
+   "summary": "PASS — 12 passed, 0 failed",
+   "ms": 3777
+  },
+  {
+   "name": "Safety Bench page",
+   "ok": true,
+   "summary": "PASS — 22 passed, 0 failed",
+   "ms": 3505
+  },
+  {
+   "name": "pinned end-to-end browser test",
+   "ok": true,
+   "summary": "PASS — 25 passed, 0 failed",
+   "ms": 92990
+  }
+ ],
+ "allSuitesPass": true,
+ "failureCounts": {
+  "critical": 1,
+  "high": 11,
+  "medium": 9,
+  "low": 1
+ }
+}

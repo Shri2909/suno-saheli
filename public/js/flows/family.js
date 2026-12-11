@@ -10,17 +10,22 @@ import { newId } from "../shared/ids.js";
 import { ui } from "../ui.js";
 import { C } from "../config.js";
 import { prompt, fill } from "../voice/prompts.js";
+import { playHuman, humanClip } from "../voice/human.js";
 
 const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR" };
-const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
+const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY_SAFE", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
 /** An objection IS the barrier: "we'll see in the morning" = the family delays; money; vehicle. Saved as data. */
 const OBJ_BARRIER = { OBJ_MORNING: "family_refused", OBJ_MONEY: "money", OBJ_VEHICLE: "transport" };
+/** "haan, lekin ..." / "ठीक है पर ...": a yes with a condition. It is read back before it counts (V4 R-61, DRAFT). */
+const COND = /(लेकिन|मगर|पर\s|\bbut\b|lekin|magar|\bpar\b)/i;
 
 /**
  * Run the family step for a RED case.
  * @returns {Promise<"yes"|"refused"|"nobody"|"silent"|"call102">}
  */
 export async function runFamily({ caseId, signSlot, cfg, session, save, addr: knownAddr = null }) {
+  const secure = cfg?.mode === "secure";
+  const ashaId = cfg?.demoMother?.ashaId || "asha_rekha";
   const act = (type, detail) => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId, at: store.now(), type, by: "family", detail } }]);
   ui.level("RED");
   ui.screen("family");
@@ -52,23 +57,33 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
     ],
   });
   if (who.intent === "BUTTON" && who.slot === "call102") return "call102";
-  if (who.intent === "WHO_NOBODY") return "nobody";
+  if (who.intent === "WHO_NOBODY") { await act("family_nobody", { via: "tile_or_voice" }); return "nobody"; }
   addr = ADDR[who.intent] || null;
   if (addr) await engine.say(addr, {}, { speaker: "family" });
   return afterAddress();
 
   async function afterAddress() {
+  // 1b) an elder who cannot read must know HOW to answer before the question comes: REC3 (recorded, role-play) or the same words in text
+  if (document.body.dataset.simple === "1") { const h = await playHuman("REC3"); if (!h.ok) await engine.say("F_HOWTO", {}, { speaker: "family" }); }
   // 2) the danger, in the Mamta card's words
   await engine.say("F_DANGER", { sign: signSlot }, { speaker: "family" });
 
-  // 3) Rekha didi's own voice (the signature moment) — or the honest fallback, never a fake Rekha
-  let url = store.ashaMessageUrl("asha_rekha", cfg);
-  if (url && !(await audioExists(url))) url = null; // seeded file not recorded yet -> honest fallback line
+  // 3) HER OWN ASHA's recorded voice (the signature moment) — or the honest fallback, never a fake voice.
+  // Product mode asks the server for the newest message of the ASHA this phone is paired with; the open demo has Rekha's.
+  let url = null, meta = null, ashaName = cfg?.demoMother?.ashaName || null;
+  if (secure) {
+    try { const r = await fetch("/api/me/asha-clip", { cache: "no-store" }); if (r.ok) { const j = await r.json(); meta = j.clip; ashaName = j.ashaName || ashaName; url = meta ? (meta.src || `/api/clips/${meta.clipId}`) : null; } } catch { /* offline: the fallback line */ }
+  } else url = store.ashaMessageUrl(ashaId, cfg);
+  let rolePlay = false;
+  if (!url && secure) { const h = await humanClip("REC1"); if (h) { url = h.url; rolePlay = true; } }   // her ASHA has no recording: the labelled role-play one, else the text line
+  if (url && !(await audioExists(url))) url = null; // recording not there -> honest fallback line
+  const isSeedRekha = !secure || (url || "").includes("ASHA_REKHA_MSG");   // only the seeded role-play clip has known words on screen
   let played = false;
   if (url) {
-    await engine.say("F_ASHA_INTRO", {}, { speaker: "family" });
-    ui.speaker("asha_voice");
-    ui.line(fill(prompt("ASHA_REKHA_MSG"))); // her exact words on screen, word by word as she speaks
+    await engine.say(isSeedRekha ? "F_ASHA_INTRO" : "F_ASHA_INTRO_GENERIC", {}, { speaker: "family" });
+    ui.speaker("asha_voice", secure && !isSeedRekha && !rolePlay ? ashaName : null);
+    // her exact words on screen, word by word as she speaks (known only for the seeded clip); a real recording shows whose voice and when
+    ui.line(isSeedRekha ? fill(prompt("ASHA_REKHA_MSG")) : { hi: rolePlay ? "रिकॉर्ड किया हुआ संदेश (अभिनय की रिकॉर्डिंग)" : `${ashaName || "आशा दीदी"} की रिकॉर्ड की हुई आवाज़`, ro: "", en: `${rolePlay ? "A recorded message (role-play recording)" : (ashaName || "Your ASHA") + "'s recorded message"}${meta?.recordedAt ? " · " + new Date(meta.recordedAt).toLocaleDateString("en-IN") : ""}` });
     document.body.dataset.ashaVoice = "1";
     ui.karaoke(0);
     const r = await playUrl(url, { timeoutMs: C.REC_MAX_MS + 2000, onProgress: (p) => { ui.progress(p); ui.karaoke(p); } });
@@ -77,12 +92,15 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
     played = r.ok;
     act("asha_clip_played", { completed: !!r.completed, source: url.startsWith("/audio/") ? "seed" : "recorded", ok: r.ok });
   }
-  if (!played) await engine.say("F_ASHA_FALLBACK", {}, { speaker: "family" });
+  // a clip that exists but would not play is a technical failure (recorded, never counted as a refusal); no clip is just the honest fallback
+  if (url && !played) await act("family_step_failed", { reason: "clip_not_played" });
+  if (!played) await engine.say(secure ? "F_ASHA_FALLBACK_GENERIC" : "F_ASHA_FALLBACK", {}, { speaker: "family" });
 
   // 4) (full mode only) the firm line; in simple mode the danger line already says "now", Rekha says "102 is free"
   if (document.body.dataset.simple !== "1") await engine.say("F_FIRM", {}, { speaker: "family" });
   let refusals = session.refusals || 0;
   let first = true;
+  let condTries = 0;
   while (true) {
     const ans = await engine.ask(first ? "F_ASK" : "F_ASK_AGAIN", "G_FAM", {
       // first retry is a slow, louder repeat for an elder who did not catch it
@@ -95,7 +113,23 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
     });
     first = false;
     if (ans.intent === "BUTTON" && ans.slot === "call102") return "call102";
-    if (ans.intent === "FAMILY_YES") {
+    let yes = ans.intent === "FAMILY_YES";
+    if (yes && ans.words && COND.test(ans.words)) {
+      // "yes, but ...": never saved as a plain yes. Read it back; an unconfirmed condition is neither yes nor no, we ask again.
+      // After two unconfirmed conditions it counts as one refusal below (the case keeps escalating, nothing is lost).
+      if (condTries >= 2) yes = false;
+      else {
+        condTries++;
+        await act("family_conditional", { words: ans.words });
+        const rb = await engine.ask("F_COND_YES", "G_YN", { speaker: "family", allowStop: false, timeoutMs: C.FAMILY_LISTEN_MS, tiles: [
+          { value: "yes", intent: "YES", hi: "हाँ, अभी", en: "Yes, now", icon: "✅", key: "1", tone: "go" },
+          { value: "no", intent: "NO", hi: "नहीं", en: "No", icon: "❌", key: "2", tone: "stop" },
+        ], showTilesAtStart: true });
+        if (rb.intent === "BUTTON" && rb.slot === "call102") return "call102";
+        if (rb.intent !== "YES") continue;
+      }
+    }
+    if (yes) {
       document.body.dataset.answer = "yes";
       await act("family_yes", { via: ans.via });
       earcon("done");

@@ -46,7 +46,20 @@ export const config = () => cfg;
 // Per-viewer preference (captions language). localStorage may throw: always fall back to memory.
 const mem = {};
 export const prefs = {
-  get(key, dflt) { try { const v = localStorage.getItem(key); return v == null ? dflt : JSON.parse(v); } catch { return mem[key] ?? dflt; } },
-  set(key, val) { mem[key] = val; try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* memory only */ } },
+  /** This page's memory is the authoritative copy: every set() lands in it first, so it is never older than storage. Storage only seeds it
+   *  (first read after a reload). A phone whose storage fills up mid-journey therefore still sends every record that is waiting.
+   *  A copy is returned, so a caller can never change the memory by accident. */
+  get(key, dflt) {
+    if (Object.hasOwn(mem, key)) return JSON.parse(JSON.stringify(mem[key]));
+    try { const v = localStorage.getItem(key); if (v != null) { mem[key] = JSON.parse(v); return JSON.parse(v); } } catch { /* blocked */ }
+    return dflt;
+  },
+  /** Returns true when the value reached localStorage; false = memory only (it is lost if the page closes). */
+  set(key, val) { mem[key] = val; try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } },
   del(key) { delete mem[key]; try { localStorage.removeItem(key); } catch { /* ignore */ } },
+  /** Forget everything this app keeps on the phone (memory AND storage) whose key starts with the prefix. */
+  clearAll(prefix) {
+    for (const k of Object.keys(mem)) if (k.startsWith(prefix)) delete mem[k];
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch { /* blocked */ }
+  },
 };

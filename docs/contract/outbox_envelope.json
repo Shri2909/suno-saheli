@@ -1,0 +1,1 @@
+{"_status":"PROPOSED","states":["queued","sending","accepted","rejected","failed"],"example":{"id":"c_fixture01","kind":"cases","state":"rejected","reason":"bad level","attempts":2,"lastAttemptAt":5,"keptVisible":true}}

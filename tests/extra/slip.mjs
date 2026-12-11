@@ -1,0 +1,22 @@
+// R-82: the referral slip is a deterministic template: snapshot, no promise, no surname/phone field, never calls a case reached without a follow-up.
+import { buildSlip, SLIP_FOOTER } from "../../public/js/shared/slip.js";
+import fs from "node:fs";
+let passed = 0, failed = 0;
+const ok = (c, m, x) => { if (c) { passed++; console.log("  ✓ " + m); } else { failed++; console.log("  ✗ " + m + (x ? " — " + x : "")); } };
+const c = { id: "c_1", motherName: "Rinki", village: "Bakraur", months: 8, level: "RED", signs: ["bleeding"], reasons: ["SIGN_RED"], herWords: "khoon aa raha hai", createdAt: Date.UTC(2026, 11, 9, 20, 30) };
+const s1 = buildSlip({ case: c, actions: [{ type: "family_no" }], barriers: [{ type: "transport" }], followups: [] });
+const txt = JSON.stringify(s1);
+ok(s1.rows.length === 11 && s1.footer === SLIP_FOOTER && /not a medical record/.test(s1.footer) && /rules, not AI/.test(s1.footer), "the slip has 11 rows and the DRAFT / not-a-record / rules-not-AI footer");
+ok(JSON.stringify(buildSlip({ case: c, actions: [{ type: "family_no" }], barriers: [{ type: "transport" }] })) === txt, "deterministic: the same case gives the same slip");
+ok(/Not confirmed yet/.test(txt) && !/ASHA reported/.test(txt), "no follow-up: it never says she reached care");
+ok(/no vehicle/.test(txt) && /The family said no/.test(txt) && /a sign on the danger list/.test(txt), "family answer, barrier and the rule that fired are shown");
+const s2 = buildSlip({ case: c, followups: [{ reached: true, facility: "phc", at: 5 }] });
+ok(/ASHA reported: PHC/.test(JSON.stringify(s2)), "with a read-back facility it says 'ASHA reported', not 'confirmed'");
+ok(!/(will come|आऊँगी|आएँगे|within \d|minutes|वादा|promise|guarantee)/i.test(txt.replace(/not a medical record/g, "")), "the slip makes no promise of a time, a visit, money or a vehicle");
+const evil = buildSlip({ case: { ...c, motherName: "A".repeat(500), herWords: "x\ny".repeat(400), signs: ["nope"], reasons: ["<b>X</b>"] } });
+ok(evil.rows.every(([, v]) => v.length < 400 && !/\n/.test(v)), "long or odd fields are cut and flattened");
+const keys = new Set(s1.rows.map(([k]) => k.split(" · ")[0].toLowerCase()));
+ok(![...keys].some((k) => /surname|phone|mobile|address|aadhaar/.test(k)), "no surname, phone, address or ID field exists on the slip");
+ok(!/innerHTML/.test(fs.readFileSync("public/js/shared/slip.js", "utf8")), "the template builds data only (the page renders it with textContent)");
+console.log(failed ? `FAIL — ${passed} passed, ${failed} failed` : `PASS — ${passed} slip checks passed, 0 failed`);
+process.exit(failed ? 1 : 0);

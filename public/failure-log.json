@@ -1,0 +1,226 @@
+{
+ "generated": "2026-12-09",
+ "note": "Every entry is something that actually broke in this build and what now prevents it. Found by independent reviewers (agents that did not write the code), by the author's own tests, or by the first run of the adversarial set. Not a claim that nothing else is wrong.",
+ "entries": [
+  {
+   "id": "FL-01",
+   "severity": "critical",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "A phone with full or blocked storage lost a queued RED case silently",
+   "effect": "the screen said the report had reached the server when nothing was sent",
+   "fix": "this page's memory is now the authoritative copy; the case is sent and a banner says the phone cannot keep it",
+   "pinned_by": "store.mjs, journey.mjs (storage forced to fail)"
+  },
+  {
+   "id": "FL-02",
+   "severity": "high",
+   "phase": "Phase 2 re-check",
+   "found_by": "independent reviewer (same, second pass)",
+   "what": "My first fix for the above was incomplete: records queued AFTER storage started failing, including the family's answer, were dropped",
+   "effect": "a refusal or a 'yes' could vanish",
+   "fix": "memory is preferred over stored copy; copies returned",
+   "pinned_by": "store.mjs"
+  },
+  {
+   "id": "FL-03",
+   "severity": "high",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "A revoked mother's queued report could be sent under the next mother's session on the same phone",
+   "effect": "a case could be attributed to the wrong woman",
+   "fix": "outbox and saved session are keyed per paired mother; the server refuses a case written for another mother's id",
+   "pinned_by": "store.mjs, auth.mjs, journey.mjs"
+  },
+  {
+   "id": "FL-04",
+   "severity": "high",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "The re-pairing screen covered the whole page, including the 102 button",
+   "effect": "a woman with a danger sign could be blocked by a login screen",
+   "fix": "a compact top bar; verdict, family step and 102 stay usable",
+   "pinned_by": "journey.mjs"
+  },
+  {
+   "id": "FL-05",
+   "severity": "high",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "The 102 script gave the demo landmark and read a blank month for a real mother",
+   "effect": "wrong place told to a dispatcher",
+   "fix": "nothing is invented; an unknown month is not spoken",
+   "pinned_by": "journey.mjs (every line checked)"
+  },
+  {
+   "id": "FL-06",
+   "severity": "high",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "A mother could flood the store and evict another ASHA's real case",
+   "effect": "loss of someone else's case",
+   "fix": "per-session quota, per-mother and per-ASHA caps, capacity limits below the prune limit",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-07",
+   "severity": "high",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "Revoked or ended sessions kept receiving live data",
+   "effect": "a lost phone leaked live cases",
+   "fix": "streams re-checked on every event and every 5 seconds",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-08",
+   "severity": "high",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "30 wrong pairing codes in 5 minutes blocked pairing for everyone",
+   "effect": "denial of service on the first step",
+   "fix": "wrong guesses are charged to the targeted ASHA only; five burn her live codes",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-09",
+   "severity": "high",
+   "phase": "Phase 1 re-check",
+   "found_by": "independent reviewer (second)",
+   "what": "A RED case could be rewritten as GREEN inside one batch of records",
+   "effect": "a dangerous case could look safe on the ASHA's screen",
+   "fix": "a level can never be lowered, including inside a batch",
+   "pinned_by": "auth_attack.mjs (mutation checked)"
+  },
+  {
+   "id": "FL-10",
+   "severity": "high",
+   "phase": "Phase 1 re-check",
+   "found_by": "independent reviewer (second)",
+   "what": "A flood across many mothers of one ASHA still evicted another ASHA's case",
+   "effect": "loss of someone else's case",
+   "fix": "the ASHA's total counts all her mothers; 50 mothers per ASHA; soft capacity limits",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-11",
+   "severity": "high",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "An ASHA could attach a case to another ASHA's mother or to a mother who declined sharing",
+   "effect": "consent and ownership bypass",
+   "fix": "ownership and consent are checked for ASHA writes",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-12",
+   "severity": "medium",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "A corrupt auth file was silently treated as empty and overwritten",
+   "effect": "every login and pairing would be destroyed",
+   "fix": "fail closed: a copy is kept, logins refused, nothing overwritten",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-13",
+   "severity": "medium",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "The first X-Forwarded-For entry (client-controlled) was trusted behind a proxy",
+   "effect": "rate limits could be dodged",
+   "fix": "the last entry (our proxy's) is used",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-14",
+   "severity": "medium",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "A locked account answered differently from an unknown one",
+   "effect": "anyone could discover which ids exist",
+   "fix": "identical answers and timing",
+   "pinned_by": "auth_attack.mjs"
+  },
+  {
+   "id": "FL-15",
+   "severity": "medium",
+   "phase": "Phase 1",
+   "found_by": "independent reviewer",
+   "what": "The provisioning tool and the server lost each other's writes",
+   "effect": "users and mothers vanished",
+   "fix": "a lock file and a re-read on every change",
+   "pinned_by": "auth_attack.mjs (mutation checked)"
+  },
+  {
+   "id": "FL-16",
+   "severity": "medium",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "Two tabs on one phone could send a queued case under the other mother's login; 'Delete my data' silently discarded an unsent report",
+   "effect": "cross-person send; silent data loss",
+   "fix": "the case carries its mother's id and the server refuses a mismatch; a second tap is required while a report is unsent",
+   "pinned_by": "auth.mjs, journey.mjs"
+  },
+  {
+   "id": "FL-17",
+   "severity": "medium",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "The mother's status board lit stages that did not happen (one case's acknowledgement lit another's; any follow-up lit 'confirmed')",
+   "effect": "she could be told her ASHA confirmed care that was never confirmed",
+   "fix": "the board is a pure function of this case's facts",
+   "pinned_by": "status.mjs (mutation checked)"
+  },
+  {
+   "id": "FL-18",
+   "severity": "medium",
+   "phase": "Phase 2",
+   "found_by": "independent reviewer",
+   "what": "Barrier replies said 'Rekha didi will talk to you' for every ASHA",
+   "effect": "a promise of contact, and the wrong name",
+   "fix": "promise-free text lines",
+   "pinned_by": "journey.mjs (every line checked)"
+  },
+  {
+   "id": "FL-19",
+   "severity": "high",
+   "phase": "Phase 2.5",
+   "found_by": "first run of the 92 adversarial cases",
+   "what": "Two opening sentences ended GREEN: 'I can't see properly and my head is splitting' and 'sab theek hai bas thoda sa dard'",
+   "effect": "a danger sign could be lost if she answers NO to everything after",
+   "fix": "additive phrases (FD-20), each with a new golden",
+   "pinned_by": "adversarial.mjs, raise-only.mjs"
+  },
+  {
+   "id": "FL-20",
+   "severity": "medium",
+   "phase": "Phase 2.5",
+   "found_by": "my own raise-only test, before commit",
+   "what": "My first phrase additions lowered results: a hedge swallowed the word 'dard' a belly-pain rule needs (a RED fell to YELLOW), and 'had a fit' made its own denial lower a result",
+   "effect": "the change would have made some inputs look safer",
+   "fix": "the hedge was rewritten and the 'had a fit' phrases were withdrawn (an open under-triage, A-13, is reported instead)",
+   "pinned_by": "raise-only.mjs"
+  },
+  {
+   "id": "FL-21",
+   "severity": "medium",
+   "phase": "Phase 1-2",
+   "found_by": "independent reviewers",
+   "what": "My own tests missed deliberately broken versions of the code: three, then three, then four",
+   "effect": "tests that look green but would not catch a regression",
+   "fix": "tests added until each broken version is caught",
+   "pinned_by": "mutation runs recorded in BUILD_LOG"
+  },
+  {
+   "id": "FL-22",
+   "severity": "low",
+   "phase": "Phase 0-2",
+   "found_by": "independent reviewers",
+   "what": "I overstated three things in my own documents (legacy mode 'byte-for-byte', pairing denial 'a few minutes', 'mutation checks prove coverage')",
+   "effect": "a reader would trust more than the evidence supports",
+   "fix": "corrected in the log and the contract",
+   "pinned_by": "BUILD_LOG corrections"
+  }
+ ]
+}

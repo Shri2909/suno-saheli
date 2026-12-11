@@ -39,11 +39,11 @@ const EXTRA = {
   bleeding: { kw: ["bleeding", "blood", "spotting", "bleed", "bled", "ब्लीडिंग", "ब्लड", "lahu", "रक्तस्राव", "raktsrav", "raktasrav"], ph: ["khoon gir", "khun gir", "khoon ja raha", "khoon nahi ruk", "खून नहीं रुक"] },
   headache: {
     kw: ["headache", "हेडेक", "हैडेक", "kapar", "कपार", "matha", "maatha", "माथा", "kapaar", "sir", "sar", "सिर", "head", "dard", "pain", "दर्द"],
-    ph: ["head ache", "head hurts", "head is hurting", "head pain", "my head hurts", "sir dard", "sar dard"],
+    ph: ["head ache", "head hurts", "head is hurting", "head pain", "my head hurts", "sir dard", "sar dard", "head is splitting", "head splitting", "splitting headache", "head is pounding", "head is bursting"],
   },
   blurred_vision: {
     kw: ["blurry", "blurred", "blur", "ब्लर", "dhundla", "dhundhla", "dhundh", "धुंधला", "धुंध"],
-    ph: ["vision blur", "can't see clearly", "cant see clearly", "spots in eyes", "flashing lights", "विज़न ब्लर", "dhundh lagat", "saaf nahi dikh", "saaf na lauke", "nai dekhai", "aankhon ke aage andhera", "aankh ke aage andhera", "andhera chha", "andhera dikh", "आँखों के आगे अंधेरा", "आंखों के आगे अंधेरा", "अंधेरा छा"],
+    ph: ["vision blur", "can't see clearly", "cant see clearly", "can't see properly", "cant see properly", "cannot see properly", "can't see well", "cant see well", "cannot see well", "is blurry", "is blurred", "are blurry", "are blurred", "spots in eyes", "flashing lights", "विज़न ब्लर", "dhundh lagat", "saaf nahi dikh", "saaf na lauke", "nai dekhai", "aankhon ke aage andhera", "aankh ke aage andhera", "andhera chha", "andhera dikh", "आँखों के आगे अंधेरा", "आंखों के आगे अंधेरा", "अंधेरा छा"],
   },
   fits: {
     kw: ["fits", "seizure", "convulsion", "fainted", "unconscious", "behosh", "बेहोश", "behoshi", "बेहोशी", "jhatka", "jhatke", "झटका", "झटके"],
@@ -56,7 +56,7 @@ const EXTRA = {
   },
   leaking: { kw: [], ph: ["water broke", "water break", "waters broke", "fluid leaking", "water bag", "paani ki thaili", "paani ke thaili", "thaili phat", "thaili phoot", "thaili fut", "paani toot gaya", "paani tut gaya", "pani toot gaya", "paani toot gayi", "thaili toot", "jhilli phat", "पानी टूट गया", "थैली फट"] },
   reduced_movement: {
-    kw: ["movement", "moving", "kicking", "harkat", "हरकत", "halchal", "हलचल", "hil*", "dol*", "hal"],
+    kw: ["movement", "moving", "kicking", "harkat", "हरकत", "halchal", "हलचल", "hil*", "dol*", "hal", "ghoom*"],
     ph: ["not moving", "stopped moving", "not kicking", "less movement", "no movement", "moving less", "हरकत बंद", "movement band", "cannot feel the baby", "cannot feel baby", "can't feel the baby", "cant feel the baby", "baby is not moving", "baby not moving", "do not feel the baby"],
   },
   swelling: { kw: ["swelling", "swollen", "sujan", "soojan", "सूजन", "ful*", "phool*", "फूल*", "फुल*"], ph: ["puffy face", "face swelling", "फेस पे सूजन"], ex: ["saans phool", "saans ful", "sans phool", "sans ful", "saans phul", "dam phool", "dam ful", "साँस फूल", "सांस फूल", "सास फूल"] },
@@ -110,9 +110,9 @@ export const ROUTES = [
 
 /** Severity markers for the three R-02 codes only (SEVERE_YELLOW; D12 §6, D08 §11.3). Same clause. */
 export const SEVERE_MARKERS = {
-  headache: ["bahut", "bahot", "tez", "tej", "fat*", "phat*", "bhayankar", "lagatar", "pirail", "severe", "very", "badly", "बहुत", "तेज", "फट*", "फाट*", "भयंकर", "लगातार"],
+  headache: ["bahut", "bahot", "tez", "tej", "fat*", "phat*", "bhayankar", "lagatar", "pirail", "severe", "very", "badly", "splitting", "pounding", "bursting", "unbearable", "बहुत", "तेज", "फट*", "फाट*", "भयंकर", "लगातार"],
   fever: ["tez", "tej", "high", "bahut", "bahot", "kanpkanpi", "kaanp*", "kamp*", "jaada", "jada", "103", "104", "तेज", "बहुत", "कंपकंपी", "काँप*"],
-  abdominal_pain: ["bahut", "bahot", "tez", "tej", "bhayankar", "lagatar", "patthar", "sakht", "fat*", "sahan", "bardasht", "upar", "severe", "very", "a lot", "बहुत", "तेज", "भयंकर", "लगातार", "पत्थर", "सख्त", "ja nahi raha", "nahi ja raha"],
+  abdominal_pain: ["bahut", "bahot", "tez", "tej", "bhayankar", "lagatar", "patthar", "sakht", "fat*", "sahan", "bardasht", "upar", "severe", "very", "a lot", "strong", "unbearable", "does not stop", "doesn't stop", "not stopping", "ruk nahi", "nahi ruk", "बहुत", "तेज", "भयंकर", "लगातार", "पत्थर", "सख्त", "ja nahi raha", "nahi ja raha"],
   breathless: ["lete", "baithe", "aaram", "chhaati", "chhati", "hoth", "rest", "lying", "chest", "लेटे", "बैठे", "छाती", "nahi aa rahi", "नहीं आ रही", "nahi le pa", "नहीं ले पा", "cannot", "seene", "सीने", "dard", "pain"],
   vomiting: ["continuous", "lagatar", "lagaataar", "bahut", "bahot", "tikta", "tik", "रुक नहीं", "लगातार", "बहुत", "kuch nahi tikta"],
 };
@@ -121,13 +121,16 @@ export const SEVERE_ESCALATES = new Set(Object.keys(SEVERE_MARKERS));
 const G = DATA.global;
 export const YES_WORDS = [...G.yes_words, "yes", "yeah", "ok", "okay"];
 export const NO_WORDS = [...G.no_words, "no", "nope"];
-export const UNSURE_WORDS = [...G.unsure_words, "don't know", "dont know", "not sure", "maybe"];
+// FD-20 (2026-12-09): "thoda sa" / "halka" (a little / mild) are hedges (YELLOW floor): never a sign, never negated, and they use no word that a sign rule needs (an earlier draft that included "dard" swallowed a belly-pain word and LOWERED a RED: caught by tests/extra/raise-only.mjs).
+export const UNSURE_WORDS = [...G.unsure_words, "don't know", "dont know", "not sure", "maybe", "bas thoda sa", "thoda sa", "halka", "थोड़ा सा", "हल्का"];
 export const NEGATIONS = G.negators;
 export const EN_NEGATORS = ["no", "not", "don't", "dont", "never", "without", "isn't", "isnt", "cannot"];
 export const NEG_EXCEPTIONS = [...(G.global_negation_exceptions || []), "ja nahi raha", "ja nahi rahi", "saans nahi aa rahi", "sans nahi aa rahi", "saans nahi aa raha", "साँस नहीं आ रही", "सांस नहीं आ रही", "jaan nahi", "hosh nahi",
   // "won't stop" / "can't breathe" style: the negator describes the sign, it does not deny it
   "nahi ruk", "ruk nahi", "nahi ruk raha", "nahi ruk rahi", "band nahi ho raha", "band nahi ho rahi", "nahi le pa", "le nahi pa", "nahi le paa",
-  "नहीं रुक", "रुक नहीं", "बंद नहीं हो", "नहीं ले पा"];
+  "नहीं रुक", "रुक नहीं", "बंद नहीं हो", "नहीं ले पा",
+  // FD-20 (2026-12-09), English parallels: "does not stop" describes the sign
+  "does not stop", "doesn't stop", "not stopping", "will not stop", "won't stop", "cannot stop", "can't stop", "has not stopped", "hasn't stopped", "have not stopped", "haven't stopped", "not stopped", "nahi ruka", "nahi ruki", "ruka nahi", "ruki nahi"];
 /** Stoplist: never a keyword, never fuzzy (D08 §9.1). */
 export const STOPLIST = ["gaya", "gayi", "gaye", "gai", "hua", "hui", "aya", "aaya", "aayi", "ayi", "jata", "jati", "jate", "lag", "laga", "lagta", "lagti", "pad", "men", "main", "mai", "hun", "hoon", "hu", "ek", "yeh", "ye", "vo", "wo", "hai", "he", "ha", "na", "nahi", "nahin", "sab", "me", "mein", "se", "ka", "ki", "ke", "ko", "bhi", "to", "aur", "par", "ho", "raha", "rahi", "rahe", "tha", "thi", "kya", "koi", "kuch", "ab", "bas", "ji", "didi", "is", "the", "a", "my", "i", "am", "and", "since", "an", "ba", "hey"];
 /** Clause split words (always) and conditional ones (only when the next token is a subject noun). */

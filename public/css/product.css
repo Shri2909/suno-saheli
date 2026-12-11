@@ -1,0 +1,104 @@
+/* Suno Saheli: product-mode styles (V4 Phase 2). New file: app.css stays untouched. Calm indigo on cream; red/amber/green are for verdicts only. */
+.c-demo102-band { margin: 0; padding: 6px 12px; text-align: center; font: 700 14px/1.3 system-ui, sans-serif; letter-spacing: .02em; color: #2E3A8C; background: #EEF0FA; border-bottom: 2px solid #2E3A8C; }
+.c-demo102 { display: block; margin-top: 4px; font: 700 12px/1.25 system-ui, sans-serif; letter-spacing: .02em; opacity: .95; }
+.c-dialler__label { display: block; margin-top: 6px; font: 700 14px/1.3 system-ui, sans-serif; letter-spacing: .02em; }
+.c-demo-ribbon { position: sticky; top: 0; z-index: 30; margin: 0; padding: 4px 10px; text-align: center; font: 700 13px/1.3 system-ui, sans-serif; color: #2E3A8C; background: repeating-linear-gradient(135deg, #EEF0FA 0 14px, #DDE1F5 14px 28px); border-bottom: 1px solid #2E3A8C; }
+
+/* the mother's status board: three honest stages */
+.c-sb { list-style: none; margin: 12px auto; padding: 0; max-width: 34rem; display: grid; gap: 8px; }
+.c-sb[hidden] { display: none; }
+.c-sb__step { display: grid; grid-template-columns: 2rem 1fr; column-gap: 8px; align-items: center; padding: 10px 12px; border: 2px solid #C9CCE3; border-radius: 12px; background: #fff; color: #555; }
+.c-sb__step.is-on { border-color: #2E3A8C; color: #1C1917; background: #F3F4FC; }
+.c-sb__step.is-warn { border-color: #1C1917; color: #1C1917; background: #FFF6D6; }
+.c-sb__mark { grid-row: span 2; font-size: 20px; text-align: center; color: #2E3A8C; }
+.c-sb__hi { font-size: 18px; font-weight: 700; }
+.c-sb__en { font-size: 14px; opacity: .85; }
+
+/* login / pairing gate (secure mode) */
+.c-gate { position: fixed; inset: 0; z-index: 60; overflow: auto; padding: 20px 16px 40px; background: #FBF8F3; color: #1C1917; }
+.c-gate__card { margin: 0 auto; max-width: 30rem; display: grid; gap: 14px; }
+.c-gate__h { margin: 8px 0 0; font-size: 26px; line-height: 1.3; color: #2E3A8C; }
+.c-gate__p { margin: 0; font-size: 18px; line-height: 1.5; }
+.c-gate__en { display: block; font-size: 14px; opacity: .8; }
+.c-gate__asha { display: grid; gap: 8px; }
+.c-gate__tile { display: grid; text-align: left; padding: 14px 16px; min-height: 56px; border: 2px solid #2E3A8C; border-radius: 14px; background: #fff; font: 700 18px/1.3 system-ui, sans-serif; color: #1C1917; cursor: pointer; }
+.c-gate__tile[aria-pressed="true"] { background: #2E3A8C; color: #fff; }
+.c-gate__tile small { font-weight: 400; font-size: 14px; }
+.c-gate__input { min-height: 64px; padding: 10px 14px; border: 2px solid #2E3A8C; border-radius: 14px; font: 700 28px/1 ui-monospace, monospace; letter-spacing: .3em; text-align: center; background: #fff; }
+.c-gate__go { min-height: 64px; border: 0; border-radius: 14px; background: #2E3A8C; color: #fff; font: 700 20px/1.2 system-ui, sans-serif; cursor: pointer; }
+.c-gate__err { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF6D6; border: 2px solid #1C1917; font-size: 17px; }
+.c-gate__err[hidden] { display: none; }
+
+/* product mode: the judge furniture never appears on a mother's or an ASHA's real screen (V4 NEW-3) */
+body[data-product="1"] :is(.c-roles, #loop-rail, #status, #caption, .c-hero, #asha-pane, #engine-chip, .c-foot__link, #btn-demo, .c-menu__grid, .c-menu > .c-menu__title:first-of-type) { display: none !important; }
+
+/* ASHA: her mothers and the pairing code */
+.c-mothers { margin: 12px 0; padding: 12px; border: 2px solid #C9CCE3; border-radius: 14px; background: #fff; }
+.c-mothers__h { margin: 0 0 8px; font-size: 20px; color: #2E3A8C; }
+.c-mothers__row { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid #E5E7F3; }
+.c-mothers__who { font-size: 18px; font-weight: 700; }
+.c-mothers__code { margin: 0; font-size: 16px; }
+.c-mothers__digits { font: 700 34px/1 ui-monospace, monospace; letter-spacing: .25em; color: #2E3A8C; }
+.c-mothers__note { margin: 8px 0 0; font-size: 14px; opacity: .8; }
+
+.c-reauth { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #FFF6D6; border-bottom: 2px solid #1C1917; font-size: 14px; line-height: 1.25; }
+.c-reauth .c-btn { flex: none; min-height: 44px; padding: 4px 10px; font-size: 14px; }
+.c-gate__911 { padding: 8px 10px; border: 2px solid #2E3A8C; border-radius: 10px; background: #EEF0FA; font-weight: 700; }
+.c-card__meta { overflow-wrap: anywhere; }
+
+/* ---- Safety Bench (/safety) ---- */
+.c-bench { max-width: 52rem; margin: 0 auto; padding: 12px 14px 60px; display: grid; gap: 18px; font-size: 17px; line-height: 1.5; color: #1C1917; }
+.c-bench__title { margin: 0; font-size: 34px; color: #2E3A8C; }
+.c-bench__lead { margin: 6px 0 0; font-size: 19px; }
+.c-bench__label { margin: 8px 0 0; padding: 8px 10px; border: 2px solid #2E3A8C; border-radius: 10px; background: #EEF0FA; font-weight: 700; font-size: 15px; }
+.c-bench__sec { padding: 14px; border: 2px solid #C9CCE3; border-radius: 14px; background: #fff; display: grid; gap: 10px; }
+.c-bench__h { margin: 0; font-size: 22px; color: #2E3A8C; }
+.c-bench__sub { margin: 0; font-size: 15px; opacity: .85; }
+.c-bench__form { display: grid; gap: 8px; }
+.c-bench__input { min-height: 56px; padding: 8px 12px; border: 2px solid #2E3A8C; border-radius: 12px; font-size: 18px; }
+.c-bench__select { min-height: 48px; padding: 4px 8px; border: 2px solid #C9CCE3; border-radius: 10px; font-size: 16px; }
+.c-bench__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.c-bench__card { padding: 12px; border: 2px solid #1C1917; border-radius: 12px; display: grid; gap: 8px; }
+.c-bench__verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; font-weight: 700; }
+.c-bench__verdict--RED { background: #C62828; color: #fff; }
+.c-bench__verdict--YELLOW { background: #F9C440; color: #1C1917; }
+.c-bench__verdict--GREEN { background: #2E7D32; color: #fff; }
+.c-bench__shape { font-size: 28px; }
+.c-bench__word { font-size: 22px; }
+.c-bench__en { font-size: 15px; font-weight: 400; }
+.c-bench__said { margin: 0; }
+.c-bench__said mark { background: #FFE08A; padding: 0 2px; border-radius: 3px; }
+.c-bench__why { margin: 0; padding-left: 20px; }
+.c-bench__line { margin: 2px 0; font-size: 17px; }
+.c-bench__line.is-ok { color: #1B5E20; }
+.c-bench__line.is-bad { color: #B71C1C; font-weight: 700; }
+.c-bench__details { border: 1px solid #C9CCE3; border-radius: 10px; padding: 6px 10px; }
+.c-bench__details summary { cursor: pointer; font-weight: 700; }
+.c-bench__sev--critical summary, .c-bench__sev--high summary { color: #B71C1C; }
+.c-bench__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.c-bench__table td { border-top: 1px solid #E5E7F3; padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; }
+.c-bench__dl { margin: 6px 0 0; display: grid; grid-template-columns: 8rem 1fr; gap: 2px 8px; font-size: 15px; }
+.c-bench__dl dt { font-weight: 700; } .c-bench__dl dd { margin: 0; overflow-wrap: anywhere; }
+.c-bench__q { padding: 10px; border: 1px solid #C9CCE3; border-radius: 10px; display: grid; gap: 4px; }
+.c-bench__qh { margin: 0; font-weight: 700; }
+.c-bench__impact { margin: 0; font-size: 15px; background: #F3F4FC; padding: 6px 8px; border-radius: 8px; }
+.c-bench__tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 2px solid #1C1917; justify-self: start; }
+.c-bench__tag--pending { background: #FFF6D6; }
+.c-bench__counts { margin: 0; font-weight: 700; }
+.c-bench__limits { margin: 0; padding-left: 20px; }
+
+/* the ear: replay, always in reach (zero-reading standard Z1) */
+.c-ear { min-width: 56px; min-height: 56px; border: 2px solid #2E3A8C; border-radius: 28px; background: #fff; font-size: 26px; cursor: pointer; }
+.c-sb { cursor: pointer; }
+
+/* R-82 referral slip: an overlay on screen, the only thing printed on paper */
+.c-slip { position: fixed; inset: 0; z-index: 80; background: rgba(28,25,23,.55); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 12px; }
+.c-slip__sheet { background: #fff; color: #1c1917; max-width: 560px; width: 100%; border-radius: 12px; padding: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+.c-slip__h { font-size: 20px; margin: 0 0 8px; }
+.c-slip__dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 2px; }
+.c-slip__dl dt { font-size: 14px; color: #57534e; margin-top: 8px; }
+.c-slip__dl dd { margin: 0; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.c-slip__foot { font-size: 14px; border-top: 1px dashed #a8a29e; padding-top: 8px; margin: 12px 0; }
+.c-slip__bar { display: flex; gap: 8px; flex-wrap: wrap; }
+@media print { body > *:not(#slip-overlay) { display: none !important; } .c-slip { position: static; background: none; padding: 0; } .c-slip__sheet { box-shadow: none; max-width: none; } .c-slip__bar { display: none; } }
+.c-foot__link { display: inline-flex; align-items: center; min-height: 48px; }

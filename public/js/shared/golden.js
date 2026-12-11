@@ -71,6 +71,15 @@ export const GOLDEN = [
   {"id":"g68","dialect":"noisy","text":"सास फूल रही है","answers":{"group":"NO"},"expect":"YELLOW","expectSigns":["breathless"]},
   {"id":"g69","dialect":"noisy","text":"पेट ... हम्म","expect":"YELLOW","expectSigns":[]},
   {"id":"g70","dialect":"noisy","text":"","answers":{"group":"UNSURE"},"expect":"YELLOW","expectSigns":[]},
+  // ---- FD-20 additions (2026-12-09): ADDITIVE goldens for additive, raise-only phrase additions; g01..g70 are unchanged. SIMULATED, team-written, not clinician-reviewed.
+  {"id":"g71","dialect":"english","text":"I can't see properly and my head is splitting","answers":{"group":"NO"},"expect":"RED","expectSigns":["headache","blurred_vision"]},
+  // g72 ("I had a fit this morning") was withdrawn the same day: its phrase made a denial ("had a fit nahi") lower a result, which the strict raise-only test forbids. OPEN founder decision (see docs/LEXICON_ADDITIONS.md).
+  {"id":"g73","dialect":"hindi","text":"pet mein bachcha ghoom nahi raha","answers":{"group":"NO"},"expect":"RED","expectSigns":["reduced_movement"]},
+  // g74 ("dard har kuch minute mein uth raha hai") was withdrawn 9 Dec after the independent review (D1): the regular-interval phrases let a denial lower YELLOW to GREEN, so they were removed from the lexicon. OPEN founder decision (docs/LEXICON_ADDITIONS.md).
+  {"id":"g75","dialect":"english","text":"a strong pain in my stomach that does not stop","answers":{"group":"NO"},"expect":"RED","expectSigns":["abdominal_pain"]},
+  {"id":"g76","dialect":"hindi","text":"sab theek hai bas thoda sa dard","answers":{"group":"NO"},"expect":"YELLOW","expectSigns":[]},
+  {"id":"g77","dialect":"english","text":"the bleeding has not stopped","answers":{"group":"NO"},"expect":"RED","expectSigns":["bleeding"]},
+  {"id":"g78","dialect":"english","text":"my vision is blurry","answers":{"group":"NO"},"expect":"RED","expectSigns":["blurred_vision"]},
 ];
 
 const DEFAULT_MONTHS = 8; // DEMO_MOTHER.months

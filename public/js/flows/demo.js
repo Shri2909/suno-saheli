@@ -79,7 +79,7 @@ export async function runDemo() {
     ui.caption("Now the voice this family trusts: **Rekha didi, their own ASHA** — recorded in daylight, for exactly this night.");
     if (!(await until(() => line().includes("ले जाएँगे") && !!document.querySelector('.c-tile[data-value="yes"]'), 60000))) return;
     await afterSpeech(700);
-    ui.caption("\"We'll see in the morning.\" At Patna Medical College, **81%** of emergencies had a delay — most often **deciding** to go.");
+    ui.caption("\"We'll see in the morning.\" At Patna Medical College, **81%** of emergencies had a delay — **reaching** the facility 56%, **deciding** to go 47%.");
     await speakAs("ROLE_SAAS_NO", "अरे, सुबह दिखा देंगे। रात में कहाँ जाओगी?");
     await sleep(800);
     ui.caption("Saheli answers the objection — 102 comes at night too, and it's free. The reason is saved for Rekha.");

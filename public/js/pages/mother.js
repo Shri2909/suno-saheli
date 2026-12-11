@@ -5,18 +5,46 @@ import { setSuppressListen } from "../voice/earcons.js";
 import { store } from "../store.js";
 import { ui } from "../ui.js";
 import { createMother } from "../flows/mother.js";
+import { engine } from "../flows/engine.js";
 import { unlock } from "../voice/audio.js";
+import { secureBoot, sessionLost } from "./secure.js";
 
 const cfg = await loadConfig();
+const me = await secureBoot("mother", cfg);   // legacy: {legacy:true}; secure: her session, or the pairing screen (never returns)
+if (cfg.mode === "secure") {
+  // product mode: the mother is the person the ASHA enrolled, not the demo mother. A null month stays null (unknown = the careful path).
+  cfg.demoMother = { name: me.mother?.firstName || me.name, village: me.mother?.village || "", months: me.mother?.months ?? null, ashaId: me.ashaId, ashaName: me.ashaName || "आशा दीदी", landmark: "", speechOk: me.mother?.consent?.speech_processing === true };
+  cfg.me = me; cfg.justPaired = !!me.justPaired;
+  store.owner = me.motherId;   // her outbox is hers alone (a re-paired phone never sends the previous mother's records)
+  const foot = document.querySelector(".c-foot__en");
+  if (foot) foot.textContent = "A first-check helper, not a diagnosis. Demo: all people are fictional · her consent was recorded at enrolment (DRAFT wording, not legally reviewed) · 102 is simulated.";
+}
 ui.init();
 await store.init("mother");
 await detect();
 setSuppressListen(caps.android);
-const refreshBanners = () => ui.banners(activeBanners(), BANNERS);
+// the ear: hear the last thing again (always visible in product mode); the status board reads itself aloud when tapped (flows/mother.js)
+// R-94: text size for elders (three steps, remembered on this phone). Body text only; targets stay >= 56 px.
+  { const sizes = [17, 20, 24], key = "suno.textsize"; let n = Number(prefs.get(key, 0)) || 0; const btn = document.getElementById("size-toggle");
+    const apply = () => { document.body.style.fontSize = sizes[n] + "px"; if (btn) btn.dataset.size = String(n); };
+    apply(); btn?.addEventListener("click", () => { n = (n + 1) % sizes.length; prefs.set(key, n); apply(); }); }
+if (cfg.mode === "secure") {
+  const ear = document.getElementById("btn-ear");
+  if (ear) { ear.hidden = false; ear.addEventListener("click", () => { unlock(); engine.repeat(); }); }
+}
+const refreshBanners = () => {
+  const list = activeBanners(), sm = store.summary();
+  if (!sm.storageOk) list.push("storage_failed");        // the phone could not keep her report: say so
+  if (sm.rejected) list.push("outbox_rejected");         // the server refused something: never hide it
+  else if (sm.queued) list.push("outbox_pending");
+  ui.banners(list, BANNERS);
+};
 refreshBanners();
 ui.sync(store.online ? "ok" : "pending");
 store.on((e) => {
   if (e.type === "offline" || e.type === "online") { caps.online = e.type === "online"; refreshBanners(); ui.sync(store.online ? "ok" : "pending"); }
+  if (["local", "flushed", "rejected", "storage_failed", "storage_ok"].includes(e.type)) refreshBanners();
+  if (e.type === "auth" && cfg.mode === "secure") sessionLost("mother", cfg);
   if (e.type === "reset") ui.toast("डेमो रीसेट हुआ", "Demo was reset");
 });
 document.getElementById("version").textContent = `v${cfg.version}`;
@@ -66,8 +94,16 @@ const paintLang = () => {
 paintLang();
 
 // privacy: delete everything this phone keeps (session, outbox, preferences)
+let deleteArmed = 0;
 $("btn-delete")?.addEventListener("click", () => {
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith("suno.")) localStorage.removeItem(k); sessionStorage.clear(); } catch { /* storage blocked */ }
+  // a report that has not reached the server would be lost for good: say so, and require a second tap within 8 seconds
+  if (store.summary().queued > 0 && Date.now() - deleteArmed > 8000) {
+    deleteArmed = Date.now();
+    ui.toast("एक बात अभी भेजी नहीं गई — मिटाने पर वह खो जाएगी। फिर दबाइए।", "A report has NOT been sent yet and will be lost. Tap again to delete.");
+    return;
+  }
+  prefs.clearAll("suno.");   // memory and storage both: nothing of hers is left on this phone
+  try { sessionStorage.clear(); } catch { /* storage blocked */ }
   ui.toast("इस फ़ोन से मिटा दिया", "Deleted from this phone");
   setTimeout(() => location.assign("/?app=1"), 900);
 });
@@ -80,7 +116,7 @@ const intro = $("intro");
 const runScn = async (name) => { unlock(); (await import("../flows/demo.js")).runScenario(name); };
 let seenIntro = false;
 try { seenIntro = sessionStorage.getItem("suno.intro") === "1"; } catch { /* blocked */ }
-const showIntro = document.body.dataset.simple === "1" && !params.get("app") && (scn || !seenIntro);
+const showIntro = cfg.mode !== "secure" && document.body.dataset.simple === "1" && !params.get("app") && (scn || !seenIntro);
 if (!caps.stt || !caps.secure) $("intro-try-sub").textContent = "Live voice needs Chrome or Edge on localhost/https — tap or type here instead";
 if (showIntro) {
   if (scn && scn !== "story") {

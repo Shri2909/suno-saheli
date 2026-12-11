@@ -1,0 +1,1 @@
+{"_status":"CURRENT","records":[{"kind":"cases","data":{"id":"c_fixture01","createdAt":1,"updatedAt":1,"motherName":"FICTIONAL","village":"FICTIONAL","months":8,"ashaId":"asha_rekha","level":"RED","signs":["bleeding"],"herWords":"FICTIONAL TEST","demo":true}},{"kind":"actions","data":{"id":"a_fixture01","caseId":"c_fixture01","at":2,"type":"family_no","by":"family"}}]}

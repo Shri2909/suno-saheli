@@ -18,6 +18,9 @@ export const BANNERS = {
   no_stt: { hi: "इस ब्राउज़र में बोलकर नहीं चलेगा — Chrome में खोलिए, या तस्वीर दबाइए।", en: "Voice input isn't supported here — open in Chrome, or tap a picture." },
   mic_denied: { hi: "माइक बंद है — ऊपर 🔒 दबाकर Allow कीजिए, या तस्वीर दबाइए।", en: "The mic is blocked — click 🔒 above and Allow, or tap a picture." },
   offline: { hi: "इंटरनेट नहीं है — मैं सुन नहीं पा रही। बटन दबाइए।", en: "No internet, so I can't hear you — please use the buttons." },
+  outbox_pending: { hi: "आपकी बात फ़ोन में सुरक्षित है। नेटवर्क आते ही जाएगी। तब तक 102 (डेमो: असली कॉल नहीं)।", en: "Saved on this phone. It will be sent when the network returns. (102 here is a demo: no call is placed.)" },
+  outbox_rejected: { hi: "भेजने में दिक्कत है — कुछ बात सर्वर ने नहीं ली। अपनी आशा दीदी को बताइए।", en: "There was a problem: the server did not accept something you sent. Tell your ASHA." },
+  storage_failed: { hi: "फ़ोन में सुरक्षित नहीं रख पा रहे। नेटवर्क आने तक यह पन्ना बंद मत कीजिए।", en: "This phone cannot keep your report. Do not close this page until the network returns." },
   no_voice: { hi: "इस कंप्यूटर में हिंदी आवाज़ नहीं है — हर बात यहाँ लिखी दिखेगी।", en: "No Hindi voice on this computer — every line is shown as text." },
 };
 

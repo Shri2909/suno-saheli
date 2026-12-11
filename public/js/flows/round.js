@@ -7,8 +7,12 @@ import { newId } from "../shared/ids.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
 import { hasAction, riskSort, caseStatus, escalationsFor, incentiveFor, hoursAgo } from "../shared/caselogic.js";
 import { ui } from "../ui.js";
+import { config } from "../config.js";
 
-export const ASHA_ID = "asha_rekha";
+// Who is using this screen. The open demo is Rekha; in product mode asha.js sets the logged-in ASHA (live bindings: importers see the change).
+export let ASHA_ID = "asha_rekha";
+export let ASHA_NAME = { hi: "रेखा", en: "Rekha" };
+export function setAsha(id, name) { ASHA_ID = id; if (name) ASHA_NAME = { hi: name, en: name }; }
 export const FACILITY = { phc: ["PHC", "PHC"], chc: ["CHC", "CHC"], sdh: ["अनुमंडल अस्पताल", "Sub-divisional hospital"], district_hospital: ["सदर अस्पताल", "District hospital"], medical_college: ["मेडिकल कॉलेज", "Medical college"], private: ["निजी", "Private"], other: ["दूसरी जगह", "Other facility"] };
 export const BARRIER = { money: ["पैसे नहीं", "No money"], transport: ["गाड़ी नहीं", "No vehicle"], family_refused: ["घर वाले मना", "Family refused"], no_one_home: ["घर पर कोई नहीं", "No one home"], fear: ["डर", "Afraid"], other: ["दूसरी वजह", "Other reason"] };
 const TIP = { money: "A_TIP_MONEY", transport: "A_TIP_TRANSPORT", family_refused: "A_TIP_FAMILY", no_one_home: "A_TIP_NOONE", fear: "A_TIP_FEAR", other: "A_TIP_OTHER" };
@@ -49,13 +53,26 @@ export async function closeCase(c) {
           { value: "phc", intent: "FACILITY", slot: "phc", hi: "PHC", en: "Primary health centre", icon: "🏥", key: "1" },
           { value: "chc", intent: "FACILITY", slot: "chc", hi: "CHC", en: "Community health centre", icon: "🏥", key: "2" },
           { value: "district_hospital", intent: "FACILITY", slot: "district_hospital", hi: "सदर अस्पताल", en: "District hospital", icon: "🏨", key: "3" },
-          { value: "other", intent: "FACILITY", slot: "other", hi: "दूसरी जगह", en: "Other facility", icon: "📍", key: "4" },
+          // "other" needs a typed name; that screen is not built yet, so product mode offers only the named facilities (honest, not a dead end)
+          ...(config()?.mode === "secure" ? [] : [{ value: "other", intent: "FACILITY", slot: "other", hi: "दूसरी जगह", en: "Other facility", icon: "📍", key: "4" }]),
         ],
         showTilesAtStart: true,
       });
       facility = f.intent === "FACILITY" ? f.slot : null;
       if (!facility) return "open"; // no facility named -> the case stays open (APPROVED_IDEA §9 inversion)
     }
+    // READ-BACK before anything closes (N2): she must hear and confirm "name, facility". "pahunch gayi nahi" can be heard as REACHED,
+    // so the words alone never close a case. Anything but a clear yes leaves it open and writes nothing.
+    const fac = txt(...(FACILITY[facility] || [facility, facility]));
+    const rb = await engine.ask("A_READBACK_CLOSE", "G_YN", {
+      slots: { name, facility: fac }, speaker: "saheli", allowStop: false,
+      tiles: [
+        { value: "yes", intent: "YES", hi: "हाँ, सही", en: "Yes, correct", icon: "✅", key: "1", tone: "go" },
+        { value: "no", intent: "NO", hi: "नहीं", en: "No", icon: "❌", key: "2", tone: "stop" },
+      ],
+      showTilesAtStart: true,
+    });
+    if (rb.intent !== "YES") return "open";
     await store.putMany([{ kind: "followups", data: { id: newId("f", now()), caseId: c.id, at: now(), reached: true, facility, by: ASHA_ID, words: a.words || "" } }]);
     earcon("done");
     await engine.say("A_CLOSED", { name, facility: txt(...FACILITY[facility]) });
@@ -87,7 +104,7 @@ export async function runRound() {
   if (!queue.length) { await engine.say("A_ROUND_EMPTY"); return; }
   const red = queue.filter((c) => c.level === "RED").length;
   const esc = queue.filter((c) => escalationsFor(store.state, c.id).length).length;
-  await engine.say("A_ROUND_START", { asha: txt("रेखा", "Rekha"), n: String(queue.length), red: String(red), esc: String(esc) });
+  await engine.say("A_ROUND_START", { asha: txt(ASHA_NAME.hi, ASHA_NAME.en), n: String(queue.length), red: String(red), esc: String(esc) });
   let closed = 0;
   for (const [i, c] of queue.entries()) {
     document.querySelector(`[data-case="${c.id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });

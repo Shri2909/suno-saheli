@@ -17,8 +17,11 @@ import { parse } from "../shared/nlu.js";
 import { store } from "../store.js";
 import { ui, iconFor } from "../ui.js";
 import { C, prefs } from "../config.js";
+import { boardStages, boardSpeech } from "./status.js";
+import { playHuman } from "../voice/human.js";
+import { needsReadback, resolveReadback } from "../shared/readback.js";
 
-const SESSION_KEY = "suno.session.mother";
+const LEGACY_SESSION_KEY = "suno.session.mother";
 /** Words that mean "nothing is wrong / just asking": a clear answer, never treated as unclear speech. */
 const FINE = ["सब ठीक", "ठीक हूँ", "ठीक हूं", "बस पूछ", "कुछ नहीं हो", "कोई तकलीफ़ नहीं", "कोई तकलीफ नहीं", "चेकअप", "sab theek", "sab thik", "theek hoon", "bas pooch", "bas puch", "checkup", "check up", "koi takleef nahi", "all fine", "i am fine", "i'm fine", "just asking", "nothing wrong"];
 const SLOT = { bleeding: "S_BLEEDING", headache: "S_HEADACHE", blurred_vision: "S_BLURRED", fits: "S_FITS", leaking: "S_LEAKING", reduced_movement: "S_MOVE", labour_pain: "S_LABOUR" };
@@ -61,7 +64,8 @@ const BARRIER_TILES = [
   { value: "no_one_home", intent: "BARRIER", slot: "no_one_home", hi: "घर पर कोई नहीं", en: "No one at home", icon: iconFor("i-house"), key: "4" },
   { value: "fear", intent: "BARRIER", slot: "fear", hi: "डर लग रहा है", en: "Afraid", icon: iconFor("i-fear"), key: "5" },
 ];
-const BAR_REPLY = { money: "M_BAR_MONEY", transport: "M_BAR_TRANSPORT", family_refused: "M_BAR_FAMILY", no_one_home: "M_BAR_NOONE", fear: "M_BAR_FEAR" };
+// replies promise nothing and name nobody ("Rekha didi will talk to you" was a promise of contact and the wrong name for any other ASHA)
+const BAR_REPLY = { money: "M_BAR_MONEY_SAFE", transport: "M_BAR_TRANSPORT_SAFE", family_refused: "M_BAR_FAMILY_SAFE", no_one_home: "M_BAR_NOONE_SAFE", fear: "M_BAR_FEAR" };
 
 /**
  * Speak while ALREADY listening for taps (barge-in by tap): a button press during speech cancels the speech and wins.
@@ -87,12 +91,17 @@ export function monthWord(m) {
 
 export function createMother(cfg) {
   const mom = cfg?.demoMother || { name: "Sunita Devi", village: "Bakraur", landmark: "शिव मंदिर के पास", months: C.DEFAULT_MONTHS, ashaId: "asha_rekha" };
+  const secure = cfg?.mode === "secure";      // product mode: identity and consent come from enrolment, not from the demo
+  let statusOff = null;
+  let greeted = false;
+  // one saved session per paired mother (a second mother on the same phone never resumes the first one's case)
+  const SESSION_KEY = secure && cfg.me?.motherId ? `${LEGACY_SESSION_KEY}.${cfg.me.motherId}` : LEGACY_SESSION_KEY;
   let session = prefs.get(SESSION_KEY, null) || fresh();
   let input = blankInput();
   let t0 = 0, turns = 0;
 
   function fresh() { return { state: "home", sub: null, caseId: null, turn: 0, retries: 0, refusals: 0, level: null, enteredAt: Date.now(), signs: [], reasons: [] }; }
-  function blankInput() { return { signs: [], denied: [], unsure: [], hedged: false, severe: [], months: mom.months ?? C.DEFAULT_MONTHS, group: null, groupSign: null, screen: {}, confirm: null, unclearTwice: false }; }
+  function blankInput() { return { signs: [], denied: [], unsure: [], hedged: false, severe: [], months: mom.months === null ? null : (mom.months ?? C.DEFAULT_MONTHS), group: null, groupSign: null, screen: {}, confirm: null, unclearTwice: false }; }
   const save = () => prefs.set(SESSION_KEY, session);
   const go = (state, sub = null) => {
     session.state = state; session.sub = sub; session.enteredAt = Date.now(); save(); ui.screen(state);
@@ -100,9 +109,30 @@ export function createMother(cfg) {
     if (state !== "verdict" && state !== "sent") ui.meta("");
     if (state !== "verdict") { ui.why({}); ui.result({}); }
     if (state !== "sent") delete document.body.dataset.refused;
+    if (state !== "sent" && state !== "home") { statusOff?.(); statusOff = null; ui.statusBoard(null); }
     delete document.body.dataset.answer;
   };
   const caseRow = () => store.state.cases[session.caseId];
+
+  // a woman who cannot read must be able to HEAR where her report stands: tap the board and it speaks the facts (pure: status.js boardSpeech)
+  document.getElementById("status-board")?.addEventListener("click", () => {
+    const li = document.querySelectorAll("#status-board .c-sb__step"); if (!li.length) return;
+    const recent = session.caseId ? store.state.cases[session.caseId] : Object.values(store.state.cases).filter((c) => c.motherId === cfg.me?.motherId).sort((x, y) => y.createdAt - x.createdAt)[0];
+    if (!recent) return;
+    unlock();
+    engine.say(boardSpeech(boardStages({ caseId: recent.id, state: store.state, outbox: store.outbox(), ashaName: mom.ashaName || "आशा दीदी" }).stages, mom.ashaName || "आशा दीदी"), {}, { speaker: "saheli" });
+  });
+  /** After a reload (or a new conversation) the board of her most recent report (last 24 h) stays visible on the home screen. */
+  function showLastReport() {
+    statusOff?.(); statusOff = null; ui.statusBoard(null);
+    if (!secure || !cfg.me?.motherId) return;
+    const recent = Object.values(store.state.cases).filter((c) => c.motherId === cfg.me.motherId && store.now() - (c.createdAt || 0) < 24 * 3600 * 1000).sort((x, y) => y.createdAt - x.createdAt)[0];
+    if (!recent) return;
+    const ashaName = mom.ashaName || "रेखा दीदी";
+    const draw = () => { if (document.body.dataset.screen === "home") { ui.statusBoard(boardStages({ caseId: recent.id, state: store.state, outbox: store.outbox(), ashaName }).stages); ui.meta("आपकी पिछली बात का हाल · where your last report stands"); } };
+    draw();
+    statusOff = store.on(draw);
+  }
 
   // ------------------------------------------------------------- M1 home
   async function home() {
@@ -114,11 +144,18 @@ export function createMother(cfg) {
     ui.line(engineLine("M_HOME_PROMPT"));
     ui.orb("idle");
     ui.speaker("mother");
+    showLastReport();
+    if (secure && cfg.justPaired && !greeted) {
+      greeted = true; document.body.dataset.greeted = "1";
+      // her ASHA's recorded greeting if there is one (REC2, role-play, labelled); otherwise Saheli says it. Not awaited: a tap is never held up.
+      playHuman("REC2").then((r) => { if (!r.ok) engine.say("X_GREET_PAIRED", {}, { speaker: "saheli" }); });
+    }
     while (true) {
       const ev = await ui.input(["orb", "chip", "typed", "button"]).promise;
       unlock();
       if (!t0) t0 = Date.now();
       if (ev.kind === "button" && ev.value === "call102") { await handover(); return; }
+      if (ev.kind === "orb" && engine.voiceOff === "declined") { ui.toast("बोलना बंद है — तस्वीर दबाइए", "Speech is off: tap a picture"); continue; }   // she said no to speech processing
       if (ev.kind === "orb") {
         // First tap: explain in her own language WHY the browser is about to ask, then ask (playbook P0, F2).
         // Asked before the conversation starts, so the dialog never races the recogniser.
@@ -159,6 +196,16 @@ export function createMother(cfg) {
       const alts = res.alternatives?.length ? res.alternatives : res.text ? [{ transcript: res.text, confidence: res.confidence ?? 1 }] : [];
       const p = alts.length ? parseAlternatives(alts, { months: input.months }) : null;
       if (p?.command === "STOP") return home();
+      // READ-BACK of life-critical words (R-76): ask back when the recogniser was unsure, the sign came from a later alternative, or the word is a known
+      // confusion ("saas" for "saans"). Yes keeps it; no never deletes a danger word (it becomes "unsure", YELLOW at least); silence keeps it.
+      const rb = p && needsReadback({ via: res.via, confidence: res.confidence, alternatives: alts, parsed: p, confMin: C.CONF_MIN });
+      if (rb) {
+        const slotId = rb.kind === "confusion" ? null : signSlot(rb.signs, []);
+        const a = await engine.ask(rb.kind === "confusion" ? "M_READBACK_CONFUSION" : "M_READBACK_LIFE", "G_YN", { slots: slotId ? { sign: slotId } : {}, tiles: YN_TILES, timeoutMs: 6000, allowStop: false, reask: [] });
+        const done = resolveReadback(p, rb, a.intent === "YES" || a.intent === "NO" || a.intent === "UNSURE" ? a.intent : null);
+        p.signs = done.signs; p.unsure = done.unsure; p.hedged = done.hedged;
+        document.body.dataset.readback = rb.kind;
+      }
       if (p && (p.signs.length || p.unsure.length || p.hedged)) {
         turns++;
         Object.assign(input, { signs: p.signs, denied: p.negated, unsure: p.unsure, hedged: p.hedged, severe: p.severe });
@@ -288,10 +335,11 @@ export function createMother(cfg) {
       const myCases = [caseId, ...prefs.get("suno.myCases", [])].slice(0, 5);
       prefs.set("suno.myCases", myCases);
       await store.putMany([
-        // Consent is designed as a spoken daylight enrolment with the family (Round 3). In this demo it is SIMULATED, and labelled so.
-        { kind: "consents", data: { id: newId("k", now), caseId, at: now, scope: "share_asha", granted: true, simulated: true, words: "demo: enrolment simulated" } },
+        // Consent is designed as a spoken daylight enrolment with the family. In the open demo it is SIMULATED and labelled so;
+        // in product mode it was recorded at enrolment (the server refuses a case without it), so nothing is faked here.
+        ...(secure ? [] : [{ kind: "consents", data: { id: newId("k", now), caseId, at: now, scope: "share_asha", granted: true, simulated: true, words: "demo: enrolment simulated" } }]),
         { kind: "cases", data: {
-          id: caseId, createdAt: now, updatedAt: now, motherName: mom.name, village: mom.village, months: input.months,
+          id: caseId, createdAt: now, updatedAt: now, motherName: mom.name, village: mom.village, months: input.months, ...(secure && cfg.me?.motherId ? { motherId: cfg.me.motherId } : {}),
           ashaId: mom.ashaId || "asha_rekha", level, signs, denied: input.denied, unsure: input.unsure, reasons: r.reasons,
           herWords: session.herWords || "", lang: "hi-IN", engine: "webspeech", turns, msToVerdict: t0 ? Date.now() - t0 : null,
         } },
@@ -300,7 +348,7 @@ export function createMother(cfg) {
     const row = caseRow();
     // time from her tap to the verdict; a tapped chip has no speaking time, so no number is shown for it
     const secs = row?.msToVerdict != null && row.msToVerdict >= 500 ? (row.msToVerdict / 1000).toFixed(1) : null;
-    const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "अभी ख़तरा नहीं · GREEN" };
+    const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "कोई निशान नहीं बताया · GREEN (पक्का नहीं)" };   // DRAFT wording (clinician review pending): "no sign was reported", never "no danger"
     ui.meta([LABEL[level], secs && `${secs} s`, row?.turns && `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, "rules, not AI"].filter(Boolean).join("  ·  "));
     ui.paneNotify(session.caseId);
     const hw = session.herWords || "";
@@ -310,7 +358,7 @@ export function createMother(cfg) {
     if (level === "RED") return redScreen(slot);
     ui.actions([{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Free ambulance", tone: "red" }, { id: "next", hi: "आगे", en: "Continue", tone: "primary" }]);
     const ev = await speakThenWait(async () => {
-      await engine.say(level === "YELLOW" ? "M_YELLOW" : "M_GREEN");
+      await engine.say(level === "YELLOW" ? "M_YELLOW_SAFE" : "M_GREEN");   // no promise that anyone will visit
       await engine.say(level === "YELLOW" ? "M_YELLOW_SOS" : "M_GREEN_SOS");
     }, ["button"], 6000);
     if (ev.kind === "button" && ev.value === "call102") return handover(slot);
@@ -330,7 +378,8 @@ export function createMother(cfg) {
     const simple = document.body.dataset.simple === "1";
     // the danger, then at once the next step: get the person who decides (simple mode)
     // calm -> the fact -> the path -> who is with you
-    let say = async () => { if (simple) await engine.say("M_RED_REASSURE"); await engine.say("M_RED", { sign: slot }); if (simple) await engine.say("M_RED_FAMILY"); };
+    // the recorded M_RED_REASSURE says "Sunita didi": right only for the demo mother, so product mode uses a name-free line
+    let say = async () => { if (simple) await engine.say(secure ? "M_RED_REASSURE_GENERIC" : "M_RED_REASSURE"); await engine.say("M_RED", { sign: slot }); if (simple) await engine.say("M_RED_FAMILY"); };
     const KEYS = { 1: "call102", 2: "family", 3: "cant" };
     const VOICE = { AMBULANCE: "call102", FAMILY: "family", CANT: "cant" };
     const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR", WHO_OTHER: "F_ADDR_FAMILY" };
@@ -349,7 +398,10 @@ export function createMother(cfg) {
           const who = match("G_WHO", r.text).intent;
           if (who === "WHO_NOBODY") {
             await engine.say("M_BAR_NOONE");
-            if (session.caseId) await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: "no_one_home", by: "mother", words: r.text } }]);
+            if (session.caseId) await store.putMany([
+              { kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: "no_one_home", by: "mother", words: r.text } },
+              { kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "family_nobody", by: "mother" } },
+            ]);
             return handover(slot, { then: "sent" });
           }
           if (ADDR[who]) { addr = ADDR[who]; v = "family"; }
@@ -383,12 +435,13 @@ export function createMother(cfg) {
       { id: "close", hi: "बंद करें", en: "Close", tone: "ghost" },
     ]);
     // the dispatcher needs HER month and HER place (from the enrolment profile), never a fixed demo string
-    const place = { village: mom.village, landmark: { hi: mom.landmark || "", ro: mom.landmarkRo || "Shiv mandir ke paas", en: mom.landmarkEn || "near the Shiv temple" } };
+    // (the demo mother has a landmark; a product-mode mother has none yet, so nothing is invented for the dispatcher)
+    const place = { village: mom.village, landmark: mom.landmark ? { hi: mom.landmark, ro: mom.landmarkRo || "Shiv mandir ke paas", en: mom.landmarkEn || "near the Shiv temple" } : { hi: "", ro: "", en: "" } };
     const simple = document.body.dataset.simple === "1";
     const speak = async () => {
       if (simple) await engine.say("M_102_INTRO");
-      await engine.say("M_102_SAY", { sign: slot, month: monthWord(input.months) });
-      await engine.say("M_102_PLACE", place);
+      await engine.say(input.months ? "M_102_SAY" : "M_102_SAY_NOMONTH", { sign: slot, month: monthWord(input.months) });   // an unknown month is not spoken as a blank
+      await engine.say(mom.landmark ? "M_102_PLACE" : "M_102_PLACE_VILLAGE", place);
       if (session.level === "RED" && !simple) await engine.say("M_102_AFTER");
     };
     if (then === "sent") {
@@ -439,38 +492,64 @@ export function createMother(cfg) {
     } else if (session.caseId && b.intent !== "BUTTON") {
       // no clear reason: never a dead end; Rekha will ask in person (saved, so the ASHA sees it)
       await store.putMany([{ kind: "barriers", data: { id: newId("b", store.now()), caseId: session.caseId, at: store.now(), type: "other", by: "mother", words: b.words || "" } }]);
-      await engine.say("M_BAR_UNSURE");
+      await engine.say("M_BAR_UNSURE_SAFE");
     }
     return sent();
   }
 
-  // ------------------------------------------------------------- M8 sent
+  // ------------------------------------------------------------- M8 sent (what really happened to her report; V4 R-17 / R-18 / R-63)
   async function sent() {
     go("sent");
     ui.tiles([]);
     earcon("done");
-    const synced = (await store.flush()).sent;
-    ui.sync(synced ? "ok" : "pending");
+    await store.flush();
+    const ashaName = mom.ashaName || "रेखा दीदी";
+    const facts = () => boardStages({ caseId: session.caseId, state: store.state, outbox: store.outbox(), ashaName });
+    const has = (t) => Object.values(store.state.actions).some((a) => a.caseId === session.caseId && a.type === t);
+    const rejected = () => facts().status === "rejected";
+    const synced = () => facts().status === "ok";
+    ui.sync(synced() ? "ok" : "pending");
     if (session.level === "RED" && (session.familyOut === "refused" || session.familyOut === "silent")) document.body.dataset.refused = "1";
-    ui.meta(synced ? "✓ रेखा दीदी की स्क्रीन पर पहुँचा · Delivered to Rekha didi's screen" : "फ़ोन में सुरक्षित, नेटवर्क आते ही जाएगा · Saved on the phone, will send when online");
+    // Words are chosen by what is TRUE: stored on the phone / reached the server / shown on her ASHA's screen / acknowledged. Never a claim that anyone was reached.
+    const paint = () => {
+      const f = facts();
+      ui.meta(f.status === "rejected" ? "⚠ भेजने में दिक्कत · The server did not accept your report. Tell your ASHA, or use 102 (demo)."
+        : f.status === "ok" ? "✓ सर्वर तक पहुँचा · Saved on the server"
+        : f.status === "partial" ? "✓ सर्वर तक पहुँचा; कुछ नई जानकारी नेटवर्क का इंतज़ार कर रही है · Saved on the server; a few updates are waiting for the network"
+        : "फ़ोन में सुरक्षित, नेटवर्क आते ही जाएगा · Saved on the phone, will send when online");
+      if (secure) ui.statusBoard(f.stages);
+    };
+    const buttons = () => {
+      const dep = has("mother_departed"), arr = has("mother_arrived");
+      return [
+        // a RED case that is not on its way to care keeps 102 in front of her (always, if the server refused the report)
+        ...(session.level === "RED" && (session.familyOut !== "yes" || rejected()) ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : []),
+        // one next step at a time: leaving, then arriving; the other stays a quiet button (a wrong tap is never the only way)
+        ...(secure && !arr ? [{ id: dep ? "arrived" : "departed", hi: dep ? "पहुँच गए" : "निकल पड़े", en: dep ? "We arrived" : "We are on our way", tone: "primary", big: true }] : []),
+        ...(secure && !arr && !dep ? [{ id: "arrived", hi: "पहुँच गए", en: "We arrived", tone: "ghost" }] : []),
+        ...(secure ? [] : [{ id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" }]),
+        { id: "new", hi: "नई बात शुरू करें", en: "New conversation", tone: "ghost" },
+      ];
+    };
+    paint();
     ui.paneNotify(session.caseId);
-    ui.actions([
-      // a RED case that is not on its way to care keeps 102 in front of her
-      ...(session.level === "RED" && session.familyOut !== "yes" ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : []),
-      { id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" },
-      { id: "new", hi: "नई बात शुरू करें", en: "New conversation", tone: "ghost" },
-    ]);
-    // who will call her, and when (never a dead end)
-    const sentLine = !synced ? "M_SENT_PENDING" : document.body.dataset.simple !== "1" ? "M_SENT"
-      : session.level === "RED" && (session.familyOut === "yes" || session.familyOut === "silent" || session.familyOut === "nobody") ? "M_SENT_RED"
-      : session.level === "YELLOW" ? "M_SENT_YELLOW" : "M_SENT";
-    let next = async () => { await engine.say(sentLine); };
+    ui.actions(buttons());
+    if (secure) statusOff = store.on(() => { if (document.body.dataset.screen === "sent") { paint(); ui.actions(buttons()); } });
+    // the spoken line promises nothing: no time, no call, no visit (DRAFT lines, browser voice or text)
+    const sentLine = rejected() ? null : !synced() ? "M_SENT_PENDING" : session.level === "RED" ? "M_SENT_SAVED_RED" : session.level === "YELLOW" ? "M_SENT_SAVED_YELLOW" : "M_SENT_SAVED";
+    let next = async () => { if (sentLine) await engine.say(sentLine); };
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};
       if (ev.value === "asha") {
         if (ui.paneOn()) ui.paneNotify(session.caseId); // already live on the right
         else window.open(`/asha?c=${encodeURIComponent(session.caseId || "")}`, "_blank", "noopener");
+        continue;
+      }
+      if (ev.value === "departed" || ev.value === "arrived") {
+        // her own report of where she is: an action, never a closure (only the ASHA's read-back closes a case)
+        if (session.caseId) await store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: ev.value === "departed" ? "mother_departed" : "mother_arrived", by: "mother" } }]);
+        paint(); ui.actions(buttons());
         continue;
       }
       if (ev.value === "new") { prefs.del(SESSION_KEY); return home(); }
@@ -505,6 +584,9 @@ export function createMother(cfg) {
     }
     return home();
   }
+
+  // she said no to speech processing at enrolment: speech stays off, tiles and typing carry the whole journey
+  if (secure && mom.speechOk === false) { engine.voiceOff = "declined"; document.body.dataset.voice = "off"; }
 
   return { start, home };
 }

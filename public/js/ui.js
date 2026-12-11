@@ -60,6 +60,9 @@ function emit(evt) {
   if (!taken && ["button", "tile", "key"].includes(evt.kind)) pending = { evt, at: Date.now(), screen: document.body.dataset.screen };
 }
 
+/** The one label every 102 action carries (V4 R-60). It never changes: no call is placed in this build. */
+export const DEMO_102 = "102 — DEMO ONLY — NO CALL IS PLACED";
+
 export const ui = {
   el, $,
   captions: prefs.get("suno.prefs", { captions: "en" }).captions ?? "en",
@@ -130,7 +133,7 @@ export const ui = {
     const [rh, re] = ROLE_NAME[role];
     let now;
     if (b.dataset.ashaVoice === "1") now = ["🔊 अभी बात: रेखा दीदी (रिकॉर्डिंग) → घर वाले", "Now: Rekha didi's recorded voice → the family"];
-    else if (orb === "speaking" && scr === "sent") now = ["🔊 अभी बात: सहेली → होने वाली माँ (बात पहुँच गई)", "Now: Saheli → the pregnant woman (her words were delivered)"];
+    else if (orb === "speaking" && scr === "sent") now = ["🔊 अभी बात: सहेली → होने वाली माँ (बात पहुँच गई)", "Now: Saheli → the pregnant woman (her report is saved)"];
     else if (orb === "speaking") now = [`🔊 अभी बात: सहेली → ${rh}`, `Now: Saheli → ${re}`];
     else if (orb === "listening") now = [`🎤 अब बोल रहे हैं: ${rh} → सहेली`, `Now: ${re} → Saheli (mic open)`];
     else if (scr === "sent") now = ["📲 केस रेखा दीदी के फ़ोन पर", "The case is on Rekha didi's phone"];
@@ -331,6 +334,7 @@ export const ui = {
       b.id = `btn-${it.id}`;
       b.append(el("span", "c-btn__hi", it.hi));
       if (it.en) b.append(el("span", "c-btn__en", it.en));
+      if (it.id === "call102") b.append(el("span", "c-demo102", DEMO_102));   // visible wherever a 102 action appears
       b.addEventListener("click", () => emit({ kind: "button", value: it.id }));
       box.append(b);
     }
@@ -359,15 +363,15 @@ export const ui = {
     for (const id of list) {
       const t = texts[id];
       if (!t) continue;
-      const d = el("div", `c-banner c-banner--${id === "offline" || id === "mic_denied" ? "error" : "warn"}`);
+      const d = el("div", `c-banner c-banner--${["offline", "mic_denied", "outbox_rejected", "storage_failed"].includes(id) ? "error" : "warn"}`);
       d.setAttribute("role", "status");
       d.append(el("span", "c-banner__hi", t.hi), el("span", "c-banner__en", t.en));
       box.append(d);
     }
   },
 
-  speaker(who) {
-    const map = { saheli: ["सहेली बोल रही है", "Saheli is speaking"], mother: ["आप बोलिए", "Your turn to speak"], family: ["घर वालों के लिए", "For the family"], asha_voice: ["रेखा दीदी की आवाज़", "Rekha didi's own voice"], listening: ["सुन रही हूँ…", "Listening…"] };
+  speaker(who, ashaName = null) {
+    const map = { saheli: ["सहेली बोल रही है", "Saheli is speaking"], mother: ["आप बोलिए", "Your turn to speak"], family: ["घर वालों के लिए", "For the family"], asha_voice: ashaName ? [`${ashaName} की आवाज़ (रिकॉर्डिंग)`, `${ashaName}'s recorded message`] : ["रेखा दीदी की आवाज़", "Rekha didi's own voice"], listening: ["सुन रही हूँ…", "Listening…"] };
     const [hi, en] = map[who] || map.saheli;
     if (who !== "listening") this.speakerNow = who;
     queueMicrotask(() => this.paintRole());
@@ -375,6 +379,23 @@ export const ui = {
     if (!chip) return;
     chip.dataset.who = who;
     chip.replaceChildren(el("span", "c-speaker__hi", hi), el("span", "c-speaker__en", en));
+  },
+
+  /**
+   * The mother's status board (V4 R-17 / R-63). Each stage is {on, hi, en}. A stage is lit ONLY for what really happened:
+   * "stored" = the server accepted the case; "seen" = her ASHA's app showed it; "acknowledged" = she pressed she has seen it.
+   * Nothing here claims a phone call, SMS or push reached anyone: none exists in this build.
+   */
+  statusBoard(stages = null) {
+    const ol = $("status-board"); if (!ol) return;
+    ol.hidden = !stages;
+    if (!stages) { ol.replaceChildren(); return; }
+    ol.replaceChildren(...stages.map((s) => {
+      const li = el("li", `c-sb__step${s.on ? " is-on" : ""}${s.warn ? " is-warn" : ""}`);
+      li.dataset.stage = s.id;
+      li.append(el("span", "c-sb__mark", s.warn ? "⚠" : s.on ? "✓" : "○"), el("span", "c-sb__hi", s.hi), el("span", "c-sb__en", s.en));
+      return li;
+    }));
   },
 
   engine(label) { const e = $("engine-chip"); if (e) e.textContent = label; },

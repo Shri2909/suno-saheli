@@ -1,0 +1,13 @@
+{"_status":"PROPOSED","roles":["mother","asha","anm","admin"],"kinds":["cases","followups","barriers","escalations","consents","actions","clips","mothers","notifications","users"],
+"rules":{
+ "users":{"mother":"none","asha":"none","anm":"none","admin":"server-only"},
+ "cases":{"mother":"own case only","asha":"own cases","anm":"own block read","admin":"all"},
+ "followups":{"mother":"none","asha":"own cases, reached needs listed facility; other needs a name","anm":"none","admin":"all"},
+ "actions":{"mother":"own case: mother_departed, mother_arrived, family_* ; never closes","asha":"own cases","anm":"anm_ack, anm_confirmed in own block","admin":"all"},
+ "consents":{"mother":"own","asha":"own mothers","anm":"none","admin":"all"},
+ "notifications":{"mother":"none","asha":"own, may write notification_seen and asha_ack","anm":"own block","admin":"all"},
+ "mothers":{"mother":"own read","asha":"own mothers","anm":"none","admin":"all"},
+ "barriers":{"mother":"own case","asha":"own cases","anm":"read","admin":"all"},
+ "escalations":{"mother":"none","asha":"read own","anm":"own block","admin":"all"},
+ "clips":{"mother":"read own ASHA clip","asha":"write own","anm":"none","admin":"all"}},
+"forced_from_session":["ashaId","by"]}

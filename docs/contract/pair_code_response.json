@@ -1,0 +1,9 @@
+{
+ "_status": "PROPOSED",
+ "motherId": "m_fixture01",
+ "code": "000000",
+ "expiresInSec": 900,
+ "singleUse": true,
+ "maxWrongAttempts": 5,
+ "_note": "5 wrong codes against one ASHA burn her live codes; per-IP limit 5 wrong per 15 minutes"
+}

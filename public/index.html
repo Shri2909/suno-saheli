@@ -8,6 +8,7 @@
 <title>Suno Saheli · सुनो सहेली</title>
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/product.css">
 <script type="module" src="/js/pages/mother.js"></script>
 </head>
 <body data-screen="boot" data-page="mother" data-simple="1">
@@ -19,13 +20,16 @@
     <span id="engine-chip" class="c-engine" title="Which voice is speaking">🎤 hi-IN</span>
     <span id="sync-dot" class="c-sync" data-state="ok" title="Synced"></span>
     <button id="lang-toggle" class="c-captoggle" type="button" aria-pressed="false" title="Speech language: Hindi (tap for English)">🎤 हिं</button>
+    <button id="size-toggle" class="c-captoggle" type="button" title="Text size · अक्षर का आकार" aria-label="Text size · अक्षर का आकार">अ+</button>
     <button id="captions-toggle" class="c-captoggle" type="button" aria-pressed="true" title="English captions">EN</button>
   </div>
   <div class="c-top__simple">
-    <button id="hdr-102" class="c-pill102" type="button" aria-label="102 — मुफ़्त एम्बुलेंस · Free ambulance">📞 102</button>
+    <button id="btn-ear" class="c-ear" type="button" hidden aria-label="फिर से सुनिए · Hear again">🔊</button>
+    <button id="hdr-102" class="c-pill102" type="button" aria-describedby="demo102" aria-label="102 — मुफ़्त एम्बुलेंस · Free ambulance">📞 102</button>
     <button id="btn-menu" class="c-menubtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="More · settings">⚙</button>
   </div>
 </header>
+<p id="demo102" class="c-demo102-band">102 — DEMO ONLY — NO CALL IS PLACED</p>
 
 <nav id="menu" class="c-menu" hidden aria-label="More">
   <p class="c-menu__title">डेमो · Try a scenario <span>(each one runs through the real app)</span></p>
@@ -40,7 +44,7 @@
   <p class="c-menu__title">बोलने की भाषा · Speak in</p>
   <div class="c-menu__row" id="menu-lang"></div>
   <p class="c-menu__title">निजता · Privacy</p>
-  <p class="c-menu__text">In this prototype, Chrome sends speech to Google's online recogniser. Her case goes only to her ASHA. All people here are fictional; the 102 call is simulated.</p>
+  <p class="c-menu__text">In this prototype, Chrome sends speech to Google's online recogniser. In this demo, anyone who opens the app can see every case. All people here are fictional; the 102 call is simulated.</p>
   <div class="c-menu__row">
     <button id="btn-delete" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🗑 इस फ़ोन से मिटा दें</span><span class="c-btn__en">Delete my data from this phone</span></button>
     <a class="c-btn c-btn--ghost" href="/asha" target="_blank" rel="noopener"><span class="c-btn__hi">रेखा दीदी की स्क्रीन</span><span class="c-btn__en">Open the ASHA view</span></a>
@@ -51,12 +55,12 @@
   <div class="c-intro__card">
     <p class="c-intro__brand">What just happened</p>
     <p class="c-impact__last">वो फ़ैसला नहीं कर सकती थी। हमने उससे बात की जो कर सकता था।<span>She couldn't decide. So we spoke to the one who could.</span></p>
-    <h2 id="impact-title" class="c-intro__h">Without Saheli, this night is written down only in her <b>death review</b>.</h2>
+    <h2 id="impact-title" class="c-intro__h">Without Saheli, the reason she didn't go may <b>never be written down</b>.</h2>
     <p id="impact-live" class="c-intro__fact"></p>
     <ul class="c-impact__facts">
       <li><b>104 vs 88</b> · Bihar's maternal mortality vs India's (SRS 2021-23)</li>
-      <li><b>81%</b> of 200 obstetric emergencies had a delay; the most common was <b>deciding</b> to go (47%) · Patna Medical College</li>
-      <li><b>1,941</b> free 102 ambulances in Bihar. The vehicle exists. The decision doesn't.</li>
+      <li><b>81%</b> of 200 obstetric emergencies had a delay: <b>reaching</b> the facility 56%, <b>deciding</b> to go 47% · one hospital's records (Patna Medical College)</li>
+      <li>Free 102 ambulances run in Bihar. How fast one reaches a mother at night is something we have not measured.</li>
     </ul>
     <button id="btn-impact-try" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">🎤 Now try it with your voice</span><span class="c-btn__en">say "नीचे से ख़ून आ रहा है" — or anything, in Hindi or English</span></button>
     <div class="c-menu__row">
@@ -71,16 +75,16 @@
   <div class="c-intro__card">
     <p class="c-intro__brand">सुनो सहेली · Suno Saheli</p>
     <h1 id="intro-title" class="c-intro__h"><b>2 am, near Gaya.</b> Sunita is eight months pregnant, with a blinding headache. Her mother-in-law says, <i>"We'll see in the morning."</i></h1>
-    <p class="c-intro__fact">India records why she didn't go in only one place: <b>her death review.</b></p>
+    <p class="c-intro__fact">India's maternal death review looks into why she didn't go <b>once she has died.</b></p>
     <p class="c-intro__insight">The patient can't decide. <b>So Saheli talks to the person who can.</b></p>
     <div class="c-intro__vs">
-      <div><span>आज · Today</span><p>Why she didn't go is written down only in her <b>death review</b>.</p></div>
+      <div><span>आज · Today</span><p>Why she didn't go may <b>never be written down</b>.</p></div>
       <div><span>सहेली के साथ · With Saheli</span><p>Her own words reach her <b>ASHA in 1 second</b>; the case stays open <b>until she reaches care</b>.</p></div>
     </div>
     <p class="c-intro__who">For: 🤰 the pregnant woman · 👵 the family who decides · 👩🏽 the ASHA who follows up</p>
     <button id="btn-intro-story" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">▶ Watch the 2-minute story</span><span class="c-btn__en">sound on · no mic or Hindi needed</span></button>
     <button id="btn-intro-try" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🎤 Be Sunita: try it with your voice</span><span id="intro-try-sub" class="c-btn__en">Chrome or Edge · speak Hindi, Hinglish or English</span></button>
-    <p class="c-intro__foot">All people are fictional · the 102 call is simulated · a triage aid, not a diagnosis</p>
+    <p class="c-intro__foot">All people are fictional · the 102 call is simulated · a first-check helper, not a diagnosis</p>
   </div>
 </div>
 
@@ -106,6 +110,7 @@
   <div class="c-dialler" aria-hidden="true">
     <span class="c-dialler__num">102</span>
     <span class="c-dialler__ribbon">डेमो · असली कॉल बंद · Demo — real call disabled</span>
+    <span class="c-dialler__label">102 — DEMO ONLY — NO CALL IS PLACED</span>
     <span class="c-dialler__real">असली इमरजेंसी में अपने फ़ोन से 102 मिलाइए · In a real emergency, dial 102 from your phone</span>
   </div>
   <div class="c-ashavoice" aria-hidden="true">
@@ -122,7 +127,7 @@
     <div class="c-result__meter">
       <span class="c-result__seg" data-l="RED">🔴 <b>अभी अस्पताल</b><i>go to hospital now</i></span>
       <span class="c-result__seg" data-l="YELLOW">🟡 <b>आज जाँच</b><i>check-up today</i></span>
-      <span class="c-result__seg" data-l="GREEN">🟢 <b>अभी ख़तरा नहीं</b><i>no danger found now</i></span>
+      <span class="c-result__seg" data-l="GREEN">🟢 <b>कोई निशान नहीं बताया</b><i>no sign was reported (not a guarantee)</i></span>
     </div>
     <p id="result-why" class="c-result__why"></p>
     <p id="result-next" class="c-result__next"></p>
@@ -150,6 +155,7 @@
   <div id="mila" class="c-mila" hidden></div>
   <div id="tiles" class="c-tiles" hidden></div>
   <div id="chips" class="c-chips" hidden></div>
+  <ol id="status-board" class="c-sb" hidden aria-label="आपकी बात कहाँ तक पहुँची · where your report is"></ol>
   <div id="actions" class="c-actions"></div>
 
   <button id="btn-cantspeak" class="c-cantspeak" type="button">बोल नहीं सकतीं? · Can't speak? Tap or type instead</button>
@@ -167,7 +173,7 @@
 
 <footer class="c-foot">
   <span class="c-foot__hi">यह जाँच-सहायक है, इलाज नहीं।</span>
-  <span class="c-foot__en">A triage aid, not a diagnosis. Demo: all people are fictional · voices are role-play · consent is simulated · 102 is simulated.</span>
+  <span class="c-foot__en">A first-check helper, not a diagnosis. Demo: all people are fictional · voices are role-play · consent is simulated · 102 is simulated.</span>
   <a class="c-foot__link" href="/asha" target="_blank" rel="noopener">आशा दीदी की स्क्रीन · ASHA view</a>
   <span id="version" class="c-foot__v"></span>
 </footer>

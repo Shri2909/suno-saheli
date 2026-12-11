@@ -1,0 +1,61 @@
+{
+ "status": "PENDING CLINICIAN: no clinician has reviewed any of this. These are questions, not recommendations.",
+ "questions": [
+  {
+   "id": "F1",
+   "question": "Should swelling of the face or hands ALONE be RED (at any month, or from 7 months)?",
+   "engineToday": "YELLOW alone; RED only in a combination (for example with headache).",
+   "sources": "Our research log (R3-031, R3-033, R3-035) records the national high-risk and ASHA training materials placing generalised or facial swelling in the immediate tier; a WHO-based pregnancy care guide (R3-037) says 'as soon as possible'.",
+   "impactKey": "F1"
+  },
+  {
+   "id": "F2",
+   "question": "Should a severe-sounding headache ALONE, or any headache, be RED?",
+   "engineToday": "YELLOW alone; RED with a severity word or with blurred vision.",
+   "sources": "R3-031 and R3-038 list headache itself as urgent; other national sources need 'severe with blurred vision'. The sources split.",
+   "impactKey": "F2"
+  },
+  {
+   "id": "F3",
+   "question": "Should plain breathlessness, or 'difficulty breathing', be RED?",
+   "engineToday": "YELLOW alone; RED with a marker (lying down, chest pain, cannot breathe, blue lips).",
+   "sources": "R3-030 and R3-037 put 'fast or difficult breathing' in the immediate tier.",
+   "impactKey": "F3"
+  },
+  {
+   "id": "F4",
+   "question": "How should 'any fever' be treated, given the sources disagree?",
+   "engineToday": "YELLOW alone; RED if high, shivering or 103-104, or with leaking waters.",
+   "sources": "R3-029, R3-030, R3-031 versus R3-033.",
+   "impactKey": "F4"
+  },
+  {
+   "id": "F5",
+   "question": "Is there a defensible month below which reduced baby movement is YELLOW rather than RED?",
+   "engineToday": "YELLOW at months 1-4 (the only rule that lowers a RED); RED from month 5 or if the month is unknown.",
+   "sources": "R3-029 and R3-030 give no cutoff; the month-5 line is untraced in our notes.",
+   "impactKey": "F5"
+  },
+  {
+   "id": "F7",
+   "question": "Should severe weakness or dizziness ALONE be RED?",
+   "engineToday": "YELLOW alone; RED with breathlessness (anaemia pattern).",
+   "sources": "R3-029 versus R3-033 conflict on urgency.",
+   "impactKey": "F7"
+  },
+  {
+   "id": "F8",
+   "question": "Which missing signs matter: reduced urine, epigastric pain, visual spots, itching, 'hard belly', a measured high blood pressure?",
+   "engineToday": "Not signs in the lexicon; they reach at most the 'something is wrong' YELLOW floor.",
+   "sources": "R3-030, R3-031, R3-032 mention them.",
+   "impactKey": null
+  },
+  {
+   "id": "F9",
+   "question": "Should a GREEN level exist at all, or should the lowest level say 'no danger sign heard; call if anything changes'?",
+   "engineToday": "GREEN only after all eight checks are 'no' and an open 'anything else?' is 'nothing'. The screen says 'no sign was reported (not a guarantee)'.",
+   "sources": "No fetched guideline defines a lay 'all clear'; outside evidence is weakest at the 'no care needed' end (R3-021).",
+   "impactKey": null
+  }
+ ]
+}
