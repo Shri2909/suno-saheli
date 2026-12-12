@@ -1,0 +1,8 @@
+/* Suno Saheli: ASHA page, UX3 queued-closure badge and HF3 simulated escalation ledger. New file; app.css and product.css are untouched. */
+.c-badge--wait { background: #FFF6D6; border-color: #1C1917; color: #1C1917; font-weight: 700; }
+.c-card[data-status="close_queued"], .c-card[data-status="close_rejected"] { background: #FFFBEA; }
+.c-esc { margin-top: 0; margin-bottom: -4px; border: 2px dashed #2E3A8C; border-radius: 12px; background: #F3F4FC; color: #1C1917; }
+.c-esc__sum { min-height: 48px; display: flex; align-items: center; padding: 0 12px; font-weight: 700; font-size: 16px; cursor: pointer; }
+.c-esc__label { margin: 0; padding: 6px 12px; font-weight: 700; font-size: 14px; letter-spacing: .02em; color: #2E3A8C; border-top: 1px solid #C9CCE3; }
+.c-esc__rows { list-style: none; margin: 0; padding: 4px 12px 10px; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; }
+.c-esc__row[data-state="recorded"] { font-weight: 700; }

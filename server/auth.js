@@ -20,6 +20,12 @@ const LOGIN_IP_MAX = 20, LOGIN_IP_WINDOW_MS = 10 * MIN;
 export const MOTHER_CASE_CAP = 20, ASHA_CASE_CAP = 100, ASHA_MOTHER_CAP = 50;       // flood limits (a flood must not evict other people's cases)
 const SOFT_CAP = { cases: 450, followups: 1800, barriers: 1800, escalations: 1800, consents: 1800, actions: 1800, clips: 180 }; // below db.js LIMITS, so prune() never runs on real rows
 
+// RB2 (mentor entry, SS_MENTOR=1): a mentor gets a throwaway sandbox (one fictional ASHA + one fictional mother) for a few hours.
+export const SANDBOX_TTL_MS = Number(process.env.SS_SANDBOX_TTL_MS) > 0 ? Number(process.env.SS_SANDBOX_TTL_MS) : 3 * 60 * MIN;
+export const SANDBOX_CAP = 30;       // live sandboxes; 30 x SANDBOX_ROW_CAP stays below SOFT_CAP, so one visitor can never fill the store for the others
+export const SANDBOX_ROW_CAP = 60;   // records one sandbox may hold (cases + their follow-ups, barriers, actions, consents)
+const JOIN_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O/1/I/L: easy to read out loud
+
 export const ROLES = ["asha", "anm", "admin"];
 export const AGE_BANDS = ["under_18", "18_plus"];
 export const CONSENT_TEXT_VERSION = "v0-DRAFT-not-legally-reviewed";
@@ -45,6 +51,7 @@ export class Auth {
     this.ipLogin = new Map();      // ip -> [timestamps]
     this.ipRedeem = new Map();     // ip -> [timestamps of wrong codes]
     this.ashaWrong = new Map();    // ashaId -> wrong codes since her last issued code
+    this.ipTry = new Map();        // ip -> [timestamps of sandbox starts] (mentor mode)
     this.load();
   }
 
@@ -168,9 +175,9 @@ export class Auth {
   }
 
   // ---------------- sessions ----------------
-  newSession(info) {
+  newSession(info, ttlMs = SESSION_MS) {
     const token = crypto.randomBytes(32).toString("hex");
-    this.tx(() => { this.state.sessions[sha(token)] = { ...info, createdAt: Date.now(), expiresAt: Date.now() + SESSION_MS }; });
+    this.tx(() => { this.state.sessions[sha(token)] = { ...info, createdAt: Date.now(), expiresAt: Date.now() + ttlMs }; });
     return token;
   }
   tokenFrom(cookieHeader) {
@@ -189,6 +196,8 @@ export class Auth {
     if (s.expiresAt < Date.now()) { try { this.tx(() => { delete this.state.sessions[k]; }); } catch { /* ignore */ } return null; }
     if (s.role === "mother") { const m = own(this.state.mothers, s.motherId); if (!m || m.ashaId !== s.ashaId) return null; }
     else { const u = own(this.state.users, s.userId); if (!u || u.role !== s.role) return null; }
+    const owner = own(this.state.users, s.ashaId);
+    if (owner?.sandbox && owner.sandbox.expiresAt <= Date.now()) return null;       // a mentor sandbox past its time ends every session on it
     return { ...s, token };
   }
   session(cookieHeader) { return this.sessionFromToken(this.tokenFrom(cookieHeader)); }
@@ -197,6 +206,52 @@ export class Auth {
     if (token) this.tx(() => { delete this.state.sessions[sha(token)]; });
   }
   endSessionsFor(pred) { this.tx(() => { for (const [k, s] of Object.entries(this.state.sessions)) if (pred(s)) delete this.state.sessions[k]; }); }
+
+  // ---------------- mentor sandboxes (RB2; only used when the server runs with SS_MENTOR=1) ----------------
+  /** A throwaway ASHA plus one fictional mother for ONE mentor visit. The ASHA's PIN is random and thrown away: nobody can log in as her. */
+  createSandbox(now = Date.now()) {
+    return this.tx(() => {
+      let id; do { id = "try_" + crypto.randomBytes(3).toString("hex"); } while (this.state.users[id]);
+      let code; do { code = Array.from(crypto.randomBytes(5), (b) => JOIN_ALPHABET[b % JOIN_ALPHABET.length]).join(""); } while (Object.values(this.state.users).some((u) => u.sandbox?.code === code));
+      const salt = crypto.randomBytes(16);
+      this.state.users[id] = {
+        id, role: "asha", name: "Rekha Devi", ashaId: id, salt: salt.toString("hex"),
+        hash: scrypt(crypto.randomBytes(12).toString("hex"), salt).toString("hex"), fails: [], lockUntil: 0, createdAt: now,
+        sandbox: { code, expiresAt: now + SANDBOX_TTL_MS },
+      };
+      const r = this.createMother(id, { firstName: "Sunita", village: "Bakraur", months: 8, ageBand: "18_plus", consent: { share_asha: true, speech_processing: true, triage: true, method: "tap", fictional: true } });
+      if (r.error) throw new Error(r.error);
+      return { ashaId: id, motherId: r.mother.id, code, expiresAt: now + SANDBOX_TTL_MS };
+    });
+  }
+  sandboxInfo(u) { const m = Object.values(this.state.mothers).find((x) => x.ashaId === u.id); return { ashaId: u.id, motherId: m?.id || null, code: u.sandbox.code, expiresAt: u.sandbox.expiresAt }; }
+  /** The live sandbox owned by this ASHA id, or null. */
+  sandbox(ashaId) { this.refresh(); const u = own(this.state.users, ashaId); return u?.sandbox && u.sandbox.expiresAt > Date.now() ? this.sandboxInfo(u) : null; }
+  sandboxByCode(code) {
+    this.refresh();
+    const c = typeof code === "string" ? code.trim().toUpperCase() : "";
+    if (!/^[A-Z0-9]{5}$/.test(c)) return null;
+    const u = Object.values(this.state.users).find((x) => x.sandbox && x.sandbox.code === c && x.sandbox.expiresAt > Date.now());
+    return u ? this.sandboxInfo(u) : null;
+  }
+  sandboxCount() { this.refresh(); return Object.values(this.state.users).filter((u) => u.sandbox).length; }
+  /** Remove expired sandboxes; with force, also the OLDEST live one when the cap is reached. Returns the ASHA ids removed, so the caller can drop their records. */
+  /** ASHA ids of the live sandboxes, oldest first. */
+  liveSandboxIds() { this.refresh(); const now = Date.now(); return Object.values(this.state.users).filter((u) => u.sandbox && u.sandbox.expiresAt > now).sort((a, b) => a.createdAt - b.createdAt).map((u) => u.id); }
+  sweepSandboxes({ force = false, victim = null } = {}) {
+    return this.tx(() => {
+      const now = Date.now(), all = Object.values(this.state.users).filter((u) => u.sandbox);
+      let doomed = all.filter((u) => u.sandbox.expiresAt <= now);
+      if (victim) { const v = all.find((u) => u.id === victim); if (v && !doomed.includes(v)) doomed = [...doomed, v]; }
+      if (force && all.length - doomed.length >= SANDBOX_CAP) doomed = [...doomed, all.filter((u) => !doomed.includes(u)).sort((a, b) => a.createdAt - b.createdAt)[0]];
+      const ids = new Set(doomed.map((u) => u.id));
+      for (const id of ids) delete this.state.users[id];
+      for (const [k, m] of Object.entries(this.state.mothers)) if (ids.has(m.ashaId)) delete this.state.mothers[k];
+      for (const [k, s] of Object.entries(this.state.sessions)) if (ids.has(s.ashaId) || ids.has(s.userId)) delete this.state.sessions[k];
+      for (const [k, c] of Object.entries(this.state.codes)) if (ids.has(c.ashaId)) delete this.state.codes[k];
+      return [...ids];
+    });
+  }
 
   // ---------------- mothers (no surname, no phone number) ----------------
   createMother(ashaId, input) {

@@ -9,7 +9,8 @@ import { match, keypad } from "../shared/intents.js";
 import { NO_WORDS } from "../shared/lexicon.js";
 import { normalize } from "../shared/nlu.js";
 import { ui } from "../ui.js";
-import { C } from "../config.js";
+import { C, flags } from "../config.js";
+import { record, recordOutput, stepForPrompt, modeForVia } from "../voice-coverage.js";
 
 let lastSaid = null;
 let activeListen = null;
@@ -17,12 +18,20 @@ let epoch = 0; // bumped by stop(): any turn that was about to open the mic chec
 const NO_EXACT = new Set(NO_WORDS.map((w) => normalize(w).tokens.join(" ")));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Coverage counting (HF2) is passive: it never changes a result, and an exception inside it can never break a turn. */
+const safely = (fn) => { try { fn(); } catch { /* instrumentation only */ } };
+/** RB4: ?voice=off or ?stt=off at load = voice input is off for this page (the tiles carry the whole flow). */
+const killed = () => { try { const f = flags(); return f.voice === "off" || f.stt === "off"; } catch { return false; } };
+/** HF4: an answer from a plugged-in recogniser that is flagged lowTrust never lets a NEGATIVE stand (a missed "no" is the dangerous error). */
+const NEGATIVE = new Set(["NO", "NONE", "NOT_REACHED", "FAMILY_NO", "WHO_NOBODY"]);
+const lowTrustNegative = (grammar, m) => (["G_YN", "G_GROUP"].includes(grammar) ? { ...m, intent: "UNSURE", slot: null, lowConfidence: true, lowTrust: true } : null);
+
 /** Voice errors that end voice input for this session, and the line that explains it. */
 const FATAL = { mic_denied: "X_MIC_OFF", unsupported: "X_NO_STT" };
 
 export const engine = {
   failures: 0,
-  voiceOff: null, // null | "mic_denied" | "unsupported" | "network"
+  voiceOff: killed() ? "killswitch" : null, // null | "mic_denied" | "unsupported" | "network" | "killswitch" (?voice=off / ?stt=off)
   sttLang() { return ui.sttLang; },
   /** Can we listen right now? */
   voiceOn() { return !this.voiceOff && sttSupported(); },
@@ -45,6 +54,7 @@ export const engine = {
     ui.line(text);
     ui.orb("speaking");
     const r = await ttsSay(id, slots);
+    safely(() => recordOutput(r.tier === "synth" ? "tts" : r.tier === "locked" ? "text" : r.tier, stepForPrompt(typeof id === "string" ? id : "")));
     ui.engine(r.tier === "synth" ? "🔊 हिंदी आवाज़" : r.tier === "mp3" ? "🔊 रिकॉर्डेड" : r.tier === "sarvam" ? "🔊 Sarvam" : "📝 text");
     ui.orb("idle");
     return r;
@@ -57,7 +67,8 @@ export const engine = {
    * One user turn. Voice (if available) races every non-voice input.
    * @returns {Promise<{via:"speech"|"typed"|"chip"|"key"|"tile"|"button"|"orb"|"timeout", text?, alternatives?, confidence?, value?, error?}>}
    */
-  async turn({ kinds = ["tile", "key", "typed", "chip", "button"], voice = true, timeoutMs = C.NO_SPEECH_MS, carry = null } = {}) {
+  async turn({ kinds = ["tile", "key", "typed", "chip", "button"], voice = true, timeoutMs = C.NO_SPEECH_MS, carry = null, step = null, _inAsk = false } = {}) {
+    const capable = !!(voice && this.voiceOn());
     // the input waiter exists BEFORE any delay, so a tap is never lost between the question and the mic
     const inputs = carry || ui.input(kinds);
     const myEpoch = epoch;
@@ -97,6 +108,8 @@ export const engine = {
       if (FATAL[res.error]) await this.disableVoice(res.error);
       else if (res.error === "network" && !sttSupported()) await this.disableVoice("network");
     }
+    // a direct turn (the mother's free speech, the RED choice) is counted here; a turn inside ask() is counted once, by ask()
+    if (!_inAsk) safely(() => { const mode = modeForVia(res.via, { hasText: !!res.text }); if (mode) record(step || (kinds.includes("chip") ? "mother_speaks" : "red_choice"), mode, capable); });
     return res;
   },
 
@@ -106,7 +119,23 @@ export const engine = {
    * Without voice the tiles are shown from the first word.
    * @returns {Promise<{intent, slot, via, words, confidence, timedOut:boolean}>}
    */
-  async ask(promptId, grammar, { slots = {}, tiles = [], reask = [], allowStop = true, readback = false, timeoutMs = C.NO_SPEECH_MS, speaker = "saheli", showTilesAtStart = false } = {}) {
+  async ask(promptId, grammar, opts = {}) {
+    const capable = !!this.voiceOn();
+    const res = await this._ask(promptId, grammar, opts);
+    // one count per answered question; the result is returned untouched
+    safely(() => {
+      const mode = res.timedOut || this.voiceOff === "demo" ? "auto" : modeForVia(res.via, { hasText: true });
+      if (mode) record(stepForPrompt(promptId), mode, capable);
+    });
+    return res;
+  },
+
+  /** A first input that arrived outside ask()/turn() (e.g. a tap on a "try saying" chip on the home screen). Passive; safe to call from any flow. */
+  noteInput(step, via) {
+    safely(() => { const mode = modeForVia(via, { hasText: true }); if (mode) record(step, mode, this.voiceOn()); });
+  },
+
+  async _ask(promptId, grammar, { slots = {}, tiles = [], reask = [], allowStop = true, readback = false, timeoutMs = C.NO_SPEECH_MS, speaker = "saheli", showTilesAtStart = false } = {}) {
     let fails = 0;
     ui.newQuestion();
     // One consistent screen for every question: the answers are on screen from the first second, and the mic
@@ -125,7 +154,7 @@ export const engine = {
       early.cancel();
     }
     while (true) {
-      const r = pre || await this.turn({ timeoutMs, voice: true, carry });
+      const r = pre || await this.turn({ timeoutMs, voice: true, carry, _inAsk: true });
       pre = null; carry = null;
       if (r.via === "cancelled") continue;
       let m = null;
@@ -136,6 +165,8 @@ export const engine = {
         m = match(grammar, r.text, { confidence: r.confidence, readback });
         if (m.intent === "NO" && r.via === "speech" && r.confidence > 0 && r.confidence < C.CONF_MIN && !NO_EXACT.has(normalize(r.text).tokens.join(" "))) m = { ...m, intent: "UNSURE", lowConfidence: true };
       }
+      // HF4 safety rule: a plugged-in, low-trust recogniser can never make a NO (or any negative) stand. Positive answers are unchanged.
+      if (m && r.via === "speech" && r.lowTrust === true && NEGATIVE.has(m.intent)) m = lowTrustNegative(grammar, m);
       if (m?.intent === "REPEAT") { await this.repeat(); continue; }
       if (m?.intent === "STOP" && !allowStop) m = null;
       if (m?.intent) { ui.tiles([]); return { ...m, via: r.via, words: r.text || r.value || "", confidence: r.confidence ?? 1, timedOut: false }; }
@@ -152,6 +183,8 @@ export const engine = {
     }
   },
 };
+
+if (engine.voiceOff === "killswitch") safely(() => { document.body.dataset.voice = "off"; });
 
 function tileIntent(tiles, value) {
   const t = tiles.find((x) => x.value === value);

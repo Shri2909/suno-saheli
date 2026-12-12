@@ -1,6 +1,6 @@
 # Suno Saheli — सुनो सहेली · *Uski awaaz, ilaaj tak* (Her voice, all the way to care)
 
-[![CI](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml/badge.svg)](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml) ![golden 70/70](https://img.shields.io/badge/golden-70%2F70-2E7D32) ![false GREEN 0](https://img.shields.io/badge/false%20GREEN-0-2E7D32) ![no keys](https://img.shields.io/badge/keys-none%20needed-3949AB)
+[![CI](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml/badge.svg)](https://github.com/Shri2909/suno-saheli/actions/workflows/ci.yml) ![golden 76/76](https://img.shields.io/badge/golden-76%2F76-2E7D32) ![false GREEN 0](https://img.shields.io/badge/false%20GREEN-0-2E7D32) ![no keys](https://img.shields.io/badge/keys-none%20needed-3949AB)
 
 **The patient can't decide. We talk to the person who can.**
 
@@ -30,6 +30,17 @@ Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
 - Without Docker: `node server/server.js` (Node ≥ 20, zero npm dependencies)
 
 The app starts and works fully without any key. The optional Sarvam voice upgrade is off by default and its routes answer `503 {"error":"key not set"}`.
+
+### Two-interface build (product mode: mother's phone and ASHA's phone)
+
+The default above is the open judge demo (one page with a role strip, every case readable). To run the two-interface product instead, with PIN login, pairing codes and the demo reset routes closed, on a fresh data folder and fictional people:
+
+```bash
+node tools/judge-build.mjs            # prints the ASHA PINs once and a one-time pairing code; add --port 3001 if 3000 is busy
+node tools/verify.mjs --quick         # one screen: npm test, claims lint, and the open-limit rehearsal (drop --quick to run every suite; needs Chrome)
+```
+
+On a real phone the microphone needs a secure context: use `adb reverse` (see `round3/baselines/G0_5_phone_check.md`); `http://<laptop-ip>` has no microphone. This has not been run on a phone yet.
 
 ## Judge path (2 minutes, no mic or Hindi needed)
 
@@ -78,11 +89,11 @@ In rural Bihar the help exists (free 102, free JSSK delivery, an ASHA in almost 
 
 False GREEN: **0** · phrases known to the matcher: **916**
 
-`npm test` runs: unit tests (case logic, store, ids, intents, prompt coverage), the 70 golden cases, a **5000-case safety fuzz** of the never-false-GREEN rules, a server smoke test (incl. a key-leak check) and a static scan (no inline scripts/styles, no real dial links). `node tests/e2e.mjs` drives headless Chrome through the full judge path (mother → family → barrier → ASHA close → +24 h) and a failure drill (no speech API, insecure HTTP on a LAN address, mic permission denied), checking for 0 console errors and 0 CSP violations.
+`npm test` runs: unit tests (case logic, store, ids, intents, prompt coverage), the 76 golden cases, a **5000-case safety fuzz** of the never-false-GREEN rules, a server smoke test (incl. a key-leak check) and a static scan (no inline scripts/styles, no real dial links). `node tests/e2e.mjs` drives headless Chrome through the full judge path (mother → family → barrier → ASHA close → +24 h) and a failure drill (no speech API, insecure HTTP on a LAN address, mic permission denied), checking for 0 console errors and 0 CSP violations.
 
 ## Safety
 
-- **Built so unclear never means safe:** GREEN is possible only after "no" to the grouped danger question, "no" to all 8 screening questions (MCP card) and a clear "nothing" to an **open** last question ("और कोई तकलीफ़ है? जो भी हो, बताइए"), never a leading "no trouble, right?". 0 false GREEN in 70 golden cases + a 5000-case fuzz; clinician review pending. "पता नहीं", silence or low confidence → at least YELLOW. Enforced in code and by the fuzz test.
+- **Built so unclear never means safe:** GREEN is possible only after "no" to the grouped danger question, "no" to all 8 screening questions (MCP card) and a clear "nothing" to an **open** last question ("और कोई तकलीफ़ है? जो भी हो, बताइए"), never a leading "no trouble, right?". 0 false GREEN in 76 golden cases + a 5000-case fuzz (our own tests, not clinical accuracy); three under-triage cases are still open and listed at `/safety`; clinician review pending. "पता नहीं", silence or low confidence → at least YELLOW. Enforced in code and by the fuzz test.
 - **Rules, not an AI model, decide:** 15 antenatal danger signs (14 from LEX + "a hand, foot or cord showing") from the MCP card, ASHA Module 7, NHSRC CHO manual, PMSMA and WHO PCPNC; combinations (e.g. headache + blurred vision = RED); gestational-month modifiers. Clinician review pending.
 - Dialect forms (Magahi, Bhojpuri, Maithili-influenced Hindi) are understood through the lexicon, but speech recognition is Chrome's Hindi (hi-IN) engine and the forms are **not yet checked with native speakers**.
 - A clinical regression suite in `npm test` pins phrases a clinician review found misread (e.g. "खून नहीं रुक रहा" is bleeding, never "no bleeding"; "bleeding hai, pain nahi" stays bleeding; "I can't breathe" is RED).
@@ -139,7 +150,7 @@ No-speech timeout 6 s · max speech 20 s · end of turn 1.2 s after her last wor
 
 ## Built during the hackathon
 
-Built 27–30 Nov 2026: we wrote the spec (using **Wispr Flow** to dictate parts of it and of the deck text), then built it with Claude Code as a pair programmer — a zero-dependency Node server and vanilla JavaScript front end, about 4,000 lines of our own code (excluding generated lexicon data and audio).
+Built 27–30 Nov 2026: we wrote the spec (using **Wispr Flow** to dictate parts of it and of the deck text), then built it with Claude Code as a pair programmer — a zero-dependency Node server and vanilla JavaScript front end, about 6,800 lines of product code (11,000 with the lexicon and case-data files; tests are a further 1,800 lines; counted with `wc` on 2026-12-12).
 
 ## License
 

@@ -2,8 +2,8 @@
 // The app never needs this. With no SARVAM_API_KEY it answers 503 "key not set"
 // and the browser keeps using its own speech engine.
 
-const STT_URL = "https://api.sarvam.ai/speech-to-text";
-const TTS_URL = "https://api.sarvam.ai/text-to-speech";
+const STT_URL = process.env.SARVAM_STT_URL || "https://api.sarvam.ai/speech-to-text";   // env override is for the mock server in tests
+const TTS_URL = process.env.SARVAM_TTS_URL || "https://api.sarvam.ai/text-to-speech";
 
 const bucket = new Map(); // ip -> { tokens, ts }
 let dayKey = "", dayCount = 0;

@@ -1,1 +1,22 @@
-{ "note": "Filled by tools/intake-recordings.mjs from round3/recordings/incoming/. Every clip is a role-play recording and is labelled so in the app. A missing clip falls back to a spoken text line; nothing is faked.", "clips": {} }
+{
+ "note": "Filled by tools/intake-recordings.mjs. Every clip is a role-play recording and is labelled so in the app. A missing clip falls back to a spoken text line; nothing is faked.",
+ "updated": "2026-12-12T07:06:38.641Z",
+ "clips": {
+  "REC2": {
+   "file": "REC2.mp3",
+   "bytes": 373693,
+   "sha256": "803417e8178e19ee98bf357251e34a80886c9fd6cce8bf44aecb446bf672cb72",
+   "label": "role-play recording",
+   "purpose": "asha_pairing_greeting",
+   "consentNotes": 1
+  },
+  "REC3": {
+   "file": "REC3.mp3",
+   "bytes": 287129,
+   "sha256": "964eeb1e3241a51616f84393373d0304d19550901a6dd11a52227aa459d86b97",
+   "label": "role-play recording",
+   "purpose": "family_howto",
+   "consentNotes": 1
+  }
+ }
+}

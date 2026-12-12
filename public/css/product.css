@@ -34,11 +34,11 @@ body[data-product="1"] :is(.c-roles, #loop-rail, #status, #caption, .c-hero, #as
 
 /* ASHA: her mothers and the pairing code */
 .c-mothers { margin: 12px 0; padding: 12px; border: 2px solid #C9CCE3; border-radius: 14px; background: #fff; }
-.c-mothers__h { margin: 0 0 8px; font-size: 20px; color: #2E3A8C; }
+.c-mothers__h { margin: 0 0 8px; font-size: 20px; color: var(--neel-700, #2E3A8C); }
 .c-mothers__row { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid #E5E7F3; }
 .c-mothers__who { font-size: 18px; font-weight: 700; }
 .c-mothers__code { margin: 0; font-size: 16px; }
-.c-mothers__digits { font: 700 34px/1 ui-monospace, monospace; letter-spacing: .25em; color: #2E3A8C; }
+.c-mothers__digits { font: 700 34px/1 ui-monospace, monospace; letter-spacing: .25em; color: var(--neel-700, #2E3A8C); }
 .c-mothers__note { margin: 8px 0 0; font-size: 14px; opacity: .8; }
 
 .c-reauth { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #FFF6D6; border-bottom: 2px solid #1C1917; font-size: 14px; line-height: 1.25; }
@@ -102,3 +102,71 @@ body[data-product="1"] :is(.c-roles, #loop-rail, #status, #caption, .c-hero, #as
 .c-slip__bar { display: flex; gap: 8px; flex-wrap: wrap; }
 @media print { body > *:not(#slip-overlay) { display: none !important; } .c-slip { position: static; background: none; padding: 0; } .c-slip__sheet { box-shadow: none; max-width: none; } .c-slip__bar { display: none; } }
 .c-foot__link { display: inline-flex; align-items: center; min-height: 48px; }
+
+/* ---- P4-1: the ASHA's page is its own product: a cool slate-teal palette (the mother's page stays warm cream and indigo). Verdict colours are NOT touched. ---- */
+body[data-page="asha"] {
+  --neel-900: #10343F; --neel-700: #1F5C6B; --neel-600: #2A7184; --neel-500: #3F8799; --neel-300: #9CC7D1; --neel-100: #E1EFF2; --neel-50: #EFF6F8;
+  --bg: #F1F5F7; --kora-50: #F1F5F7; --kora-100: #E6ECEF; --line: #D5DEE2; --ink-200: #CBD5DA;
+}
+body[data-page="asha"] .c-top { border-bottom: 3px solid var(--neel-700); }
+
+/* ---- P4-2: a short, risk-ordered list with the action on the card. Cards come first; stats are one compact row; the "your mothers" panel sits below the list. ---- */
+body[data-page="asha"] #mothers, body[data-page="asha"] #stats-sub { order: 20; }
+body[data-page="asha"] #stats { order: 19; }
+body[data-page="asha"] #stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+body[data-page="asha"] .c-kpi { padding: 6px 8px; align-items: flex-start; }
+body[data-page="asha"] .c-kpi__n { font-size: 1.3rem; }
+body[data-page="asha"] .c-kpi__hi { font-size: .72rem; line-height: 1.2; }
+body[data-page="asha"] .c-kpi__en { display: none; }
+body[data-page="asha"] .c-asha-head { padding-block: 2px; }
+body[data-page="asha"][data-simple="1"] #btn-round { min-height: 52px; }
+body[data-page="asha"] .c-card { padding: 10px 12px 10px 16px; gap: 6px 10px; }
+body[data-page="asha"] .c-card__meta { font-size: .8rem; line-height: 1.35; }
+@media (max-width: 600px) {
+  body[data-page="asha"] .c-card__acts { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  body[data-page="asha"] .c-card__acts .c-btn { flex: 1 1 40%; min-height: 48px; padding: 4px 10px; }
+  body[data-page="asha"] .c-card__acts [data-act="play"], body[data-page="asha"] .c-card__acts [data-act="slip"] { flex: 0 0 auto; min-height: 44px; }
+  body[data-page="asha"] .c-card__acts [data-act="play"] .c-btn__en, body[data-page="asha"] .c-card__acts [data-act="slip"] .c-btn__en, body[data-page="asha"] .c-card__acts [data-act="ack"] .c-btn__en { display: none; }
+}
+
+/* ---- UX1 (playbook 2.1.20): the RED screens show at most two actions; the rest sit under one "more" control; larger type on RED ---- */
+.c-more { width: 100%; }
+.c-more__sum { list-style: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: 8px 18px; border: 2px dashed currentColor; border-radius: var(--r-md, 14px); cursor: pointer; font-weight: 700; font-size: 1.05rem; background: transparent; color: inherit; }
+.c-more__sum::-webkit-details-marker { display: none; }
+.c-more__sum:focus-visible { outline: 3px solid var(--focus, #2E3A8C); outline-offset: 3px; }
+.c-more > .c-btn { width: 100%; margin-top: var(--s-3, 12px); }
+body[data-simple="1"][data-screen="verdict"] .c-more { display: none; }
+.c-why > summary { min-height: 48px; display: flex; align-items: center; }   /* simple mode already hides "we can't go" here (key 3 and the barrier path still work) */
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="sent"]) #actions .c-btn:not(.c-btn--big) { min-height: 64px; font-size: 1.3rem; }
+body[data-level="RED"][data-screen="sent"] #actions .c-btn--big { min-height: 88px; font-size: 1.45rem; }
+body[data-level="RED"]:is([data-screen="verdict"], [data-screen="sent"]) .c-say__hi { font-size: calc(var(--t-hi) * 1.15); }
+
+/* ---- UX4 (playbook 1.1.1): the mother's page in the product build carries no language or captions toggle; both live behind the gear. Big enough header targets. ---- */
+body[data-product="1"][data-page="mother"] :is(#lang-toggle, #captions-toggle) { display: none !important; }
+.c-pill102 { min-height: 48px; }
+.c-menubtn { width: 48px; height: 48px; }
+.c-chip--try { min-height: 48px; }
+
+/* ---- TS1: loading state (only while the app boots) and tagline (only on the home screen) ---- */
+.c-loading, .c-tagline { margin: 0 auto; text-align: center; font-weight: 600; }
+.c-loading span, .c-tagline span { display: block; font-size: .85rem; font-weight: 500; opacity: .85; }
+.c-loading { display: none; padding: 12px; }
+body[data-screen="boot"] .c-loading { display: block; }
+.c-tagline { display: none; font-size: 1.05rem; }
+body[data-screen="home"] .c-tagline { display: block; }
+body[data-captions="off"] :is(.c-loading, .c-tagline) span { display: none; }
+/* L08 (off-script campaign): a very long unbroken word must wrap, not widen the page at 360 px */
+#stage { overflow-wrap: anywhere; }
+#stage > * { min-width: 0; max-width: 100%; }
+
+/* demo loop: the one board line she may tap herself (arrival) looks like a button; never lit until she taps */
+.c-sb__step.is-tap { cursor: pointer; border-style: dashed; border-color: #2E3A8C; min-height: 56px; }
+.c-sb__step.is-tap:focus-visible { outline: 3px solid #1F5C6B; outline-offset: 2px; }
+
+/* demo loop (ASHA page): honest empty state, a just-arrived case outlined for a few seconds, a linked mother with no dead-end button */
+.c-waiting { margin: 8px 0; padding: 12px 14px; border: 2px dashed #2E3A8C; border-radius: 12px; background: #F3F4FC; color: #1C1917; font-size: 16px; }
+.c-waiting[hidden] { display: none; }
+.c-card.is-fresh { box-shadow: 0 0 0 4px #2E3A8C, 0 6px 18px rgba(46,58,140,.28); animation: freshpulse 1.2s ease-in-out 3; }
+@keyframes freshpulse { 0%, 100% { background-color: #fff; } 50% { background-color: #EEF0FF; } }
+.c-mothers__linked { font-weight: 700; color: #1B5E20; }
+@media (prefers-reduced-motion: reduce) { .c-card.is-fresh { animation: none; } }

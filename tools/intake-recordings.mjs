@@ -11,7 +11,10 @@ import path from "node:path";
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > -1 ? process.argv[i + 1] : d; };
 const dir = path.resolve(arg("dir", "../round3/recordings/incoming")), out = path.resolve(arg("out", "public/audio/human"));
 const ROLES = { REC1: "asha_family_message", REC2: "asha_pairing_greeting", REC3: "family_howto", REC4: "whisper_hook", REC5: "elder_subah", REC6: "family_message_dialect" };
-const EXT = [".mp3", ".m4a", ".webm", ".ogg", ".mp4"];
+const EXT = [".mp3", ".m4a", ".webm", ".ogg", ".mp4", ".mpeg", ".mpga"];
+// ".mpeg" / ".mpga" are what some recorders call an MP3. They are published as ".mp3" ONLY if the bytes really are MPEG audio (an ID3 tag or an MPEG frame sync).
+const RENAMED = new Set([".mpeg", ".mpga"]);
+const isMpegAudio = (b) => (b.length > 3 && b.toString("latin1", 0, 3) === "ID3") || (b.length > 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
 if (!fs.existsSync(dir)) { console.error(`No folder ${dir}`); process.exit(2); }
 const files = fs.readdirSync(dir);
 const consent = files.filter((f) => /^consent.*\.txt$/i.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).filter((t) => /अनुमति|permission/i.test(t) && !/\b(not|no|never|don't|do not)\b|नहीं/i.test(t) && /\d{4}|\d{1,2}[\/-]\d{1,2}/.test(t));   // must name a date and contain no negation; a human still checks it matches the speaker
@@ -28,7 +31,9 @@ for (const [role, f] of Object.entries(found)) {
   const buf = fs.readFileSync(path.join(dir, f));
   if (buf.length < 1000) { console.error(`Skipping ${f}: only ${buf.length} bytes (empty or cut off).`); continue; }
   if (buf.length > 1.5 * 1024 * 1024) { console.error(`Skipping ${f}: ${(buf.length / 1048576).toFixed(1)} MB is more than 1.5 MB. Record about 15 seconds.`); continue; }
-  const name = `${role}${path.extname(f).toLowerCase()}`;
+  const ext0 = path.extname(f).toLowerCase();
+  if (RENAMED.has(ext0) && !isMpegAudio(buf)) { console.error(`Skipping ${f}: the name says MPEG audio but the bytes are not MP3 (no ID3 tag or frame sync).`); continue; }
+  const name = `${role}${RENAMED.has(ext0) ? ".mp3" : ext0}`;
   fs.copyFileSync(path.join(dir, f), path.join(out, name));
   manifest.clips[role] = { file: name, bytes: buf.length, sha256: crypto.createHash("sha256").update(buf).digest("hex"), label: "role-play recording", purpose: ROLES[role], consentNotes: consent.length };
   console.log(`published ${role}: ${f} (${(buf.length / 1024).toFixed(0)} KB)`);

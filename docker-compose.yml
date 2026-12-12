@@ -1,3 +1,5 @@
+# OPEN DEMO (legacy mode): anyone who can reach this port can read every case and call the reset route. Run it on your own machine only.
+# For anything shared, add docker-compose.judge.yml (PIN login on, demo routes off). render.yaml already turns the demo routes off.
 services:
   app:
     build: .

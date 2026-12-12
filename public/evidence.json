@@ -1,0 +1,54 @@
+{
+ "generated": "2026-12-12T21:21:13.535Z",
+ "source": "round3/evidence/*.csv (blank templates; a row counts only if it is non-blank, not simulated or a demo, not family or friend, and consented)",
+ "counts": {
+  "realUsers": 0,
+  "ashaInterviews": 0,
+  "mothers": 0,
+  "clinicianReviews": 0,
+  "dialectChecks": 0,
+  "realPhraseTests": 0,
+  "outreachContacts": 0
+ },
+ "excluded": {
+  "simulatedOrDemoRows": 0,
+  "familyOrFriendRows": 0,
+  "notConsentedOrNotTarget": 0
+ },
+ "files": [
+  {
+   "file": "round3/evidence/session_log.csv",
+   "missing": false,
+   "raw": 0,
+   "nonblank": 0,
+   "simulated": 0
+  },
+  {
+   "file": "round3/evidence/evidence_log.csv",
+   "missing": false,
+   "raw": 0,
+   "nonblank": 0,
+   "simulated": 0
+  },
+  {
+   "file": "round3/evidence/phrase_log.csv",
+   "missing": false,
+   "raw": 0,
+   "nonblank": 0,
+   "simulated": 0
+  },
+  {
+   "file": "round3/evidence/outreach_tracker.csv",
+   "missing": false,
+   "raw": 0,
+   "nonblank": 0,
+   "simulated": 0
+  }
+ ],
+ "tag": "V",
+ "src": [
+  "F:../round3/evidence/session_log.csv"
+ ],
+ "headline": "0 real users, 0 ASHA interviews",
+ "purpose": "These templates exist so that real sessions, clinician reviews, native-speaker checks and consented phrases can be logged the moment they happen. This meter reads them; it never invents a row."
+}

@@ -96,7 +96,14 @@ try {
   ok(await mom.js(`window.__marker === "same-page"`), "5  pairing did NOT reload the page (the browser still allows sound, so the first sound is not lost)");
   ok(await mom.waitFor(`document.body.dataset.greeted === "1"`, 8000), "5  the first-minute greeting is started at once after pairing");
   await sleep(1500);
-  ok(await mom.js(`/सहेली हूँ|आशा दीदी हूँ/.test((JSON.parse(sessionStorage.getItem("__lines") || "[]")).join(" "))`), "5  the greeting words were spoken and shown (Saheli's own line, since no recording exists yet)");
+  // the greeting is her ASHA's recorded REC2 when one is published (labelled role-play), otherwise Saheli's own text line: either way it must really happen
+  const hasRec2 = await mom.js(`fetch("/audio/human/manifest.json", { cache: "no-store" }).then((r) => r.json()).then((m) => !!m.clips?.REC2?.file).catch(() => false)`);
+  if (hasRec2) {
+    ok(await mom.js(`performance.getEntriesByType("resource").some((e) => /\\/audio\\/human\\/REC2\\.mp3/.test(e.name))`), "5  the greeting is her ASHA's recorded clip (REC2, role-play): the phone asked for the file after pairing");
+    ok(await mom.js(`fetch("/audio/human/REC2.mp3").then(async (r) => r.status === 200 && /audio\\/mpeg/.test(r.headers.get("content-type") || "") && (await r.arrayBuffer()).byteLength > 100000)`), "5  that clip is served as audio (200, audio/mpeg, a real file)");
+  } else {
+    ok(await mom.js(`/सहेली हूँ|आशा दीदी हूँ/.test((JSON.parse(sessionStorage.getItem("__lines") || "[]")).join(" "))`), "5  the greeting words were spoken and shown (Saheli's own line, since no recording is published)");
+  }
   ok(await mom.js(`!document.getElementById("btn-ear").hidden && document.getElementById("btn-ear").getBoundingClientRect().height >= 56`), "5  the ear (hear again) button is always visible, 56 px or bigger");
   ok(await mom.js(`!!document.getElementById("demo-ribbon") && document.getElementById("demo102").textContent.trim() === ${JSON.stringify(LABEL)}`), "5  the DEMO ribbon and the exact 102 label are on screen");
   ok(await mom.js(`["#roles", "#loop-rail", "#asha-pane", ".c-hero"].every((s) => getComputedStyle(document.querySelector(s)).display === "none")`), "5  the judge furniture (role tabs, loop rail, ASHA pane, hero) is hidden in product mode");
@@ -121,6 +128,8 @@ try {
   ok(await mom.waitFor(`document.body.dataset.screen === "family"`), "8  the family step opens");
   ok(await mom.waitFor(`document.body.dataset.ashaVoice === "1"`, 90000), "8  HER ASHA's recorded voice is playing (clip fetched with the mother's own session)");
   ok(await mom.waitFor(`!!document.querySelector('.c-tile[data-value="yes"]')`, 90000), "8  then the yes / no tiles");
+  if (await mom.js(`fetch("/audio/human/manifest.json", { cache: "no-store" }).then((r) => r.json()).then((m) => !!m.clips?.REC3?.file).catch(() => false)`))
+    ok(await mom.js(`performance.getEntriesByType("resource").some((e) => /\\/audio\\/human\\/REC3\\.mp3/.test(e.name))`), "8  the family step starts with the recorded how-to clip (REC3, role-play): the phone asked for the file");
   await mom.shot("m6-family");
   ok(await mom.pressUntil("1", `document.body.dataset.screen === "sent" || document.body.dataset.screen === "handover"`, 40000), "9  the family says yes (key 1)");
   ok(await mom.waitFor(`document.body.dataset.screen === "sent"`, 120000), "9  the case reaches the 'sent' screen");
@@ -154,6 +163,18 @@ try {
   ok(await mom.waitFor(`/सर्वर तक पहुँच गई/.test(document.getElementById("line-hi").textContent) && /देख लिया है/.test(document.getElementById("line-hi").textContent)`, 8000), "12 tapping the status board SPEAKS where the report stands (reached the server; the ASHA has seen it)");
   await mom.js(`document.getElementById("btn-ear").click()`); await sleep(400);
   ok(await mom.js(`document.getElementById("line-hi").textContent.length > 5`), "12 the ear button repeats the last thing said");
+  // P3-4 close guard: "pahunch gayi nahi" is heard as REACHED by the frozen grammar; the guard must not let it reach the facility question
+  await asha.js(`document.querySelector('[data-case="${live.id}"] [data-act="close"]').click()`);
+  const typeAsha = (t) => asha.js(`(() => { const i = document.getElementById("typed-input"); i.value = ${JSON.stringify(t)}; document.getElementById("typed").requestSubmit(); return true; })()`);
+  ok(await asha.waitFor(`!!document.querySelector('.c-tile[data-value="reached"]')`, 30000), "13 guard: the close question is on screen");
+  await typeAsha("pahunch gayi nahi");
+  await sleep(4000);
+  ok(!(await asha.js(`!!document.querySelector('.c-tile[data-value="phc"]')`)), "13 guard: typing 'pahunch gayi nahi' does NOT open the facility question (it is asked once more instead)");
+  ok(await asha.waitFor(`!!document.querySelector('.c-tile[data-value="reached"]')`, 15000), "13 guard: the close question is asked again");
+  await typeAsha("pahunch gayi nahi");
+  await sleep(3000);
+  ok(!(await asha.js(`!!document.querySelector('.c-tile[data-value="phc"]') || !!document.querySelector('.c-tile[data-value="yes"]')`)), "13 guard: said again, still no facility question and no read-back: the case stays open");
+  ok(!Object.values((await stateA()).followups).some((f) => f.caseId === live.id), "13 guard: a negated 'reached' writes NO closure");
   await asha.js(`document.querySelector('[data-case="${live.id}"] [data-act="close"]').click()`);
   ok(await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="phc"]')`, 30000), "13 reached (key 1) asks where");
   ok(await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="yes"]') && !document.querySelector('.c-tile[data-value="phc"]')`, 30000), "13 PHC (key 1) asks the READ-BACK 'name, facility: correct?'");
@@ -169,6 +190,17 @@ try {
   await sleep(1500);
   ok(!Object.values((await stateA()).followups).some((f) => f.caseId === live.id), "13 a 'no' at the read-back writes NO closure");
   ok((await asha.js(`document.querySelector('[data-case="${live.id}"]').dataset.status`)) !== "reached", "13 the case stays open");
+  // P3-6: the server REFUSES the closure (simulated in the page by answering that one request with a refusal; the server itself is not changed)
+  await asha.js(`window.__realFetch = window.fetch; window.__refused = 0; window.fetch = (u, o) => { if (String(u).includes("/api/records") && String(o?.body || "").includes('"followups"') && !window.__refused) { window.__refused = 1; const id = JSON.parse(o.body).records.find((r) => r.kind === "followups").data.id; return Promise.resolve(new Response(JSON.stringify({ accepted: [], rejected: [{ id, reason: "simulated refusal" }] }), { status: 200, headers: { "content-type": "application/json" } })); } return window.__realFetch(u, o); }; true`);
+  await asha.js(`document.querySelector('[data-case="${live.id}"] [data-act="close"]').click()`);
+  await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="phc"]')`, 30000);
+  await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="yes"]') && !document.querySelector('.c-tile[data-value="phc"]')`, 30000);
+  await asha.pressUntil("1", `window.__refused === 1`, 30000);
+  ok(await asha.waitFor(`/नहीं माना/.test(document.getElementById("line-hi")?.textContent || "")`, 15000), "13 refused closure: the screen says NOT closed (the server did not accept it)");
+  ok((await asha.js(`document.querySelector('[data-case="${live.id}"]').dataset.status`)) !== "reached", "13 refused closure: the case does NOT look closed on her screen");
+  ok(!Object.values((await stateA()).followups).some((f) => f.caseId === live.id), "13 refused closure: the server holds no closure");
+  ok(await asha.js(`!Object.keys(localStorage).some((k) => k.includes("outbox") && /followups/.test(localStorage.getItem(k) || ""))`), "13 refused closure: no refused closure is left in her phone's outbox (it cannot come back as 'closed' after a reload)");
+  await asha.js(`window.fetch = window.__realFetch; true`);
   await asha.js(`document.querySelector('[data-case="${live.id}"] [data-act="close"]').click()`);
   await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="phc"]')`, 30000);
   await asha.pressUntil("1", `!!document.querySelector('.c-tile[data-value="yes"]') && !document.querySelector('.c-tile[data-value="phc"]')`, 30000);

@@ -20,9 +20,9 @@ const txt = unit.stdout;
 const golden = /golden (\d+)\/(\d+) pass · false GREEN (\d+)/.exec(txt) || [];
 const fuzz = /fuzz (\d+)\/(\d+)/.exec(txt) || [];
 // 2. the new quick suites
-for (const [n, f] of [["adversarial (92 simulated cases)", "adversarial"], ["raise-only (lexicon additions cannot lower a result)", "raise-only"], ["impact simulator", "impact"], ["client outbox", "store"], ["status board", "status"], ["contract", "contract"], ["wording (no false or overreaching claims)", "wording"], ["read-back of life-critical words", "readback"], ["recordings intake (consent gate)", "intake"], ["case slip (no promise, no surname)", "slip"]]) addSuite(n, [`tests/extra/${f}.mjs`]);
+for (const [n, f] of [["adversarial (92 simulated cases)", "adversarial"], ["raise-only (lexicon additions cannot lower a result)", "raise-only"], ["impact simulator", "impact"], ["client outbox", "store"], ["status board", "status"], ["contract", "contract"], ["wording (no false or overreaching claims)", "wording"], ["read-back of life-critical words", "readback"], ["recordings intake (consent gate)", "intake"], ["case slip (no promise, no surname)", "slip"], ["close guard (a negated \"reached\" cannot close a case)", "closeguard"], ["deployment config (locked judge override)", "deploy_config"], ["judge build launcher (product mode, fresh data)", "judge_build"]]) addSuite(n, [`tests/extra/${f}.mjs`]);
 if (full) {
-  for (const [n, f] of [["auth (login, pairing, scoped data)", "auth"], ["auth attack regressions", "auth_attack"], ["two-browser journey (13 steps)", "journey"], ["zero-reading audit (360x640)", "zeroread"], ["Safety Bench page", "safety"]]) addSuite(n, [`tests/extra/${f}.mjs`]);
+  for (const [n, f] of [["auth (login, pairing, scoped data)", "auth"], ["auth attack regressions", "auth_attack"], ["two-browser journey (13 steps)", "journey"], ["zero-reading audit (360x640)", "zeroread"], ["Safety Bench page", "safety"], ["ASHA page: own palette, short list (360x640)", "ashaview"]]) addSuite(n, [`tests/extra/${f}.mjs`]);
   addSuite("pinned end-to-end browser test", ["tests/e2e.mjs"]);
 }
 // 3. engine facts, computed now in this process

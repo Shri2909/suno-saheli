@@ -53,3 +53,27 @@ export function boardSpeech(stages, ashaName = "आशा दीदी") {
   if (on("confirmed")) out.push(`${ashaName} ने अस्पताल की पुष्टि कर दी है।`);
   return { hi: out.join(" "), ro: "", en: "Where your report stands (read aloud)." };
 }
+
+/**
+ * UX3: is this case's CLOSURE (a followup with reached:true) still only on this phone, or refused later by the server?
+ * Derived from the store outbox rows ({kind, data, st?}); pure, no DOM. "queued" = saved on this phone, NOT yet sent;
+ * "rejected" = the server refused it after it was queued; null = nothing waiting (a normal, confirmed close, or no closure).
+ * The local state already shows a queued closure as "reached" (mergeLocal), so the ASHA screen must ask THIS function before it says "closed".
+ */
+export function closureState(outbox, caseId, state) {
+  const rows = (outbox || []).filter((x) => x?.kind === "followups" && x.data?.caseId === caseId && x.data?.reached === true);
+  if (rows.some((x) => x.st !== "rejected")) return "queued";
+  if (!rows.length) return null;
+  // an old refusal lingers in the outbox (never silently dropped). If the server now holds a DIFFERENT closure for this case, the retry worked.
+  const inBox = new Set(rows.map((x) => x.data.id));
+  const confirmed = Object.values(state?.followups || {}).some((f) => f.caseId === caseId && f.reached === true && !inBox.has(f.id));
+  return confirmed ? null : "rejected";
+}
+
+// DRAFT wording (shown, not spoken; no native speaker has read it). Never "closed" for a queued closure.
+export const CLOSURE_TEXT = {
+  queued: { hi: "फ़ोन में सुरक्षित, अभी भेजा नहीं गया। केस तब तक बंद नहीं है।", ro: "", en: "Saved on this phone, NOT yet sent. The case is not closed until it is sent." },
+  rejected: { hi: "यह केस बंद नहीं हुआ: सर्वर ने नहीं माना। दोबारा कोशिश कीजिए।", ro: "", en: "NOT closed: the server did not accept it. Try again." },
+  badgeQueued: { hi: "⏳ फ़ोन में सुरक्षित, अभी भेजा नहीं गया", en: "Saved on this phone, NOT yet sent" },
+  badgeRejected: { hi: "⚠ बंद नहीं हुआ, सर्वर ने नहीं माना", en: "NOT closed: server did not accept" },
+};

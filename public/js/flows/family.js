@@ -13,11 +13,16 @@ import { prompt, fill } from "../voice/prompts.js";
 import { playHuman, humanClip } from "../voice/human.js";
 
 const ADDR = { WHO_SAAS: "F_ADDR_SAAS", WHO_PATI: "F_ADDR_PATI", WHO_SASUR: "F_ADDR_SASUR" };
-const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING", OBJ_MONEY: "F_OBJ_MONEY_SAFE", OBJ_VEHICLE: "F_OBJ_VEHICLE" };
+// UX2: the recorded F_OBJ_MORNING / F_OBJ_VEHICLE promise 102 at night and a vehicle at the door; the product path plays the _SAFE lines (DRAFT) instead
+const OBJ_REPLY = { OBJ_MORNING: "F_OBJ_MORNING_SAFE", OBJ_MONEY: "F_OBJ_MONEY_SAFE", OBJ_VEHICLE: "F_OBJ_VEHICLE_SAFE" };
 /** An objection IS the barrier: "we'll see in the morning" = the family delays; money; vehicle. Saved as data. */
 const OBJ_BARRIER = { OBJ_MORNING: "family_refused", OBJ_MONEY: "money", OBJ_VEHICLE: "transport" };
 /** "haan, lekin ..." / "ठीक है पर ...": a yes with a condition. It is read back before it counts (V4 R-61, DRAFT). */
 const COND = /(लेकिन|मगर|पर\s|\bbut\b|lekin|magar|\bpar\b)/i;
+
+const SHARED_CLIP_ID = "v_SharedRolePlay1";   // the one role-play recording every mentor sandbox shares (server.js)
+/** The server's clip record has a `src` that is sometimes only a LABEL ("role-play recording"), not a URL: use it only when it is a path. */
+const clipUrl = (m) => (typeof m.src === "string" && m.src.startsWith("/") ? m.src : `/api/clips/${m.clipId}`);
 
 /**
  * Run the family step for a RED case.
@@ -72,12 +77,12 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
   // Product mode asks the server for the newest message of the ASHA this phone is paired with; the open demo has Rekha's.
   let url = null, meta = null, ashaName = cfg?.demoMother?.ashaName || null;
   if (secure) {
-    try { const r = await fetch("/api/me/asha-clip", { cache: "no-store" }); if (r.ok) { const j = await r.json(); meta = j.clip; ashaName = j.ashaName || ashaName; url = meta ? (meta.src || `/api/clips/${meta.clipId}`) : null; } } catch { /* offline: the fallback line */ }
+    try { const r = await fetch("/api/me/asha-clip", { cache: "no-store" }); if (r.ok) { const j = await r.json(); meta = j.clip; ashaName = j.ashaName || ashaName; url = meta ? clipUrl(meta) : null; } } catch { /* offline: the fallback line */ }
   } else url = store.ashaMessageUrl(ashaId, cfg);
   let rolePlay = false;
   if (!url && secure) { const h = await humanClip("REC1"); if (h) { url = h.url; rolePlay = true; } }   // her ASHA has no recording: the labelled role-play one, else the text line
   if (url && !(await audioExists(url))) url = null; // recording not there -> honest fallback line
-  const isSeedRekha = !secure || (url || "").includes("ASHA_REKHA_MSG");   // only the seeded role-play clip has known words on screen
+  const isSeedRekha = !secure || (url || "").includes("ASHA_REKHA_MSG") || meta?.clipId === SHARED_CLIP_ID;   // only the seeded role-play clip has known words on screen
   let played = false;
   if (url) {
     await engine.say(isSeedRekha ? "F_ASHA_INTRO" : "F_ASHA_INTRO_GENERIC", {}, { speaker: "family" });
@@ -90,7 +95,7 @@ export async function runFamily({ caseId, signSlot, cfg, session, save, addr: kn
     delete document.body.dataset.ashaVoice;
     ui.progress(null);
     played = r.ok;
-    act("asha_clip_played", { completed: !!r.completed, source: url.startsWith("/audio/") ? "seed" : "recorded", ok: r.ok });
+    if (r.ok) act("asha_clip_played", { completed: !!r.completed, source: url.startsWith("/audio/") || meta?.clipId === SHARED_CLIP_ID ? "seed" : "recorded", ok: true });
   }
   // a clip that exists but would not play is a technical failure (recorded, never counted as a refusal); no clip is just the honest fallback
   if (url && !played) await act("family_step_failed", { reason: "clip_not_played" });

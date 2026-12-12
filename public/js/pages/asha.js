@@ -8,6 +8,8 @@ import { engine } from "../flows/engine.js";
 import { closeCase, runRound, ASHA_ID, setAsha, FACILITY, BARRIER } from "../flows/round.js";
 import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrierStats, incentiveFor, hasAction, actionsFor } from "../shared/caselogic.js";
 import { newId } from "../shared/ids.js";
+import { closureState, CLOSURE_TEXT } from "../flows/status.js";
+import { ledgerFor, clockIST, LEDGER_LABEL, LEDGER_NOTE } from "../flows/escalation-ledger.js";
 import { buildSlip } from "../shared/slip.js";
 import { secureBoot, sessionLost } from "./secure.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
@@ -18,6 +20,7 @@ import { say as ttsSay } from "../voice/tts.js";
 const cfg = await loadConfig();
 const me = await secureBoot("asha", cfg);   // legacy: {legacy:true}; secure: her session, or the login screen (never returns)
 const secure = cfg.mode === "secure";
+const sandbox = !!(secure && me?.sandbox);   // a mentor demo sandbox: no pairing, one fictional mother already linked
 if (secure) setAsha(me.role === "admin" ? null : me.ashaId, me.name);
 ui.init();
 await store.init("asha");
@@ -42,11 +45,17 @@ addEventListener("message", (e) => {
 });
 const seen = new Set(Object.keys(store.state.cases));
 let busy = false;
+/** The case that just arrived LIVE (not on first load) is pinned on top and highlighted for a few seconds, so a watcher sees it land. */
+let livePin = null;
+/** A close attempt that left the case OPEN (refused name, "no" at the read-back): the card keeps saying so for a while after the panel shuts. */
+const stillOpen = new Map();
+const PIN_MS = 9000;
+const isSample = (c) => c.engine === "seed" || /\(sample\)/.test(c.motherName || "");
 if (secure) {
   const a = (cfg.ashas || []).find((x) => x.id === me.ashaId);
   const nm = document.querySelector(".c-who__name"), sb = document.querySelector(".c-who__sub");
   if (nm) nm.textContent = me.role === "admin" ? "प्रशासक · Admin" : `${me.name} · आशा`;
-  if (sb) sb.textContent = me.role === "admin" ? "सभी केस · all cases (demo controls on)" : `आशा · ${a?.village || ""}`;
+  if (sb) sb.textContent = me.role === "admin" ? "सभी केस · all cases (demo controls on)" : `आशा${a?.village ? " · " + a.village : ""}`;
   if (me.role !== "admin") document.querySelector(".c-demotools")?.setAttribute("hidden", "");       // reset / clock are demo-admin only
   const out = ui.el("button", "c-captoggle", "बाहर · Log out"); out.type = "button"; out.id = "btn-logout";
   out.addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); });
@@ -79,11 +88,38 @@ function ago(ts, now) {
 }
 const LEVEL = { RED: "🔴 लाल · RED", YELLOW: "🟡 पीला · YELLOW", GREEN: "🟢 हरा · GREEN" };
 
+/** UX3: what the screen may call this case. A closure that is only queued on this phone, or that the server refused later, is NOT "reached". */
+function closureOf(c) { return closureState(store.outbox(), c.id, store.state); }
+function effStatus(c, now) {
+  const st = caseStatus(store.state, c, now);
+  if (st !== "reached") return st;
+  const cl = closureOf(c);
+  return cl === "queued" ? "close_queued" : cl === "rejected" ? "close_rejected" : st;
+}
+
+/** HF3: a collapsed "what happens next" ledger for an open RED case. SIMULATED: rows are records, no SMS or call is sent. */
+function ledgerBox(c, now) {
+  const rows = ledgerFor(c, now, { state: store.state });
+  if (!rows.length) return null;
+  const d = el("details", "c-esc"); d.dataset.ledger = c.id;
+  d.append(el("summary", "c-esc__sum", "आगे क्या · Next"));
+  d.append(el("p", "c-esc__label", `${LEDGER_LABEL} — ${LEDGER_NOTE}`));
+  const ul = el("ul", "c-esc__rows");
+  for (const r of rows) {
+    const li = el("li", "c-esc__row"); li.dataset.step = r.step; li.dataset.state = r.state;
+    li.append(el("b", null, `${clockIST(r.atMs)} IST`), ` · ${r.who} · ${r.hi} · ${r.en} · `, el("span", "c-esc__state", r.state === "recorded" ? "समय हो गया · time passed" : "आगे · upcoming"), ` · ${r.label}`);
+    ul.append(li);
+  }
+  d.append(ul);
+  return d;
+}
+
 function card(c, now) {
-  const status = caseStatus(store.state, c, now);
+  const status = effStatus(c, now);
   const d = el("article", "c-card");
   d.dataset.case = c.id; d.dataset.level = c.level; d.dataset.status = status;
   if (c.id === mine) d.classList.add("is-mine");
+  if (livePin && c.id === livePin.id && Date.now() < livePin.until) d.classList.add("is-fresh");
   const title = el("div", "c-card__title");
   title.append(el("span", null, c.motherName || "—"), el("span", "c-card__level", LEVEL[c.level] || c.level));
   const signs = (c.signs || []).map((s) => SIGN_BY_CODE[s]).filter(Boolean);
@@ -98,21 +134,23 @@ function card(c, now) {
   slipBtn.append(el("span", "c-btn__hi", "🖨 पर्ची"), el("span", "c-btn__en", "Print slip"));
   slipBtn.addEventListener("click", () => showSlip(c));
   acts.append(slipBtn);
-  if (secure && c.level === "RED" && !hasAction(store.state, c.id, "asha_ack")) {
+  if (secure && (c.level === "RED" || (c.level === "YELLOW" && c.motherId)) && !hasAction(store.state, c.id, "asha_ack")) {   // a mother's own YELLOW report can be acknowledged too, so her status board's "seen" line can light
     const ackBtn = el("button", "c-btn c-btn--primary"); ackBtn.type = "button"; ackBtn.dataset.act = "ack";
     ackBtn.append(el("span", "c-btn__hi", "👁 देख लिया"), el("span", "c-btn__en", "I have seen this case"));
     ackBtn.addEventListener("click", () => store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: "asha_ack", by: ASHA_ID } }]));
     acts.append(ackBtn);
   }
-  if (status !== "reached" && status !== "info") {
+  if (status !== "reached" && status !== "info" && status !== "close_queued") {
     const close = el("button", "c-btn c-btn--primary"); close.type = "button"; close.dataset.act = "close";
-    close.append(el("span", "c-btn__hi", "✔ पहुँची? बताइए"), el("span", "c-btn__en", "Did she reach care? Close only at a facility"));
+    close.append(el("span", "c-btn__hi", "✔ पहुँची? बताइए"), el("span", "c-btn__en", "Reached care? Close it"));
     acts.append(close);
   }
   d.append(main, acts);
   if (c.herWords) d.append(el("p", "c-card__words", `“${c.herWords}”`));
   const badges = el("div", "c-card__badges");
   const f = lastFollowup(store.state, c.id);
+  if (status === "close_queued") badges.append(el("span", "c-badge c-badge--wait", `${CLOSURE_TEXT.badgeQueued.hi} · ${CLOSURE_TEXT.badgeQueued.en}`));
+  if (status === "close_rejected") badges.append(el("span", "c-badge c-badge--wait", `${CLOSURE_TEXT.badgeRejected.hi} · ${CLOSURE_TEXT.badgeRejected.en}`));
   if (status === "reached" && f) badges.append(el("span", "c-badge c-badge--ok", `✅ पहुँच गई · Reached — ${(FACILITY[f.facility] || [f.facility])[0]}`));
   for (const e of escalationsFor(store.state, c.id)) { const [hi, en] = ESC_TEXT[e.reason] || [e.reason, e.reason]; badges.append(el("span", "c-badge c-badge--esc", `⬆ ANM को भेजा · ${hi} · ${en}`)); }
   // what the mother and the family reported themselves (never a closure: only the read-back close above closes a case)
@@ -120,13 +158,14 @@ function card(c, now) {
   const note = (t) => badges.append(el("span", "c-badge c-badge--bar", t));
   if (has2("mother_departed") && !has2("mother_arrived")) note("माँ निकल चुकी हैं (माँ ने बताया) · Mother says she has left");
   if (has2("mother_arrived") && status !== "reached") note("माँ ने बताया: अस्पताल पहुँचीं (पुष्टि बाकी) · Mother says she arrived (not yet confirmed)");
+  if (stillOpen.has(c.id) && Date.now() < stillOpen.get(c.id) && status !== "reached") note("केस अभी खुला है — बंद नहीं हुआ · Case is still OPEN, not closed");
   if (has2("family_nobody")) note("घर पर कोई नहीं (माँ ने बताया) · No one at home");
   if (has2("family_conditional") && !has2("family_yes")) note("घर वालों ने शर्त के साथ हाँ कहा · Family said yes with a condition");
   if (has2("family_step_failed")) note("घर वालों को सुनाने में तकनीकी दिक्कत · The family step had a technical problem");
   for (const b of barriersFor(store.state, c.id)) { const [hi, en] = BARRIER[b.type] || [b.type, b.type]; badges.append(el("span", "c-badge c-badge--bar", `रुकावट · ${hi} · ${en}`)); }
   if (badges.childElementCount) d.append(badges);
   play.addEventListener("click", () => { unlock(); ttsSay({ hi: c.herWords || "कोई बात रिकॉर्ड नहीं", ro: "", en: "her words" }); });
-  d.querySelector('[data-act="close"]')?.addEventListener("click", () => withPanel(() => closeCase(c)));
+  d.querySelector('[data-act="close"]')?.addEventListener("click", () => withPanel(Object.assign(() => closeCase(c), { caseId: c.id })));
   return d;
 }
 
@@ -150,15 +189,25 @@ function render() {
   const sorted = riskSort(store.state, Object.values(store.state.cases).filter((c) => !ASHA_ID || c.ashaId === ASHA_ID), now);
   markSeen(sorted);
   // the case that just arrived from this demo is pinned on top, so a judge sees it land
-  const cases = mine ? [...sorted.filter((c) => c.id === mine), ...sorted.filter((c) => c.id !== mine)] : sorted;
+  const pin = mine || (livePin && Date.now() < livePin.until && store.state.cases[livePin.id] ? livePin.id : null);
+  const cases = pin ? [...sorted.filter((c) => c.id === pin), ...sorted.filter((c) => c.id !== pin)] : sorted;
   const box = $("cards");
   const fresh = [];
   box.replaceChildren(...cases.map((c) => { const d = card(c, now); if (!seen.has(c.id)) { d.classList.add("is-new"); fresh.push(c); seen.add(c.id); } return d; }));
+  // a mentor sandbox starts with only a labelled sample: say plainly that the mother's own report has not arrived yet
+  if (sandbox) {
+    let w = $("waiting");
+    if (!w) { w = el("p", "c-waiting"); w.id = "waiting"; w.setAttribute("role", "status"); w.append(el("b", null, "माँ की रिपोर्ट का इंतज़ार · Waiting for the mother's report."), " माँ से कहिए: माइक या कोई चिप दबाएँ · Ask her to tap the mic or a chip."); box.before(w); }
+    w.hidden = cases.some((c) => !isSample(c));
+  }
+  // HF3: the simulated escalation ledgers sit AFTER the list (a control inside each card pushed the second card out of the first screen at 360x640, ashaview P4-2)
+  for (const c of cases.filter((x) => x.level === "RED" && !["reached", "info", "close_queued"].includes(effStatus(x, now)))) { const lg = ledgerBox(c, now); if (lg) box.append(lg); }
   const stats = barrierStats({ ...store.state, barriers: Object.fromEntries(Object.entries(store.state.barriers).filter(([, b]) => store.state.cases[b.caseId]?.ashaId === ASHA_ID)) });
-  const open = cases.filter((c) => !["reached", "info"].includes(caseStatus(store.state, c, now))).length;
-  const esc = cases.filter((c) => escalationsFor(store.state, c.id).length && caseStatus(store.state, c, now) !== "reached").length;
-  const openRed = cases.filter((c) => c.level === "RED" && !["reached", "info"].includes(caseStatus(store.state, c, now))).length;
-  const closed = cases.filter((c) => caseStatus(store.state, c, now) === "reached").length;
+  const isOpen = (c) => !["reached", "info"].includes(effStatus(c, now));   // a queued closure is still open (UX3)
+  const open = cases.filter(isOpen).length;
+  const esc = cases.filter((c) => escalationsFor(store.state, c.id).length && isOpen(c)).length;
+  const openRed = cases.filter((c) => c.level === "RED" && isOpen(c)).length;
+  const closed = cases.filter((c) => effStatus(c, now) === "reached").length;
   const kpi = (n, hi, en, tone) => { const k = el("div", `c-kpi c-kpi--${tone}`); k.append(el("span", "c-kpi__n", String(n)), el("span", "c-kpi__hi", hi), el("span", "c-kpi__en", en)); return k; };
   $("stats").replaceChildren(
     kpi(openRed, "लाल, खुले", "Open RED", "red"),
@@ -182,12 +231,14 @@ async function withPanel(fn) {
   unlock();
   $("panel").hidden = false;
   $("panel").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  try { await fn(); } finally { busy = false; ui.tiles([]); ui.actions([]); $("panel").hidden = true; render(); }
+  try { const r = await fn(); if (r === "open" && fn.caseId) { stillOpen.set(fn.caseId, Date.now() + 30000); setTimeout(() => { if (!busy) render(); }, 30100); } } finally { busy = false; ui.tiles([]); ui.actions([]); $("panel").hidden = true; render(); }
 }
 
 render();
 store.on((e) => {
   if (e.type === "record" && e.kind === "cases" && e.isNew && e.data.ashaId === ASHA_ID) {
+    livePin = { id: e.data.id, until: Date.now() + PIN_MS };
+    setTimeout(() => { if (!busy) render(); }, PIN_MS + 100);
     const fresh = render();
     if (fresh.length) { earcon("heard"); ui.toast(`नया ${e.data.level} केस: ${e.data.motherName}`, `New ${e.data.level} case: ${e.data.motherName}`); }
     return;
@@ -202,13 +253,15 @@ if (secure && me.role === "asha") {
   const box = el("section", "c-mothers"); box.id = "mothers";
   box.append(el("h2", "c-mothers__h", "आपकी माताएँ · Your mothers"));
   const list = el("div", "c-mothers__list"), note = el("p", "c-mothers__note", "नई माँ जोड़ना (नाम, महीना, सहमति) अभी इस ऐप में नहीं है। · Enrolling a new mother is not in this app yet.");
-  box.append(list, note); $("toolbar").after(box);
+  if (sandbox) box.append(list); else box.append(list, note);   // a sandbox has no enrolling or pairing: one line, no dead ends
+  $("toolbar").after(box);
   const load = async () => {
     const r = await fetch("/api/mothers", { cache: "no-store" });
     if (!r.ok) return;
     const { mothers } = await r.json();
     list.replaceChildren(...(mothers.length ? mothers : []).map((m) => {
       const row = el("div", "c-mothers__row"), info = el("span", "c-mothers__who", `${m.firstName} · ${m.village}${m.months ? ` · ${m.months} महीने` : ""} · बोलकर: ${m.consent?.speech_processing ? "हाँ" : "नहीं (तस्वीर/लिखकर)"} · आपको दिखाना: ${m.consent?.share_asha ? "हाँ" : "नहीं"}`);   // what she agreed to
+      if (sandbox) { row.append(info, el("span", "c-mothers__linked", "✓ इस डेमो से जुड़ी · Linked to this demo")); return row; }   // pairing is off in a sandbox: no dead-end button
       const b = el("button", "c-btn c-btn--ghost"); b.type = "button"; b.dataset.mother = m.id;
       b.append(el("span", "c-btn__hi", "📲 फ़ोन जोड़ें"), el("span", "c-btn__en", "Pair her phone: give a one-time code"));
       const out = el("p", "c-mothers__code"); out.hidden = true; out.setAttribute("aria-live", "polite");

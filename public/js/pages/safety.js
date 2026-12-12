@@ -132,12 +132,12 @@ root.replaceChildren();
 // ---------- 3. failure log
 if (failures) {
   const c = {}; for (const e of failures.entries) c[e.severity] = (c[e.severity] || 0) + 1;
-  const s = sec(`3 · What broke, and what now prevents it (${failures.entries.length} entries)`, failures.note);
+  const s = sec(`3 · What broke, what could go wrong, and what handles it (${failures.entries.length} entries)`, failures.note);
   s.append(el("p", "c-bench__counts", `critical ${c.critical || 0} · high ${c.high || 0} · medium ${c.medium || 0} · low ${c.low || 0}`));
   for (const e of failures.entries) {
     const d = el("details", `c-bench__details c-bench__sev--${e.severity}`); d.append(el("summary", null, `${e.severity.toUpperCase()} · ${e.what}`));
     const dl = el("dl", "c-bench__dl");
-    for (const [k, v] of [["Effect", e.effect], ["Fix", e.fix], ["Found by", e.found_by], ["Pinned by", e.pinned_by], ["When", e.phase]]) dl.append(el("dt", null, k), el("dd", null, v));
+    for (const [k, v] of [["Status", e.status || "fixed"], ["Effect", e.effect], ["Fix", e.fix], ["Found by", e.found_by], ["Pinned by", e.pinned_by], ["When", e.phase]]) dl.append(el("dt", null, k), el("dd", null, v));
     d.append(dl); s.append(d);
   }
 }

@@ -131,7 +131,7 @@ body[data-level="GREEN"]:is([data-screen="verdict"], [data-screen="resume"]) { b
 body[data-screen="verdict"] .c-say::before { display: block; font-size: 3.2rem; font-weight: 900; letter-spacing: .02em; line-height: 1.1; margin-bottom: var(--s-2); }
 body[data-screen="verdict"][data-level="RED"] .c-say::before { content: "⚠️ ख़तरा · DANGER"; font-size: 2.2rem; }
 body[data-screen="verdict"][data-level="YELLOW"] .c-say::before { content: "⚠️ आज जाँच · CHECK TODAY"; font-size: 1.9rem; }
-body[data-screen="verdict"][data-level="GREEN"] .c-say::before { content: "✓ अभी ख़तरा नहीं · NO DANGER FOUND"; font-size: 1.6rem; }
+body[data-screen="verdict"][data-level="GREEN"] .c-say::before { content: "कोई निशान नहीं बताया · NO SIGN REPORTED (not a guarantee)"; font-size: 1.4rem; }
 body[data-level] .c-chip--sign { color: var(--ink-900); }
 body[data-level="RED"]:is([data-screen="verdict"], [data-screen="handover"]) .c-btn--red { background: var(--white); color: var(--red-800); }
 body[data-level="RED"] .c-btn--ghost { background: transparent; color: inherit; border-color: currentColor; }
@@ -638,3 +638,6 @@ mark.c-danger { background: #FFCDD2; color: var(--red-800); font-weight: 800; bo
 /* the last line is held for 3 s before anything else appears */
 .c-impact .c-intro__card > :not(.c-impact__last):not(.c-intro__brand) { animation: rise .6s var(--ease) 3s both; }
 @media (max-width: 600px) { body[data-simple="1"] .c-status { display: none; } }
+
+/* demo loop: a toast never blocks a tap on the button under it */
+.c-toast { pointer-events: none; }

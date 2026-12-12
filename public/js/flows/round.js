@@ -7,7 +7,8 @@ import { newId } from "../shared/ids.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
 import { hasAction, riskSort, caseStatus, escalationsFor, incentiveFor, hoursAgo } from "../shared/caselogic.js";
 import { ui } from "../ui.js";
-import { config } from "../config.js";
+import { negatedReach, namedFacility } from "../shared/closeguard.js";
+import { closureState, CLOSURE_TEXT } from "./status.js";
 
 // Who is using this screen. The open demo is Rekha; in product mode asha.js sets the logged-in ASHA (live bindings: importers see the change).
 export let ASHA_ID = "asha_rekha";
@@ -24,16 +25,24 @@ const signsText = (c) => {
   return { hi: list.map((s) => s?.hi).filter(Boolean).join(", ") || "बताया गया लक्षण", ro: list.map((s) => s?.ro).filter(Boolean).join(", "), en: list.map((s) => s?.en).filter(Boolean).join(", ") || "reported symptom" };
 };
 
+/** Nothing was closed: say so on her screen (DRAFT wording) and keep it up for a moment, so a refusal is never a silent disappearance. */
+async function notClosed(hi, en) {
+  ui.tiles([]); ui.actions([]);
+  ui.line({ hi, ro: "", en });
+  ui.toast("केस बंद नहीं हुआ", "NOT closed");
+  await new Promise((r) => setTimeout(r, 2600));
+}
+
 async function ack(c) {
   if (c.level === "RED" && !hasAction(store.state, c.id, "asha_ack"))
     await store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: "asha_ack", by: ASHA_ID } }]);
 }
 
-/** A3: ask whether she reached care; write a followup (+ barrier). Returns "closed" | "open" | "next" | "stop". */
+/** A3: ask whether she reached care; write a followup (+ barrier). Returns "closed" | "queued" (saved on this phone, not yet sent) | "open" | "next" | "stop". */
 export async function closeCase(c) {
   const name = c.motherName || "माँ";
   await ack(c);
-  const a = await engine.ask("A_CLOSE_ASK", "G_CLOSE", {
+  const askClose = () => engine.ask("A_CLOSE_ASK", "G_CLOSE", {
     slots: { name }, speaker: "saheli",
     tiles: [
       { value: "reached", intent: "REACHED", hi: "हाँ, पहुँच गई", en: "Yes, reached care", icon: "✅", key: "1", tone: "go" },
@@ -42,24 +51,30 @@ export async function closeCase(c) {
     ],
     showTilesAtStart: true,
   });
+  let a = await askClose();
+  // CLOSE GUARD (P3-4): "pahunch gayi nahi" is heard as REACHED by the frozen grammar. If her own words carry a negation near a reach word, do not
+  // trust that answer: ask once more, and if it is still negated the case stays open and nothing is written.
+  if (a.intent === "REACHED" && negatedReach(a.words)) {
+    a = await askClose();
+    if (a.intent === "REACHED" && negatedReach(a.words)) { await notClosed("केस बंद नहीं हुआ: ‘पहुँची’ साफ़ नहीं सुनाई दिया। कुछ सहेजा नहीं गया।", "NOT closed: 'reached' was not clear. Nothing was saved."); return "open"; }
+  }
   if (a.intent === "STOP") return "stop";
   if (a.intent === "NEXT" || !a.intent) return "next";
   const now = () => store.now();
   if (a.intent === "REACHED") {
-    let facility = a.slot;
+    let facility = namedFacility(a.slot);   // "private" / "other" said aloud has no name: she is asked to pick a named facility
     if (!facility) {
       const f = await engine.ask("A_CLOSE_WHERE", "G_FACILITY", {
         tiles: [
           { value: "phc", intent: "FACILITY", slot: "phc", hi: "PHC", en: "Primary health centre", icon: "🏥", key: "1" },
           { value: "chc", intent: "FACILITY", slot: "chc", hi: "CHC", en: "Community health centre", icon: "🏥", key: "2" },
           { value: "district_hospital", intent: "FACILITY", slot: "district_hospital", hi: "सदर अस्पताल", en: "District hospital", icon: "🏨", key: "3" },
-          // "other" needs a typed name; that screen is not built yet, so product mode offers only the named facilities (honest, not a dead end)
-          ...(config()?.mode === "secure" ? [] : [{ value: "other", intent: "FACILITY", slot: "other", hi: "दूसरी जगह", en: "Other facility", icon: "📍", key: "4" }]),
+          // "other" needs a typed name; that screen is not built, so no mode offers an unnamed facility: a case closes only on a NAMED one
         ],
         showTilesAtStart: true,
       });
-      facility = f.intent === "FACILITY" ? f.slot : null;
-      if (!facility) return "open"; // no facility named -> the case stays open (APPROVED_IDEA §9 inversion)
+      facility = f.intent === "FACILITY" ? namedFacility(f.slot) : null;
+      if (!facility) { await notClosed("केस बंद नहीं हुआ: अस्पताल का नाम चाहिए (PHC, CHC या सदर अस्पताल)।", "NOT closed: a named facility is required (PHC, CHC or district hospital)."); return "open"; } // no facility named -> the case stays open (APPROVED_IDEA §9 inversion)
     }
     // READ-BACK before anything closes (N2): she must hear and confirm "name, facility". "pahunch gayi nahi" can be heard as REACHED,
     // so the words alone never close a case. Anything but a clear yes leaves it open and writes nothing.
@@ -72,8 +87,22 @@ export async function closeCase(c) {
       ],
       showTilesAtStart: true,
     });
-    if (rb.intent !== "YES") return "open";
-    await store.putMany([{ kind: "followups", data: { id: newId("f", now()), caseId: c.id, at: now(), reached: true, facility, by: ASHA_ID, words: a.words || "" } }]);
+    if (rb.intent !== "YES") { await notClosed("केस बंद नहीं हुआ: सही की पुष्टि नहीं हुई। कुछ सहेजा नहीं गया।", "NOT closed: the read-back was not confirmed. Nothing was saved."); return "open"; }
+    const fid = newId("f", now());
+    const sent = await store.putMany([{ kind: "followups", data: { id: fid, caseId: c.id, at: now(), reached: true, facility, by: ASHA_ID, words: a.words || "" } }]);
+    // P3-6: if the server REFUSED the closure, it is not closed: take it back and say so (DRAFT wording, shown not spoken). Offline (queued, not refused) is handled just below (UX3).
+    if ((sent?.rejected || []).some((x) => x.id === fid)) {
+      store.discard("followups", fid);
+      ui.line({ hi: "यह केस बंद नहीं हुआ: सर्वर ने नहीं माना। दोबारा कोशिश कीजिए।", ro: "", en: "NOT closed: the server did not accept it. Try again." });
+      return "open";
+    }
+    // UX3: offline (or a failed send) leaves the closure only QUEUED on this phone. Never announce "closed" for that: say it is saved here and not yet sent.
+    // DRAFT wording from CLOSURE_TEXT (shown + a toast, not spoken). The card on her screen is derived from the same outbox row (asha.js).
+    if (closureState(store.outbox(), c.id) === "queued") {
+      ui.line(CLOSURE_TEXT.queued);
+      ui.toast(CLOSURE_TEXT.badgeQueued.hi, CLOSURE_TEXT.badgeQueued.en);
+      return "queued";
+    }
     earcon("done");
     await engine.say("A_CLOSED", { name, facility: txt(...FACILITY[facility]) });
     return "closed";

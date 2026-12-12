@@ -1,0 +1,23 @@
+# Render blueprint for a MENTOR link (RB2/RB8): the locked product build with one-tap sandboxes at /try. DRAFT; NOT deployed (a deploy is a founder decision).
+# No Sarvam key. Demo-control routes closed. Every visitor gets a throwaway fictional sandbox; nothing real is stored. Free-tier note: the service sleeps
+# when idle (first request can take about a minute) and its disk is not kept, so open /try once before the demo to wake it.
+services:
+  - type: web
+    name: suno-saheli-mentor
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: SS_SECURE
+        value: "1"
+      - key: SS_MENTOR
+        value: "1"
+      - key: DEMO_ADMIN
+        value: "false"
+      - key: SEED_DEMO
+        value: "false"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SS_TRY_PER_IP
+        value: "60"   # a venue may sit behind one address; 60 sandbox starts per 10 minutes per address

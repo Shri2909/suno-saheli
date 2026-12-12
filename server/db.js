@@ -216,6 +216,19 @@ export class Store {
     this.emit({ type: "reset" });
   }
 
+  /** Remove every record that belongs to one ASHA id (a discarded mentor sandbox): her cases, their child rows, her clips and clip files. No event is emitted (a "reset" event would blank every other visitor's screen). */
+  dropByAsha(ashaId) {
+    const caseIds = new Set(Object.values(this.state.cases).filter((c) => c.ashaId === ashaId).map((c) => c.id));
+    let n = 0;
+    for (const kind of KINDS) {
+      for (const r of Object.values(this.state[kind])) {
+        if (kind === "cases" ? caseIds.has(r.id) : (caseIds.has(r.caseId) || r.ashaId === ashaId)) { delete this.state[kind][r.id]; if (kind === "clips") this.deleteClip(r.id); n++; }
+      }
+    }
+    if (n) this.save();
+    return n;
+  }
+
   snapshot() { return { ...this.state, serverNow: this.now() }; }
 
   // ---- voice clips (her own words) ----

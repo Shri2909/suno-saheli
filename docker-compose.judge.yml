@@ -1,0 +1,16 @@
+# Suno Saheli: the TWO-INTERFACE judge build (P3-1). Use it ON TOP of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.judge.yml up --build
+# then, in another terminal, create the fictional logins (PINs are printed once):
+#   docker compose exec app node tools/provision.mjs --user asha_rekha --role asha --name "Rekha Devi"
+# Differences from the plain compose file: PIN login, pairing codes and scoped data are ON; the reset, seed and clock routes answer 403.
+# NOT TESTED in Docker yet (a build pulls an image and needs the founder's approval); the same settings run without Docker via
+# `node tools/judge-build.mjs`, which tests/extra/judge_build.mjs covers. The plain `docker compose up` is unchanged and starts the open demo.
+services:
+  app:
+    environment:
+      - SS_SECURE=1
+      - DEMO_ADMIN=false
+      - SEED_DEMO=true
+      - SARVAM_API_KEY=
+    volumes:
+      - ./tools:/app/tools:ro

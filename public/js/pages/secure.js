@@ -2,6 +2,7 @@
 // In the default (legacy) mode this module does nothing except add the ribbon. No credential is ever kept in JavaScript: the session
 // is an HttpOnly cookie that only the server sets.
 import { ui } from "../ui.js";
+import { otherPhoneUrl, copyText, OTHER_ADDRESS_HELP } from "./demolink.js";
 
 const el = ui.el;
 
@@ -12,6 +13,46 @@ export function showRibbon() {
   r.id = "demo-ribbon";
   document.body.prepend(r);
 }
+
+/** Mentor mode only: a bar at the TOP of every demo screen: which phone this window is, the demo code (large, with Copy), ONE link that opens the other phone, and a safe "Start over". */
+function mentorBar(kind, sandbox) {
+  if (document.getElementById("try-bar")) return;
+  if (!document.getElementById("try-css")) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/try.css"; l.id = "try-css"; document.head.append(l); }
+  const mine = kind === "mother" ? "Mother's phone" : "ASHA's phone", other = kind === "mother" ? "asha" : "mother";
+  try { sessionStorage.setItem("ssDemo", sandbox.code); } catch { /* private mode: the "ended" message is then just generic */ }
+  document.title = `${mine} · demo ${sandbox.code} · Suno Saheli`;
+  const bar = el("div", "c-try-bar"); bar.id = "try-bar"; bar.dataset.mentorBar = "1"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Demo controls");
+  const who = el("div", "c-try-bar__who"); who.id = "try-who";
+  who.append(el("strong", null, mine), el("span", null, " · demo code "));
+  const code = el("span", "c-try-bar__code", sandbox.code); code.id = "try-bar-code"; who.append(code);
+  const cp = el("button", "c-try-bar__btn", "Copy"); cp.type = "button"; cp.id = "try-copy";
+  cp.addEventListener("click", async () => { cp.textContent = (await copyText(sandbox.code)) ? "Copied" : "Select the code and copy it"; });
+  who.append(cp);
+  bar.append(who);
+  const url = otherPhoneUrl(sandbox.code, other);
+  if (url) {
+    const a = el("a", "c-try-bar__go", kind === "mother" ? "Open the ASHA phone ▸ (new window)" : "Open the mother's phone ▸ (new window)");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.id = "try-other"; bar.append(a);
+  } else {
+    const p = el("p", "c-try-bar__help", OTHER_ADDRESS_HELP); p.id = "try-other-help"; bar.append(p);
+  }
+  const row = el("div", "c-try-bar__row");
+  const sw = el("a", "c-try-bar__link", kind === "mother" ? "Switch this window to the ASHA" : "Switch this window to the mother"); sw.href = `/try?need=${other}`; sw.id = "try-switch";
+  const so = el("button", "c-try-bar__btn", "Start over (new demo)"); so.type = "button"; so.id = "try-startover";
+  let armed = false;
+  so.addEventListener("click", async () => {
+    if (!armed) { armed = true; so.textContent = "Tap again: ends this demo and starts a new one"; setTimeout(() => { armed = false; so.textContent = "Start over (new demo)"; }, 6000); return; }
+    so.disabled = true;
+    const r = await api("/api/try", { role: kind, fresh: true });
+    if (r.ok) { try { sessionStorage.setItem("ssDemo", r.json.sandbox.code); } catch { /* ignore */ } location.replace(r.json.next); } else { so.disabled = false; so.textContent = r.json?.message || "Could not start over. Try again."; }
+  });
+  row.append(sw, so); bar.append(row);
+  const ribbon = document.getElementById("demo-ribbon");
+  if (ribbon) ribbon.after(bar); else document.body.prepend(bar);
+}
+
+/** "&why=ended" when this tab HAD a demo (server restarted, 3 hours passed, or "Start over" in the other window), so /try can say so. */
+function endedFlag() { try { return sessionStorage.getItem("ssDemo") ? "&why=ended" : ""; } catch { return ""; } }
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -77,12 +118,14 @@ export async function secureBoot(kind, cfg) {
   if (cfg.mode !== "secure") return { legacy: true };
   document.body.dataset.product = "1";
   const r = await api("/api/me");
-  if (r.ok && (kind === "mother" ? r.json.role === "mother" : ["asha", "admin"].includes(r.json.role))) return r.json;
+  if (r.ok && (kind === "mother" ? r.json.role === "mother" : ["asha", "admin"].includes(r.json.role))) { if (cfg.mentor && r.json.sandbox) mentorBar(kind, r.json.sandbox); return r.json; }
+  if (cfg.mentor) { location.replace(`/try?need=${kind}${endedFlag()}`); return await new Promise(() => {}); }   // mentor mode: one tap on /try instead of a PIN
   return await new Promise((resolve) => gate(kind, cfg, r.status === 401 || r.ok ? null : "सर्वर से बात नहीं हो पा रही · Cannot reach the server", false, resolve));
 }
 
 /** Called when a request comes back 401 later (her pairing was revoked, or the session ended): ask again, keep what is queued. */
 export function sessionLost(kind, cfg) {
+  if (cfg.mentor) { location.replace(`/try?need=${kind}${endedFlag()}`); return; }                         // a finished or removed demo sandbox: start a new one
   if (kind === "mother") {
     // NOT a screen that blocks her: a bar at the top, and the verdict, the family step and 102 keep working (the triage runs in the browser)
     if (document.getElementById("reauth")) return;

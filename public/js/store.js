@@ -50,6 +50,13 @@ export const store = {
     return true;
   },
 
+  /** Take back a record the server REFUSED (P3-6): remove it from this phone's outbox and from what the screen shows, so a refused closure never looks closed. */
+  discard(kind, id) {
+    this.saveOutbox(this.outbox().filter((x) => !(x.kind === kind && x.data?.id === id)));
+    if (this.state[kind]) delete this.state[kind][id];
+    this.emit({ type: "local" });
+  },
+
   async init(page) {
     this.page = page;
     await this.refresh();

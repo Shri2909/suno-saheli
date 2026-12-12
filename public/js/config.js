@@ -6,6 +6,7 @@ export const C = Object.freeze({
   END_OF_TURN_FILLER_MS: 2000, // ...or this long after a filler word like "और"
   STT_CONTINUOUS: true, // kill switch: false = single-shot recognition (Chrome decides the end)
   STT_MAX_RESTARTS: 3,
+  STT_ENGINE: "", // "" = Chrome Web Speech (the default). A name registered with stt.registerEngine() is used ONLY if set here or by ?stt=<name>
   MIC_OPEN_DELAY_MS: 150,
   CONF_MIN: 0.6,
   MAX_RETRIES: 2,
@@ -63,3 +64,30 @@ export const prefs = {
     try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch { /* blocked */ }
   },
 };
+
+// ---------------------------------------------------------------- client switches (RB4, see docs/KILL_SWITCHES.md)
+// Read from the URL of THIS page: ?voice=off  ?stt=off | ?stt=<engine name>  ?coverage=off | ?coverage=1
+// The three safe switches (voice=off, stt=off, coverage=off, coverage=1) stick for this browser tab (sessionStorage), so the family step and the
+// ASHA pane inside the same tab obey them too. "?voice=on", "?stt=default", "?coverage=0" clear them. An engine name never sticks.
+const FLAGS_KEY = "ss.flags.v1";
+const FLAG_NAMES = ["voice", "stt", "coverage"];
+const FLAG_CLEAR = new Set(["", "on", "default", "0", "auto"]);
+const FLAG_STICKY = { voice: (v) => v === "off", stt: (v) => v === "off", coverage: (v) => v === "off" || v === "1" };
+export function flags(search) {
+  const out = { voice: "", stt: "", coverage: "" };
+  let q, stored = {};
+  try { q = new URLSearchParams(search ?? globalThis.location?.search ?? ""); } catch { q = new URLSearchParams(""); }
+  const useStore = search === undefined;
+  if (useStore) { try { stored = JSON.parse(globalThis.sessionStorage?.getItem(FLAGS_KEY) || "{}") || {}; } catch { stored = {}; } }
+  let dirty = false;
+  for (const k of FLAG_NAMES) {
+    if (q.has(k)) {
+      const raw = String(q.get(k) ?? "").trim().toLowerCase().slice(0, 24);
+      out[k] = FLAG_CLEAR.has(raw) ? "" : raw;
+      if (out[k] && FLAG_STICKY[k](out[k])) { if (stored[k] !== out[k]) { stored[k] = out[k]; dirty = true; } }
+      else if (k in stored) { delete stored[k]; dirty = true; }
+    } else out[k] = typeof stored[k] === "string" ? stored[k] : "";
+  }
+  if (useStore && dirty) { try { globalThis.sessionStorage?.setItem(FLAGS_KEY, JSON.stringify(stored)); } catch { /* storage blocked: the URL still works for this page */ } }
+  return out;
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Suno Saheli",
+  "short_name": "Suno Saheli",
+  "description": "A voice-first first-check helper for pregnancy danger signs. Prototype with fictional people. Not a diagnosis.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "hi",
+  "theme_color": "#2E3A8C",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

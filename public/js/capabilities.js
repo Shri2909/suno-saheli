@@ -1,8 +1,11 @@
 // Suno Saheli — one-shot capability detection + bilingual banners (D07 F01–F05).
+import { flags } from "./config.js";
 const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+/** RB4 kill switches: ?voice=off or ?stt=off (see docs/KILL_SWITCHES.md). */
+function switchedOff() { const f = flags(); return f.voice === "off" || f.stt === "off"; }
 export const caps = {
   secure: typeof window !== "undefined" && window.isSecureContext,
-  stt: typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+  stt: typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition) && !switchedOff(),
   synth: typeof window !== "undefined" && "speechSynthesis" in window,
   recorder: typeof window !== "undefined" && "MediaRecorder" in window,
   android: /Android/i.test(ua),
@@ -21,6 +24,8 @@ export const BANNERS = {
   outbox_pending: { hi: "आपकी बात फ़ोन में सुरक्षित है। नेटवर्क आते ही जाएगी। तब तक 102 (डेमो: असली कॉल नहीं)।", en: "Saved on this phone. It will be sent when the network returns. (102 here is a demo: no call is placed.)" },
   outbox_rejected: { hi: "भेजने में दिक्कत है — कुछ बात सर्वर ने नहीं ली। अपनी आशा दीदी को बताइए।", en: "There was a problem: the server did not accept something you sent. Tell your ASHA." },
   storage_failed: { hi: "फ़ोन में सुरक्षित नहीं रख पा रहे। नेटवर्क आने तक यह पन्ना बंद मत कीजिए।", en: "This phone cannot keep your report. Do not close this page until the network returns." },
+  // DRAFT (no native speaker has read this line): shown when a presenter switches speaking off with ?voice=off or ?stt=off
+  voice_off: { hi: "इस बार बोलना बंद है — तस्वीर दबाइए या लिखिए।", en: "Speaking is switched off for this session — tap a picture or type.", },
   no_voice: { hi: "इस कंप्यूटर में हिंदी आवाज़ नहीं है — हर बात यहाँ लिखी दिखेगी।", en: "No Hindi voice on this computer — every line is shown as text." },
 };
 
@@ -43,7 +48,8 @@ export async function detect() {
 /** Which banners apply now (most important first). */
 export function activeBanners() {
   const out = [];
-  if (!caps.secure) out.push("insecure");
+  if (switchedOff()) out.push("voice_off");
+  else if (!caps.secure) out.push("insecure");
   else if (!caps.stt) out.push("no_stt");
   else if (caps.micPerm === "denied") out.push("mic_denied");
   if (!caps.online) out.push("offline");

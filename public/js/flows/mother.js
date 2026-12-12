@@ -65,7 +65,7 @@ const BARRIER_TILES = [
   { value: "fear", intent: "BARRIER", slot: "fear", hi: "डर लग रहा है", en: "Afraid", icon: iconFor("i-fear"), key: "5" },
 ];
 // replies promise nothing and name nobody ("Rekha didi will talk to you" was a promise of contact and the wrong name for any other ASHA)
-const BAR_REPLY = { money: "M_BAR_MONEY_SAFE", transport: "M_BAR_TRANSPORT_SAFE", family_refused: "M_BAR_FAMILY_SAFE", no_one_home: "M_BAR_NOONE_SAFE", fear: "M_BAR_FEAR" };
+const BAR_REPLY = { money: "M_BAR_MONEY_SAFE", transport: "M_BAR_TRANSPORT_SAFE", family_refused: "M_BAR_FAMILY_SAFE", no_one_home: "M_BAR_NOONE_SAFE", fear: "M_BAR_FEAR_SAFE" };   // UX2: M_BAR_FEAR ("102 comes at night too") is no longer played
 
 /**
  * Speak while ALREADY listening for taps (barge-in by tap): a button press during speech cancels the speech and wins.
@@ -115,13 +115,24 @@ export function createMother(cfg) {
   const caseRow = () => store.state.cases[session.caseId];
 
   // a woman who cannot read must be able to HEAR where her report stands: tap the board and it speaks the facts (pure: status.js boardSpeech)
-  document.getElementById("status-board")?.addEventListener("click", () => {
+  const boardTap = (ev) => {
     const li = document.querySelectorAll("#status-board .c-sb__step"); if (!li.length) return;
     const recent = session.caseId ? store.state.cases[session.caseId] : Object.values(store.state.cases).filter((c) => c.motherId === cfg.me?.motherId).sort((x, y) => y.createdAt - x.createdAt)[0];
     if (!recent) return;
     unlock();
+    // the line that says "tap here when you reach the hospital" must DO that (her own word: an action, never a closure); every other line reads the board aloud
+    const tapLine = ev.target?.closest?.("#status-board .c-sb__step.is-tap");
+    if (tapLine) {
+      if (!Object.values(store.state.actions).some((a) => a.caseId === recent.id && a.type === "mother_arrived")) {
+        store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: recent.id, at: store.now(), type: "mother_arrived", by: "mother" } }]);
+        ui.toast("आपने बताया कि आप पहुँच गए। आशा दीदी की पुष्टि बाकी है।", "You said you arrived. Your ASHA still has to confirm.");
+      }
+      return;
+    }
     engine.say(boardSpeech(boardStages({ caseId: recent.id, state: store.state, outbox: store.outbox(), ashaName: mom.ashaName || "आशा दीदी" }).stages, mom.ashaName || "आशा दीदी"), {}, { speaker: "saheli" });
-  });
+  };
+  document.getElementById("status-board")?.addEventListener("click", boardTap);
+  document.getElementById("status-board")?.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target?.closest?.(".is-tap")) { ev.preventDefault(); boardTap(ev); } });
   /** After a reload (or a new conversation) the board of her most recent report (last 24 h) stays visible on the home screen. */
   function showLastReport() {
     statusOff?.(); statusOff = null; ui.statusBoard(null);
@@ -163,14 +174,14 @@ export function createMother(cfg) {
         const mic = await ensureMic(context());
         caps.micPerm = mic === "granted" ? "granted" : caps.micPerm;
         if (mic === "denied" || mic === "unsupported") {
-          await engine.disableVoice(mic === "denied" ? "mic_denied" : "unsupported");
+          const said = engine.disableVoice(mic === "denied" ? "mic_denied" : "unsupported");   // NOT awaited: a phrase she types while the explanation is spoken must not be dropped (campaign D01/D02); voiceOff is set before the first await
           ui.chips(CHIPS);
-          ui.line(engineLine("M_HOME_PROMPT"));
+          said.then(() => { if (document.body.dataset.screen === "home") ui.line(engineLine("M_HOME_PROMPT")); }).catch(() => {});   // the explanation stays on screen until it has been said; then the usual prompt, only if she is still on the home screen
           continue; // chips, the typed box and 102 keep working
         }
         return listening(null, { fresh: true });
       }
-      if (ev.kind === "chip" || ev.kind === "typed") return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] });
+      if (ev.kind === "chip" || ev.kind === "typed") { engine.noteInput("mother_speaks", ev.kind); return listening({ via: ev.kind, text: ev.value, alternatives: [{ transcript: ev.value, confidence: 1 }] }); }
     }
   }
   const engineLine = (id) => fill(prompt(id));
@@ -185,7 +196,15 @@ export function createMother(cfg) {
     while (true) {
       if (!res) {
         // first tap: ONE line asks and teaches the cue ("…क्या हो रहा है? टन के बाद बोलिए"); a re-ask is the short prompt
-        if (fresh && document.body.dataset.simple === "1") await engine.say("M_HOME_ASK", {}, { speaker: "saheli" });
+        if (fresh && document.body.dataset.simple === "1") {
+          // the teaching line is said once per page load; a second tap on the mic (she is ready) cuts it short and opens the mic at once
+          if (document.body.dataset.askedOnce !== "1") {
+            document.body.dataset.askedOnce = "1";
+            const tap = ui.input(["orb"]);
+            const first = await Promise.race([tap.promise, engine.say("M_HOME_ASK", {}, { speaker: "saheli" }).then(() => null)]);
+            if (first) engine.stop(); else tap.cancel();
+          }
+        }
         else if (!fresh) await engine.say("M_HOME_PROMPT", {}, { speaker: "saheli" });
         fresh = false;
         ui.chips(CHIPS);
@@ -348,7 +367,7 @@ export function createMother(cfg) {
     const row = caseRow();
     // time from her tap to the verdict; a tapped chip has no speaking time, so no number is shown for it
     const secs = row?.msToVerdict != null && row.msToVerdict >= 500 ? (row.msToVerdict / 1000).toFixed(1) : null;
-    const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "कोई निशान नहीं बताया · GREEN (पक्का नहीं)" };   // DRAFT wording (clinician review pending): "no sign was reported", never "no danger"
+    const LABEL = { RED: "ख़तरा · RED", YELLOW: "आज जाँच · YELLOW", GREEN: "कोई निशान नहीं बताया · GREEN (पक्का नहीं · not a guarantee)" };   // DRAFT wording (clinician review pending): "no sign was reported", never "no danger"
     ui.meta([LABEL[level], secs && `${secs} s`, row?.turns && `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, "rules, not AI"].filter(Boolean).join("  ·  "));
     ui.paneNotify(session.caseId);
     const hw = session.herWords || "";
@@ -370,7 +389,7 @@ export function createMother(cfg) {
     ui.actions([
       { id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true },
       { id: "family", hi: "🔊 घर वालों को सुनाइए", en: "Let the family hear", tone: "family", big: true },
-      { id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost" },
+      { id: "cant", hi: "नहीं जा सकते", en: "We can't go", tone: "ghost", more: true },   // UX1: 102 and the family in view; "we can't go" under "more" (key 3 still works)
     ]);
     earcon("red");
     try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ }
@@ -389,6 +408,7 @@ export function createMother(cfg) {
       const listenNow = engine.voiceOn() && callouts <= C.RED_CALLOUTS_MAX;
       const ev = await speakThenWait(say, ["button", "key"], listenNow ? 0 : C.RED_CALLOUT_SILENCE_MS);
       let v = ev.kind === "key" ? KEYS[ev.value] : ev.kind === "button" ? ev.value : null;
+      if (v) engine.noteInput("red_choice", ev.kind);
       if (!v && listenNow) {
         const r = await engine.turn({ kinds: ["button", "key"], timeoutMs: C.RED_CALLOUT_SILENCE_MS });
         if (r.via === "button") v = r.value;
@@ -426,6 +446,7 @@ export function createMother(cfg) {
   // ------------------------------------------------------------- M5 handover (simulated dialler, never a real call)
   async function handover(slot = signSlot(session.signs || [], session.reasons || []), { then = null } = {}) {
     go("handover");
+    ui.chips([]); ui.tiles([]);   // nothing left over from the home screen (the "try saying" chip) on the 102 card
     if (session.caseId) store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: session.caseId, at: store.now(), type: "call_102_sim", by: "mother" } }]);
     document.body.dataset.dialler = "1";
     ui.actions([
@@ -446,7 +467,8 @@ export function createMother(cfg) {
     };
     if (then === "sent") {
       // the family is on its way (or she is alone): read the dispatcher script once, then Rekha is told. No taps.
-      ui.actions([{ id: "repeat", hi: "🔁 दोबारा सुनिए", en: "Hear it again", tone: "ghost" }]);
+      // "Continue" skips the reading of the dispatcher script (she can always hear it again): a 15-second wait with only one button was a dead stretch
+      ui.actions([{ id: "skip", hi: "आगे ▶", en: "Continue", tone: "primary" }, { id: "repeat", hi: "🔁 दोबारा सुनिए", en: "Hear it again", tone: "ghost" }]);
       const ev = await speakThenWait(speak, ["button"], 2500);
       delete document.body.dataset.dialler;
       if (ev.kind === "button" && ev.value === "repeat") return handover(slot, { then });
@@ -521,15 +543,22 @@ export function createMother(cfg) {
     };
     const buttons = () => {
       const dep = has("mother_departed"), arr = has("mother_arrived");
-      return [
-        // a RED case that is not on its way to care keeps 102 in front of her (always, if the server refused the report)
-        ...(session.level === "RED" && (session.familyOut !== "yes" || rejected()) ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : []),
-        // one next step at a time: leaving, then arriving; the other stays a quiet button (a wrong tap is never the only way)
-        ...(secure && !arr ? [{ id: dep ? "arrived" : "departed", hi: dep ? "पहुँच गए" : "निकल पड़े", en: dep ? "We arrived" : "We are on our way", tone: "primary", big: true }] : []),
-        ...(secure && !arr && !dep ? [{ id: "arrived", hi: "पहुँच गए", en: "We arrived", tone: "ghost" }] : []),
-        ...(secure ? [] : [{ id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" }]),
-        { id: "new", hi: "नई बात शुरू करें", en: "New conversation", tone: "ghost" },
-      ];
+      // a RED case that is not on its way to care keeps 102 in front of her (always, if the server refused the report)
+      const call = session.level === "RED" && (session.familyOut !== "yes" || rejected()) ? [{ id: "call102", hi: "📞 102 — मुफ़्त एम्बुलेंस", en: "Call free ambulance (demo)", tone: "red", big: true }] : [];
+      // one next step at a time: leaving, then arriving; the other stays a quiet button (a wrong tap is never the only way)
+      const noTrip = session.level === "GREEN";   // GREEN: nobody told her to travel, so no "we are on our way" buttons
+      const next = secure && !arr && !noTrip ? [{ id: dep ? "arrived" : "departed", hi: dep ? "पहुँच गए" : "निकल पड़े", en: dep ? "We arrived" : "We are on our way", tone: "primary", big: true }] : [];
+      const quiet = secure && !arr && !dep && !noTrip ? [{ id: "arrived", hi: "पहुँच गए", en: "We arrived", tone: "ghost" }] : [];
+      const asha = secure ? [] : [{ id: "asha", hi: "रेखा दीदी की स्क्रीन देखिए", en: "See Rekha didi's screen (ASHA view)", tone: "primary" }];
+      // TS1: after a YELLOW or GREEN report the same button closes the loop ("Kuch aur?"); the id and the tap count are unchanged
+      const fresh = session.level === "RED" ? { id: "new", hi: "नई बात शुरू करें", en: "New conversation", tone: "ghost" } : { id: "new", hi: "कुछ और? नई बात बताइए", en: "Anything else? Tell a new thing", tone: "ghost" };
+      if (session.level === "RED") {
+        // UX1 (playbook 2.1.20): on RED at most two actions in view (102 and the one next step); the quiet duplicate and "new conversation"
+        // sit under one "more" control. They keep their ids, so each is still one tap (or two) away.
+        const main = [...call, ...next, ...asha];
+        return main.length ? [...main, ...quiet.map((q) => ({ ...q, more: true })), { ...fresh, more: true }] : [...quiet, fresh];
+      }
+      return [...call, ...next, ...quiet, ...asha, fresh];
     };
     paint();
     ui.paneNotify(session.caseId);
@@ -537,7 +566,9 @@ export function createMother(cfg) {
     if (secure) statusOff = store.on(() => { if (document.body.dataset.screen === "sent") { paint(); ui.actions(buttons()); } });
     // the spoken line promises nothing: no time, no call, no visit (DRAFT lines, browser voice or text)
     const sentLine = rejected() ? null : !synced() ? "M_SENT_PENDING" : session.level === "RED" ? "M_SENT_SAVED_RED" : session.level === "YELLOW" ? "M_SENT_SAVED_YELLOW" : "M_SENT_SAVED";
-    let next = async () => { if (sentLine) await engine.say(sentLine); };
+    // TS1: "Kuch aur?" closes the loop on YELLOW and GREEN only (never RED), once the report is saved, as the LAST line: it asks for nothing and waits for nothing, so it adds no turn
+    const closeLoop = (session.level === "YELLOW" || session.level === "GREEN") && sentLine && synced();
+    let next = async () => { if (sentLine) await engine.say(sentLine); if (closeLoop) await engine.say("M_MORE"); };
     while (true) {
       const ev = await speakThenWait(next, ["button"]);
       next = async () => {};

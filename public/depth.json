@@ -1,0 +1,2984 @@
+{
+ "generated": "2026-12-12T21:21:13.536Z",
+ "generator": "node tools/build-depth.mjs",
+ "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
+ "proofGenerated": "2026-12-12T21:01:45.759Z",
+ "quotes": {
+  "progress": "1.2.23: \"Showcase your thoughtfulness, your progress.\"",
+  "library": "1.2.26: exposing the knowledge library \"so people understand what mental models are being used\""
+ },
+ "ledger": [
+  {
+   "id": "rules",
+   "part": "Rules engine (what decides RED, YELLOW, GREEN)",
+   "decides": "From the signs heard it returns RED, YELLOW, GREEN or undecided plus the reason codes. GREEN has exactly one path (every check answered no, then confirmed). Plain rules, no AI model.",
+   "pointers": [
+    {
+     "file": "public/js/shared/triage.js",
+     "line": 39,
+     "find": "^export function evaluate\\(",
+     "label": "evaluate()"
+    },
+    {
+     "file": "public/js/shared/triage.js",
+     "line": 74,
+     "find": "Rule 4: GREEN",
+     "label": "the single GREEN path"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "npm test (unit, golden, fuzz, static, smoke)",
+     "summary": "PASS — 68 checks passed, 0 failed",
+     "count": 68,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "npm test (unit, golden, fuzz, static, smoke)"
+    }
+   ],
+   "breaks": "Nothing decides RED, or a language model would, and then nobody can show why a case was RED or why a mother was told she looked fine.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ],
+   "engineCounts": {
+    "golden": "76/76",
+    "falseGreen": 0,
+    "fuzz": "5000/5000",
+    "tag": "V",
+    "src": [
+     "F:public/proof.json"
+    ]
+   }
+  },
+  {
+   "id": "parser",
+   "part": "Speech-to-signs parser (negation, hedges, severity, five recogniser alternatives)",
+   "decides": "Turns what the recogniser heard into signs, denials and 'not sure'. The most severe reading among the alternatives wins.",
+   "pointers": [
+    {
+     "file": "public/js/shared/nlu.js",
+     "line": 197,
+     "find": "^export function parse\\(",
+     "label": "parse()"
+    },
+    {
+     "file": "public/js/shared/nlu.js",
+     "line": 299,
+     "find": "^export function parseAlternatives",
+     "label": "parseAlternatives()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "npm test (unit, golden, fuzz, static, smoke)",
+     "summary": "PASS — 68 checks passed, 0 failed",
+     "count": 68,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "npm test (unit, golden, fuzz, static, smoke)"
+    },
+    {
+     "suite": "adversarial (92 simulated cases)",
+     "summary": "PASS — 9 adversarial checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "adversarial (92 simulated cases)"
+    }
+   ],
+   "breaks": "'khoon nahi aa raha' would read as bleeding or 'khoon ruk nahi raha' as no bleeding; a wrong word choice among alternatives would drop the danger sign.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "lexicon",
+   "part": "Lexicon and the 70-case dialect set (Hindi, Hinglish, Magahi, Bhojpuri, Maithili written forms)",
+   "decides": "A closed set of danger phrases and their denials per sign, plus the team-written dialect and adversarial phrase sets the rules are tested on. Team-written, not native-speaker tested.",
+   "pointers": [
+    {
+     "file": "public/js/shared/lexicon.js",
+     "line": 148,
+     "find": "^export const ENTRIES",
+     "label": "per-sign entries"
+    },
+    {
+     "file": "public/js/shared/lexicon-data.js",
+     "line": 3,
+     "find": "^export default",
+     "label": "phrase tables (frozen)"
+    },
+    {
+     "file": "public/js/shared/golden.js",
+     "line": 3,
+     "find": "^export const GOLDEN",
+     "label": "golden cases"
+    },
+    {
+     "file": "public/js/shared/adversarial-cases.js",
+     "line": 4,
+     "find": "^export const ADVERSARIAL",
+     "label": "92 adversarial cases"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "raise-only (lexicon additions cannot lower a result)",
+     "summary": "PASS — 9 raise-only checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "raise-only (lexicon additions cannot lower a result)"
+    },
+    {
+     "suite": "adversarial (92 simulated cases)",
+     "summary": "PASS — 9 adversarial checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "adversarial (92 simulated cases)"
+    }
+   ],
+   "breaks": "Dialect words for blood, breath or headache are not heard, so the sign never reaches the rules.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "floor",
+   "part": "'I don't know yet' floor (unclear never means safe)",
+   "decides": "A hedge, a 'not sure' or two failed turns can only produce YELLOW or higher, never GREEN.",
+   "pointers": [
+    {
+     "file": "public/js/shared/triage.js",
+     "line": 66,
+     "find": "Rule 3: YELLOW floor",
+     "label": "YELLOW floor"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "npm test (unit, golden, fuzz, static, smoke)",
+     "summary": "PASS — 68 checks passed, 0 failed",
+     "count": 68,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "npm test (unit, golden, fuzz, static, smoke)"
+    },
+    {
+     "suite": "adversarial (92 simulated cases)",
+     "summary": "PASS — 9 adversarial checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "adversarial (92 simulated cases)"
+    }
+   ],
+   "breaks": "Mumbled or silent speech would fall through to a reassuring screen.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "raiseonly",
+   "part": "Raise-only guard (a lexicon change can never make a verdict less severe)",
+   "decides": "Runs the unchanged baseline engine and the current one over thousands of probe phrases and fails if any result goes down; also checks the five frozen engine files are byte-identical to the baseline.",
+   "pointers": [
+    {
+     "file": "tests/extra/raise-only.mjs",
+     "line": 55,
+     "find": "byte-identical to the baseline",
+     "label": "frozen-file check"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "raise-only (lexicon additions cannot lower a result)",
+     "summary": "PASS — 9 raise-only checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "raise-only (lexicon additions cannot lower a result)"
+    }
+   ],
+   "breaks": "A well-meant phrase edit could silently lower a RED to YELLOW (this happened twice during the build and the test caught both).",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "closeguard",
+   "part": "Close guard (a negated 'reached' cannot close a case)",
+   "decides": "'pahunch gayi nahi' is heard as REACHED by the frozen grammar; this guard asks again and leaves the case open if it is still negated. A closure also needs a facility she can name.",
+   "pointers": [
+    {
+     "file": "public/js/shared/closeguard.js",
+     "line": 16,
+     "find": "^export function negatedReach",
+     "label": "negatedReach()"
+    },
+    {
+     "file": "public/js/flows/round.js",
+     "line": 57,
+     "find": "negatedReach\\(a\\.words\\)",
+     "label": "used in the close step"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "close guard (a negated \"reached\" cannot close a case)",
+     "summary": "PASS — 35 close-guard checks passed, 0 failed",
+     "count": 35,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "close guard (a negated \"reached\" cannot close a case)"
+    }
+   ],
+   "breaks": "An ASHA saying the mother had NOT reached care could close the case as reached.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "readback",
+   "part": "Read-back of life-critical words (saans / saas)",
+   "decides": "When the recogniser was unsure or the word is a known confusion pair, the phone asks back. A read-back can never lower a level.",
+   "pointers": [
+    {
+     "file": "public/js/shared/readback.js",
+     "line": 21,
+     "find": "^export function needsReadback",
+     "label": "needsReadback()"
+    },
+    {
+     "file": "public/js/flows/mother.js",
+     "line": 220,
+     "find": "needsReadback\\(\\{",
+     "label": "used in the mother's flow"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "read-back of life-critical words",
+     "summary": "PASS — 19 read-back checks passed, 0 failed",
+     "count": 19,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "read-back of life-critical words"
+    }
+   ],
+   "breaks": "A deployed ASHA bot heard 'saans' (breath) as 'saas' (mother-in-law) and answered the wrong question (R2-014).",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "outbox",
+   "part": "Outbox and offline store (a report is kept on the phone until the server confirms it)",
+   "decides": "Writes go to the phone's outbox first, then to the server; nothing is shown as sent that was not.",
+   "pointers": [
+    {
+     "file": "public/js/store.js",
+     "line": 110,
+     "find": "async putMany",
+     "label": "putMany()"
+    },
+    {
+     "file": "public/js/store.js",
+     "line": 136,
+     "find": "async doFlush",
+     "label": "doFlush()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "client outbox",
+     "summary": "PASS — 29 store checks passed, 0 failed",
+     "count": 29,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "client outbox"
+    },
+    {
+     "suite": "contract",
+     "summary": "PASS — 42 contract checks passed, 0 failed",
+     "count": 42,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "contract"
+    }
+   ],
+   "breaks": "On a full or blocked phone a RED report could vanish while the screen said it had reached the server (found by a reviewer, failure log FL-01).",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "secure",
+   "part": "Secure mode (PIN login, pairing, scoped data, flood limits)",
+   "decides": "Each ASHA sees only her own mothers' cases; each phone is paired to one mother; writes are authorised per record; floods cannot evict another ASHA's cases.",
+   "pointers": [
+    {
+     "file": "server/auth.js",
+     "line": 43,
+     "find": "^export class Auth",
+     "label": "class Auth"
+    },
+    {
+     "file": "server/auth.js",
+     "line": 354,
+     "find": "^export function authorizeRecord",
+     "label": "authorizeRecord()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "auth (login, pairing, scoped data)",
+     "summary": "PASS — 66 auth checks passed, 0 failed",
+     "count": 66,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "auth (login, pairing, scoped data)"
+    },
+    {
+     "suite": "auth attack regressions",
+     "summary": "PASS — 57 adversarial auth checks passed, 0 failed",
+     "count": 57,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "auth attack regressions"
+    }
+   ],
+   "breaks": "One ASHA could read or overwrite another's cases; a lost phone would keep receiving live data (failure log FL-07).",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "escalation",
+   "part": "Escalation rules and status board (SIMULATED: a stored row, no SMS, no call)",
+   "decides": "If a RED case is not acknowledged in 2 h or not at a facility in 6 h, an escalation row to the ANM is recorded. The same pure function runs in the server and in the browser.",
+   "pointers": [
+    {
+     "file": "public/js/shared/caselogic.js",
+     "line": 68,
+     "find": "^export function computeEscalations",
+     "label": "computeEscalations()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "status board",
+     "summary": "PASS — 18 status checks passed, 0 failed",
+     "count": 18,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "status board"
+    }
+   ],
+   "breaks": "A RED case could sit unseen with no record that it was overdue.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "ledger",
+   "part": "Escalation ledger (SIMULATED, what would happen if nobody acts)",
+   "decides": "Lists the future escalation rows for a case by calling the frozen rule, never a copy of it.",
+   "pointers": [
+    {
+     "file": "public/js/flows/escalation-ledger.js",
+     "line": 28,
+     "find": "^export function ledgerFor",
+     "label": "ledgerFor()"
+    }
+   ],
+   "tests": [],
+   "breaks": "The ASHA card could drift from the rule the server really applies.",
+   "note": "Its own test suite is not in proof.json yet.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "bench",
+   "part": "Safety Bench and failure log (how it fails, in the open)",
+   "decides": "Runs the same rules in the visitor's browser with no network needed; shows the three open under-triage limits and 22 logged failures with what now prevents each.",
+   "pointers": [
+    {
+     "file": "public/js/pages/safety.js",
+     "line": 39,
+     "find": "^const \\[proof, failures\\]",
+     "label": "reads proof.json and the failure log"
+    },
+    {
+     "file": "public/failure-log.json",
+     "line": 3,
+     "find": "FL-01",
+     "label": "failure FL-01"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "Safety Bench page",
+     "summary": "PASS — 22 passed, 0 failed",
+     "count": 22,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "Safety Bench page"
+    }
+   ],
+   "breaks": "A judge would have only our word that the checks pass.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "consent",
+   "part": "Recordings consent gate",
+   "decides": "A recording is published only with a dated consent note that contains the permission sentence and no negation; every clip is labelled role-play; a fake MPEG file is skipped.",
+   "pointers": [
+    {
+     "file": "tools/intake-recordings.mjs",
+     "line": 20,
+     "find": "const consent = files",
+     "label": "consent check"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "recordings intake (consent gate)",
+     "summary": "PASS — 10 intake checks passed, 0 failed",
+     "count": 10,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "recordings intake (consent gate)"
+    }
+   ],
+   "breaks": "A voice could be put into a family's phone without the speaker's permission.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "slip",
+   "part": "Case slip (printed referral note: no promise, no surname)",
+   "decides": "A deterministic template with first name and village only; never says 'reached' without a read-back.",
+   "pointers": [
+    {
+     "file": "public/js/shared/slip.js",
+     "line": 24,
+     "find": "^export function buildSlip",
+     "label": "buildSlip()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "case slip (no promise, no surname)",
+     "summary": "PASS — 9 slip checks passed, 0 failed",
+     "count": 9,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "case slip (no promise, no surname)"
+    }
+   ],
+   "breaks": "A paper slip could promise help that does not exist or carry a full name.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "impact",
+   "part": "Impact simulator (what a proposed rule change would alter)",
+   "decides": "Shows which golden and adversarial cases a clinician's proposed change (for example swelling alone is RED) would change, in memory only.",
+   "pointers": [
+    {
+     "file": "tools/impact.mjs",
+     "line": 33,
+     "find": "^export function simulate",
+     "label": "simulate()"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "impact simulator",
+     "summary": "PASS — 6 impact-simulator checks passed, 0 failed",
+     "count": 6,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "impact simulator"
+    }
+   ],
+   "breaks": "A clinician could be asked a question with no idea what it would change.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "wording",
+   "part": "Wording lint (no overclaim anywhere in the shipped pages)",
+   "decides": "Fails if any shipped page or data file contains a phrase from a fixed list of overclaims (validation, readiness, compliance, delivery, an asserted regulatory class).",
+   "pointers": [
+    {
+     "file": "tests/extra/wording.mjs",
+     "line": 12,
+     "find": "^const BANNED",
+     "label": "banned phrases"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "wording (no false or overreaching claims)",
+     "summary": "PASS — 0 banned phrases in 61 files; self-test 14 cases ok",
+     "count": 61,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "wording (no false or overreaching claims)"
+    }
+   ],
+   "breaks": "An overclaim could ship in a page the jury opens.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "id": "journey",
+   "part": "Two-browser journey, zero-reading audit and pinned end-to-end test",
+   "decides": "Drives the real loop in headless Chrome: mother speaks, verdict, family step, ASHA closes only on a named facility; checks 360x640 controls are labelled and big enough.",
+   "pointers": [
+    {
+     "file": "tests/extra/journey.mjs",
+     "line": 166,
+     "find": "pahunch gayi nahi",
+     "label": "typed negated close"
+    },
+    {
+     "file": "tests/extra/zeroread.mjs",
+     "line": 2,
+     "find": "360",
+     "label": "360x640 audit"
+    }
+   ],
+   "tests": [
+    {
+     "suite": "two-browser journey (13 steps)",
+     "summary": "PASS — 111 passed, 0 failed",
+     "count": 111,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "two-browser journey (13 steps)"
+    },
+    {
+     "suite": "zero-reading audit (360x640)",
+     "summary": "PASS — 12 passed, 0 failed",
+     "count": 12,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "zero-reading audit (360x640)"
+    },
+    {
+     "suite": "pinned end-to-end browser test",
+     "summary": "PASS — 25 passed, 0 failed",
+     "count": 25,
+     "ok": true,
+     "tag": "V",
+     "src": [
+      "F:public/proof.json"
+     ],
+     "label": "pinned end-to-end browser test"
+    }
+   ],
+   "breaks": "Each part could pass alone while the loop between mother and ASHA is broken.",
+   "note": null,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  }
+ ],
+ "thesisPointer": {
+  "file": "../CLAUDE.md",
+  "line": 12,
+  "find": "^## INDIA VOICE THESIS IN 10 LINES",
+  "label": "CLAUDE.md thesis section"
+ },
+ "thesis": [
+  {
+   "text": "SUPPORTED: Voice is chosen because many Bihar women cannot read: female literacy 55% [V, R1-005]; of rural women who use a phone, only 44% can read an SMS [V, R1-004]. This is why not text.",
+   "tag": "V",
+   "src": [
+    "R1-005",
+    "R1-004"
+   ],
+   "n": 1,
+   "kind": "SUPPORTED",
+   "group": "supported"
+  },
+  {
+   "text": "SUPPORTED, WITH A CAVEAT: Voice beats text for first-time low-literacy users, but icons beat speech on task completion (text 0%, speech 72%, icons 100%, a 2011 study with a human acting as the recogniser) [V, R2-031]. So voice plus tiles, never voice alone.",
+   "tag": "V",
+   "src": [
+    "R2-031"
+   ],
+   "n": 2,
+   "kind": "SUPPORTED, WITH A CAVEAT",
+   "group": "supported"
+  },
+  {
+   "text": "HYPOTHESIS: The phone is often not hers (rural women who own a mobile 48.4%, NSO 2025 [V, R2-024]; 49% of RCT women used a shared phone [V, R2-006]). Whether she can reach a phone at 2 am is unmeasured; mother-initiated night access is our riskiest assumption.",
+   "tag": "U",
+   "src": [
+    "R2-024",
+    "R2-006"
+   ],
+   "n": 3,
+   "kind": "HYPOTHESIS",
+   "group": "hypothesis"
+  },
+  {
+   "text": "HYPOTHESIS: The family decides, but who decides varies. NFHS-5 Bihar: 71.4% joint with husband, 2.7% someone else [V, R1-006]; UP/Lucknow studies say elders decide for complications [V, R1-024, R1-025]. \"The mother-in-law decides\" is not established for Bihar emergencies.",
+   "tag": "U",
+   "src": [
+    "R1-006",
+    "R1-024",
+    "R1-025"
+   ],
+   "n": 4,
+   "kind": "HYPOTHESIS",
+   "group": "hypothesis"
+  },
+  {
+   "text": "COUNTER-EVIDENCE: In the one Patna study we cite, reaching the facility (56%) was a bigger delay than deciding (47%) [V, weak: one hospital, retrospective, R1-009]. A voice cannot supply a vehicle or an escort.",
+   "tag": "V",
+   "src": [
+    "R1-009"
+   ],
+   "n": 5,
+   "kind": "COUNTER-EVIDENCE",
+   "group": "counter"
+  },
+  {
+   "text": "COUNTER-EVIDENCE: Voice-only information has a weak record. Kilkari's RCT (MP, n=5,095) found no significant effect on its primary outcome [V, R2-003]; an ASHA app used on about 85% of days did not change institutional delivery [V, R1-030]. Our family step must produce a decision and be measured by reaching care, never by listens.",
+   "tag": "V",
+   "src": [
+    "R2-003",
+    "R1-030"
+   ],
+   "n": 6,
+   "kind": "COUNTER-EVIDENCE",
+   "group": "counter"
+  },
+  {
+   "text": "COUNTER-EVIDENCE: Two 2026 MP pilots (Matru Sathi, HelloMaaAI) already send AI-call danger alerts to ASHA/ANM, and one reports closing cases [V as reported, R2-011, R2-012]. Our three differences (mother-initiated access, the family-voice step, closure only on a named facility) are HYPOTHESES to validate.",
+   "tag": "V",
+   "src": [
+    "R2-011",
+    "R2-012"
+   ],
+   "n": 7,
+   "kind": "COUNTER-EVIDENCE",
+   "group": "counter"
+  },
+  {
+   "text": "HYPOTHESIS: The ASHA is the daily user, but she is overloaded and reports arrears and data-cost problems [V, R1-016 to R1-019], and ASHAs in a voice-bot study avoided audio for critical questions for fear of being misunderstood [V, R1-033]. A new tool must replace work, not add it.",
+   "tag": "U",
+   "src": [
+    "R1-016",
+    "R1-019",
+    "R1-033"
+   ],
+   "n": 8,
+   "kind": "HYPOTHESIS",
+   "group": "hypothesis"
+  },
+  {
+   "text": "SUPPORTED, LIMIT STATED: Hindi speech recognition is good for the best systems (WER about 5-14; up to 34 across 14 systems); Bhojpuri 18-49 and Magahi 38-54 are poor [V, R2-015, R2-016]. We use Hindi recognition plus a closed-set dialect lexicon plus tiles; the 70-case dialect set is team-written, not native-speaker tested [V, README].",
+   "tag": "V",
+   "src": [
+    "R2-015",
+    "R2-016"
+   ],
+   "n": 9,
+   "kind": "SUPPORTED, LIMIT STATED",
+   "group": "supported"
+  },
+  {
+   "text": "NO FIRST-HAND INSIGHT YET. Until the founder supplies a real observation, the pitch says \"hypothesis to validate\", and every claim that voice moves a family is labelled untested.",
+   "tag": "U",
+   "src": [
+    "F:../CLAUDE.md"
+   ],
+   "n": 10,
+   "kind": "NO FIRST-HAND INSIGHT YET",
+   "group": "hypothesis"
+  }
+ ],
+ "dayTest": [
+  {
+   "factor": "She may not be able to read",
+   "know": {
+    "text": "Female literacy 55%; of rural women who use a phone, only 44% can read an SMS.",
+    "tag": "V",
+    "src": [
+     "R1-005",
+     "R1-004"
+    ]
+   },
+   "does": "The first screen is one big speak circle with pictures and tiles beside it; the verdict is shown as a colour and a shape as well as words.",
+   "notShown": "No low-literacy woman has used it. Icons beat speech in the one study we cite (R2-031), so tiles stay beside voice.",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  },
+  {
+   "factor": "The phone may be shared and cheap",
+   "know": {
+    "text": "Rural women who own a mobile phone 48.4% (NSO 2025); 49% of RCT women used a shared phone.",
+    "tag": "V",
+    "src": [
+     "R2-024",
+     "R2-006"
+    ]
+   },
+   "does": "It is a web page in the phone's browser and starts with no key; the voice falls back to tiles if there is no microphone or no Hindi voice.",
+   "notShown": "Whether she can reach a phone at night is unmeasured: our riskiest assumption (hypothesis).",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  },
+  {
+   "factor": "Dialects and code-mixing",
+   "know": {
+    "text": "Hindi recognition error is about 5 to 14 for the best systems (up to 34 across 14); Bhojpuri 18 to 49 and Magahi 38 to 54 are poor.",
+    "tag": "V",
+    "src": [
+     "R2-015",
+     "R2-016"
+    ]
+   },
+   "does": "Hindi recognition, then a closed-set matcher that includes written Magahi, Bhojpuri and Maithili phrases, then tiles; unsure words are asked back (saans / saas).",
+   "notShown": "The dialect phrases are team-written; no native speaker has tested them; there are 0 real utterances.",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  },
+  {
+   "factor": "The family decides, and who decides varies",
+   "know": {
+    "text": "Bihar: 71.4% of married women say their own health-care decision is joint with the husband; 2.7% someone else (general health care, not emergencies).",
+    "tag": "V",
+    "src": [
+     "R1-006"
+    ]
+   },
+   "does": "The 'Do Awaazein' step lets the phone ask who is listening (mother-in-law, husband, someone else), plays her own ASHA's recorded voice, and asks for a yes or no and the barrier.",
+   "notShown": "That a recorded voice moves a family is untested; voice-only information has a weak record (Kilkari RCT, R2-003).",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  },
+  {
+   "factor": "Reaching care is its own delay",
+   "know": {
+    "text": "In one Patna hospital study of 200 emergencies, reaching the facility (56%) was a bigger delay than deciding (47%).",
+    "tag": "V",
+    "src": [
+     "R1-009"
+    ]
+   },
+   "does": "102 is one tap away on every screen; money, vehicle and no-one-at-home are recorded as barriers for the ASHA.",
+   "notShown": "A voice cannot supply a vehicle or an escort. One hospital, retrospective: weak evidence.",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  },
+  {
+   "factor": "The ASHA is overloaded",
+   "know": {
+    "text": "ASHAs in a voice-bot study avoided audio for critical questions for fear of being misunderstood.",
+    "tag": "V",
+    "src": [
+     "R1-033"
+    ]
+   },
+   "does": "One short card list; a RED case closes from its own card; closing uses tiles and a spoken read-back, not free speech.",
+   "notShown": "No ASHA has used it for a day. Whether it replaces work rather than adds work is a hypothesis.",
+   "tag": "V",
+   "src": [
+    "F:public/js/flows/mother.js",
+    "F:public/js/flows/family.js",
+    "F:public/js/shared/closeguard.js"
+   ]
+  }
+ ],
+ "market": [
+  {
+   "text": "Bihar registered births in 2022: 30,71,603 (3,071,603).",
+   "tag": "V",
+   "src": [
+    "R1-003"
+   ],
+   "key": "births"
+  },
+  {
+   "text": "Bihar ASHAs: 90,039 in the NHSRC table (undated) and 94,664 in the Deputy CM's statement of 31 Jul 2025. The two counts conflict; say about 90,000 to 95,000.",
+   "tag": "V",
+   "src": [
+    "R1-013",
+    "R1-014",
+    "FL:B1"
+   ],
+   "key": "ashas"
+  },
+  {
+   "text": "India: about 10 lakh ASHAs (10.29 lakh in position on 30 June 2024, MoHFW Annual Report 2024-25).",
+   "tag": "V",
+   "src": [
+    "R1-015",
+    "FL:B2"
+   ],
+   "key": "india"
+  },
+  {
+   "text": "Births per ASHA per year: 32.4 to 34.1 (30,71,603 / 94,664 and / 90,039). Registered births only, spread unevenly: an average, not one ASHA's workload.",
+   "tag": "E",
+   "src": [
+    "R1-003",
+    "R1-013",
+    "R1-014"
+   ],
+   "key": "bpa"
+  },
+  {
+   "text": "A 1,000-ASHA step is 1.06 to 1.11 percent of Bihar's ASHAs and about 0.10 percent of India's.",
+   "tag": "E",
+   "src": [
+    "R1-013",
+    "R1-014",
+    "R1-015"
+   ],
+   "key": "share"
+  },
+  {
+   "text": "The births in the area of 1,000 ASHAs: about 32,447 to 34,114 a year. That is a catchment, not users: no mother is enrolled today.",
+   "tag": "E",
+   "src": [
+    "R1-003",
+    "R1-013",
+    "R1-014"
+   ],
+   "key": "catchment"
+  },
+  {
+   "text": "First step is a plan, not traction: one block, 10 to 20 ASHAs and 200 to 300 mothers (10 to 15 mothers per ASHA), pending the founder's decision (PLAN_BUSINESS D7).",
+   "tag": "U",
+   "src": [
+    "F:../round3/PLAN_BUSINESS.md"
+   ],
+   "key": "pilot"
+  },
+  {
+   "text": "Bihar maternal mortality: 104 per lakh live births in the latest bulletin (2021-23, interval 68 to 140) against India 88 (79 to 96). The period before was 91 (51 to 116). The intervals overlap, so we do not say improving or worsening.",
+   "tag": "V",
+   "src": [
+    "R1-001",
+    "R1-002",
+    "FL:B4"
+   ],
+   "key": "mmr"
+  }
+ ],
+ "cost": {
+  "state": "present",
+  "file": "docs/cost-inputs.json",
+  "generated": "2026-12-12",
+  "note": "Inputs and arithmetic come from docs/cost-inputs.json. Every [V] input traces to a logged R-ID; [E] is arithmetic or an assumption; [U] is unverified or unaccepted. Nothing here is revenue, a buyer quote, a pilot or a forecast. SMS and escalation are SIMULATED: no SMS is sent.",
+  "inputs": [
+   {
+    "id": "STT_RATE",
+    "label": "Sarvam speech-to-text, pay-as-you-go, excluding GST",
+    "value": 0.49,
+    "unit": "Rs per minute",
+    "tag": "V",
+    "src": [
+     "R1-034"
+    ],
+    "formula": null,
+    "note": "https://docs.sarvam.ai/api/getting-started/pricing (Sarvam AI, T3, page undated, accessed 2026-12-08); 0.38 on the Business tier; no telephony price on the page"
+   },
+   {
+    "id": "TTS_RATE",
+    "label": "Sarvam text-to-speech, Bulbul v4 Flash, excluding GST",
+    "value": 2,
+    "unit": "Rs per 1,000 characters",
+    "tag": "V",
+    "src": [
+     "R1-034"
+    ],
+    "formula": null,
+    "note": "same page as STT_RATE; Bulbul v3 is Rs 3.00"
+   },
+   {
+    "id": "SMS_RATE_LOW",
+    "label": "MSG91 India SMS, large-volume tier (9.6 lakh SMS), before GST",
+    "value": 0.16,
+    "unit": "Rs per SMS",
+    "tag": "V",
+    "src": [
+     "R1-036"
+    ],
+    "formula": null,
+    "note": "https://msg91.com/in/pricing/sms (T3, undated); page does not say transactional or promotional; DLT registration not covered (NOT RESEARCHED)"
+   },
+   {
+    "id": "SMS_RATE_HIGH",
+    "label": "MSG91 India SMS, entry tier (5,000 SMS), before GST",
+    "value": 0.25,
+    "unit": "Rs per SMS",
+    "tag": "V",
+    "src": [
+     "R1-036"
+    ],
+    "formula": null,
+    "note": "same page as SMS_RATE_LOW"
+   },
+   {
+    "id": "SMS_TWILIO_USD",
+    "label": "Twilio India outbound SMS, per message segment",
+    "value": 0.0832,
+    "unit": "US$ per segment",
+    "tag": "V",
+    "src": [
+     "R1-035"
+    ],
+    "formula": null,
+    "note": "https://www.twilio.com/en-us/sms/pricing/in (T3, 'current as of November 2026'); not converted to rupees: no exchange-rate source is logged"
+   },
+   {
+    "id": "GST",
+    "label": "GST added on top of vendor prices",
+    "value": 0.18,
+    "unit": "fraction",
+    "tag": "E",
+    "src": [
+     "R1-036"
+    ],
+    "formula": null,
+    "note": "MSG91 page states +18% GST on SMS; the same 18% is ASSUMED for Sarvam (its page says prices exclude GST and gives no rate)"
+   },
+   {
+    "id": "STT_SECONDS_PER_RED",
+    "label": "Speech-recognition time in one RED case (three mother turns plus one family reply)",
+    "value": 50,
+    "unit": "seconds",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "ASSUMPTION from round3/research/04_market_founder.md section 4.2; not measured; measure in the first sessions"
+   },
+   {
+    "id": "TTS_CHARS_PER_RED",
+    "label": "Characters of generated speech in one RED case (the rest are recorded MP3s)",
+    "value": 400,
+    "unit": "characters",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "ASSUMPTION from round3/research/04_market_founder.md section 4.2; not measured"
+   },
+   {
+    "id": "SMS_PER_RED",
+    "label": "SMS sent to an ANM per RED case, IF an SMS step were ever built",
+    "value": 1,
+    "unit": "SMS",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "ASSUMPTION. No SMS is sent today: the escalation is a stored row (SIMULATED)"
+   },
+   {
+    "id": "CASES_PER_ASHA_MONTH",
+    "label": "RED cases per ASHA per month (illustrative only)",
+    "value": 1,
+    "unit": "cases",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "UNKNOWN until a pilot. 1, 5 and 15 are shown as a sensitivity range, not a forecast"
+   },
+   {
+    "id": "KEYLESS_COST",
+    "label": "Speech and triage cost to us per case on the keyless path",
+    "value": 0,
+    "unit": "Rs per case",
+    "tag": "V",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "Browser speech and the rule engine call no paid API. README; keyless run verified by the test suites. Caveat: the browser vendor receives the audio (R3-041) and the mother's or ASHA's own data use is not ours"
+   },
+   {
+    "id": "HOSTING_DEMO",
+    "label": "Hosting of the optional demo link",
+    "value": 0,
+    "unit": "Rs per month",
+    "tag": "V",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "suno-saheli/render.yaml:6 `plan: free` (read this session); free-tier terms and limits NOT checked against the host's price card"
+   },
+   {
+    "id": "HOSTING_PILOT",
+    "label": "Hosting for a pilot",
+    "value": null,
+    "unit": "Rs per month",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "UNKNOWN: read the host's price card and write it here with a date"
+   },
+   {
+    "id": "FIXED_PEOPLE",
+    "label": "Clinician review, regulatory and legal advice, support staff",
+    "value": null,
+    "unit": "Rs per month",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "UNKNOWN: quotes needed. This is the real cost; the API cost above is small beside it (round3/PLAN_BUSINESS.md section 1)"
+   },
+   {
+    "id": "BIHAR_BIRTHS",
+    "label": "Bihar registered births, 2022",
+    "value": 3071603,
+    "unit": "births per year",
+    "tag": "V",
+    "src": [
+     "R1-003"
+    ],
+    "formula": null,
+    "note": "CRS 2022 annual report (Registrar General, T1): 30,71,603"
+   },
+   {
+    "id": "BIHAR_ASHA_LOW",
+    "label": "Bihar ASHAs, NHSRC table (undated)",
+    "value": 90039,
+    "unit": "ASHAs",
+    "tag": "V",
+    "src": [
+     "R1-013"
+    ],
+    "formula": null,
+    "note": "https://nhsrcindia.org/asha-map-table (T1, date unknown)"
+   },
+   {
+    "id": "BIHAR_ASHA_HIGH",
+    "label": "Bihar ASHAs, Deputy CM statement of 31 Jul 2025",
+    "value": 94664,
+    "unit": "ASHAs",
+    "tag": "V",
+    "src": [
+     "R1-014"
+    ],
+    "formula": null,
+    "note": "Daily Jagran (T4, reporting an official statement); the two counts conflict, so say about 90,000 to 95,000"
+   },
+   {
+    "id": "INDIA_ASHA",
+    "label": "India ASHAs, sum of the NHSRC state rows (my arithmetic)",
+    "value": 1003790,
+    "unit": "ASHAs",
+    "tag": "V",
+    "src": [
+     "R1-013"
+    ],
+    "formula": null,
+    "note": "sum of 35 rows in the NHSRC table; the page has no total row and no date"
+   },
+   {
+    "id": "ASHA_HONORARIUM",
+    "label": "Bihar ASHA monthly honorarium, for scale only",
+    "value": 3000,
+    "unit": "Rs per month",
+    "tag": "V",
+    "src": [
+     "R1-014"
+    ],
+    "formula": null,
+    "note": "as reported 31 Jul 2025; arrears are reported in R1-016 and R1-017, so the ASHA is not the payer"
+   },
+   {
+    "id": "PRICE_ASHA_MONTH",
+    "label": "Price per ASHA per month",
+    "value": 40,
+    "unit": "Rs per ASHA per month",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "ASSUMPTION. NOBODY HAS ACCEPTED THIS PRICE. No buyer has been asked. Origin: FINALE_PACK; round3/PLAN_BUSINESS.md input I9"
+   },
+   {
+    "id": "PILOT_ASHAS",
+    "label": "ASHAs in the first pilot block",
+    "value": 20,
+    "unit": "ASHAs",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "round2/APPROVED_IDEA.md pilot size; PLAN_BUSINESS.md recommends 10 to 20 ASHAs and asks the founder to decide (D7)"
+   },
+   {
+    "id": "DISTRICT_ASHAS",
+    "label": "ASHAs in one district step",
+    "value": 100,
+    "unit": "ASHAs",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "round3/PLAN_BUSINESS.md section 2, step 2 (about 100)"
+   },
+   {
+    "id": "PATH_ASHAS",
+    "label": "ASHAs on the 1,000-ASHA step",
+    "value": 1000,
+    "unit": "ASHAs",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": null,
+    "note": "round3/PLAN_BUSINESS.md section 2, step 3 (about 1,000)"
+   },
+   {
+    "id": "KILKARI_COST_USD",
+    "label": "Kilkari programme cost (comparator, not ours)",
+    "value": 8399832,
+    "unit": "US$",
+    "tag": "V",
+    "src": [
+     "R1-029"
+    ],
+    "formula": null,
+    "note": "BMJ Global Health cost-effectiveness paper (T2): US$8.4 million over 10 million-plus mothers in 13 states; not converted to rupees"
+   }
+  ],
+  "outputs": [
+   {
+    "id": "O1_KEYLESS",
+    "label": "Cost to us per triage on the keyless path",
+    "value": 0,
+    "unit": "Rs per case",
+    "tag": "V",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= KEYLESS_COST",
+    "note": "The default product. No key, no paid call."
+   },
+   {
+    "id": "O2_STT_NET",
+    "label": "Third-party speech recognition per RED case, before GST",
+    "value": 0.41,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= STT_SECONDS_PER_RED / 60 x STT_RATE = 50 / 60 x 0.49",
+    "note": "Only if the flagged third-party speech rung (HF4) is switched on. Price is [V]; the 50 seconds is an assumption."
+   },
+   {
+    "id": "O3_STT_GST",
+    "label": "Third-party speech recognition per RED case, with GST",
+    "value": 0.48,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= O2_STT_NET x (1 + GST) = 0.4083 x 1.18",
+    "note": "This is the number to say if asked what the third-party speech rung would cost: under Rs 0.50 per RED case, on the stated assumption."
+   },
+   {
+    "id": "O4_TTS_NET",
+    "label": "Generated speech per RED case, before GST",
+    "value": 0.8,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= TTS_CHARS_PER_RED / 1000 x TTS_RATE = 0.4 x 2.00",
+    "note": "Only if a Sarvam key is set for dynamic lines; most prompts are recorded MP3s or browser speech."
+   },
+   {
+    "id": "O5_CLOUD_NET",
+    "label": "Full cloud-voice path per RED case, before GST",
+    "value": 1.21,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= O2_STT_NET + O4_TTS_NET = 0.4083 + 0.80",
+    "note": ""
+   },
+   {
+    "id": "O6_CLOUD_GST",
+    "label": "Full cloud-voice path per RED case, with GST",
+    "value": 1.43,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= (STT + TTS) x 1.18 = 1.2083 x 1.18",
+    "note": "Reproduces the earlier 'about Rs 1.43' (PLAN_BUSINESS section 1). The older Rs 1.25 and Rs 1.45 are rounded or earlier versions of the same model and are retired."
+   },
+   {
+    "id": "O7_STT_1MIN",
+    "label": "Speech recognition with GST if the case uses 1 minute(s) of speech",
+    "value": 0.58,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1 x 0.49 x 1.18",
+    "note": "Sensitivity to the speech-time assumption."
+   },
+   {
+    "id": "O7_STT_2MIN",
+    "label": "Speech recognition with GST if the case uses 2 minute(s) of speech",
+    "value": 1.16,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 2 x 0.49 x 1.18",
+    "note": "Sensitivity to the speech-time assumption."
+   },
+   {
+    "id": "O7_STT_3MIN",
+    "label": "Speech recognition with GST if the case uses 3 minute(s) of speech",
+    "value": 1.73,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 3 x 0.49 x 1.18",
+    "note": "Sensitivity to the speech-time assumption."
+   },
+   {
+    "id": "O8_SMS_LOW",
+    "label": "One SMS to an ANM, low tier, with GST (SIMULATED: no SMS is sent)",
+    "value": 0.19,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1 x 0.16 x 1.18",
+    "note": "[S] The escalation is a stored row, not a message. This is only what a future SMS step would cost, before DLT registration costs (not researched)."
+   },
+   {
+    "id": "O9_SMS_HIGH",
+    "label": "One SMS to an ANM, entry tier, with GST (SIMULATED)",
+    "value": 0.3,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1 x 0.25 x 1.18",
+    "note": "[S] as above."
+   },
+   {
+    "id": "O10_CLOUD_PLUS_SMS",
+    "label": "Cloud voice plus one SMS, high end, per RED case",
+    "value": 1.73,
+    "unit": "Rs per RED case",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= O6_CLOUD_GST + O9_SMS_HIGH = 1.43 + 0.30",
+    "note": "Upper bound of every variable cost this sheet knows about: under Rs 2 per RED case."
+   },
+   {
+    "id": "O11_HOSTING",
+    "label": "Hosting of the demo link",
+    "value": 0,
+    "unit": "Rs per month",
+    "tag": "V",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= HOSTING_DEMO",
+    "note": "Free plan in render.yaml. Pilot hosting is UNKNOWN (HOSTING_PILOT)."
+   },
+   {
+    "id": "P1_PRICE_YEAR",
+    "label": "Assumed price per ASHA per year",
+    "value": 480,
+    "unit": "Rs per ASHA per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= PRICE_ASHA_MONTH x 12 = 40 x 12",
+    "note": "A price assumption nobody has accepted; it is NOT revenue."
+   },
+   {
+    "id": "P2_PRICE_VS_HONORARIUM",
+    "label": "Assumed monthly price as a share of the honorarium",
+    "value": 1.33,
+    "unit": "percent",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 40 / 3000",
+    "note": "Scale only. The ASHA is not the payer (arrears, R1-016, R1-017)."
+   },
+   {
+    "id": "S1_PILOT_REVENUE",
+    "label": "Ceiling at the assumed price: 20 ASHAs for a year",
+    "value": 9600,
+    "unit": "Rs per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 20 x 480",
+    "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+   },
+   {
+    "id": "S1_DISTRICT_REVENUE",
+    "label": "Ceiling at the assumed price: 100 ASHAs for a year",
+    "value": 48000,
+    "unit": "Rs per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 100 x 480",
+    "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+   },
+   {
+    "id": "S1_PATH_REVENUE",
+    "label": "Ceiling at the assumed price: 1000 ASHAs for a year",
+    "value": 480000,
+    "unit": "Rs per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1000 x 480",
+    "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+   },
+   {
+    "id": "S2_PATH_SHARE_OF_BIHAR",
+    "label": "1,000 ASHAs as a share of Bihar's ASHAs",
+    "value": "1.06 to 1.11",
+    "unit": "percent",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1,000 / 94,664 (to 90,039)",
+    "note": "About 1 percent."
+   },
+   {
+    "id": "S3_BIRTHS_PER_ASHA",
+    "label": "Registered births per ASHA per year",
+    "value": 32,
+    "unit": "births",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 3,071,603 / 94,664 (34.1 with 90,039)",
+    "note": "Registered births only; an average, not any one ASHA's workload."
+   },
+   {
+    "id": "S4_PATH_BIRTHS",
+    "label": "Births in the area of 1,000 ASHAs per year",
+    "value": 32447,
+    "unit": "births per year",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1,000 x 32.4",
+    "note": "Catchment size, not users: no mother is enrolled today."
+   },
+   {
+    "id": "S5_BIHAR_CEILING",
+    "label": "Bihar-wide ceiling at the assumed price",
+    "value": "43218720 to 45438720",
+    "unit": "Rs per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= (90,039 to 94,664) x 480",
+    "note": "About Rs 4.3 to 4.5 crore: a ceiling, not a forecast."
+   },
+   {
+    "id": "S6_INDIA_CEILING",
+    "label": "India-wide ceiling at the assumed price",
+    "value": 481819200,
+    "unit": "Rs per year",
+    "tag": "U",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1,003,790 x 480",
+    "note": "About Rs 48 crore. Not a target."
+   },
+   {
+    "id": "V1_COST_1",
+    "label": "Cloud-voice cost per ASHA per month at 1 RED case(s) a month",
+    "value": 1.43,
+    "unit": "Rs per ASHA per month",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1 x 1.43",
+    "note": "Variable cost only. Cases per ASHA are UNKNOWN."
+   },
+   {
+    "id": "V1_COST_5",
+    "label": "Cloud-voice cost per ASHA per month at 5 RED case(s) a month",
+    "value": 7.15,
+    "unit": "Rs per ASHA per month",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 5 x 1.43",
+    "note": "Variable cost only."
+   },
+   {
+    "id": "V1_COST_15",
+    "label": "Cloud-voice cost per ASHA per month at 15 RED case(s) a month",
+    "value": 21.45,
+    "unit": "Rs per ASHA per month",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 15 x 1.43",
+    "note": "Variable cost only."
+   },
+   {
+    "id": "V2_COST_1000_YEAR_1",
+    "label": "Cloud-voice cost of 1,000 ASHAs for a year at 1 case a month",
+    "value": 17160,
+    "unit": "Rs per year",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1,000 x 12 x 1.43",
+    "note": "Against Rs 4,80,000 ceiling revenue: about 3.6 percent, variable cost only."
+   },
+   {
+    "id": "V3_SHARE_1",
+    "label": "That cost as a share of the assumed price at 1 case a month",
+    "value": 3.58,
+    "unit": "percent",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 1.43 / 40",
+    "note": ""
+   },
+   {
+    "id": "V4_SHARE_15",
+    "label": "That cost as a share of the assumed price at 15 cases a month",
+    "value": 53.63,
+    "unit": "percent",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 21.45 / 40",
+    "note": "Shows why cases per ASHA must be measured before any margin is claimed."
+   },
+   {
+    "id": "V5_BREAKEVEN",
+    "label": "Cases a month at which cloud-voice cost alone equals the assumed price",
+    "value": 27.9,
+    "unit": "cases per ASHA per month",
+    "tag": "E",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "formula": "= 40 / 1.43",
+    "note": "Past this the price does not even cover voice cost. Fixed costs (people, clinicians, legal) are UNKNOWN and come on top."
+   }
+  ],
+  "rejected": [],
+  "payers": [
+   {
+    "step": "0 today",
+    "payer": "none",
+    "label": "HYPOTHESIS",
+    "evidence": "none (E0)",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "tag": "U"
+   },
+   {
+    "step": "1 one block, 10 to 20 ASHAs",
+    "payer": "a grant, a host NGO or a district society, in kind",
+    "label": "HYPOTHESIS",
+    "evidence": "Matru Sathi was built 'with financial support received under a NITI Aayog programme' (R6-012); Kilkari went from philanthropy to an MoU with MoHFW (R6-014). A pattern, not a promise (E1)",
+    "src": [
+     "R6-012",
+     "R6-014"
+    ],
+    "tag": "U"
+   },
+   {
+    "step": "2 about 100 ASHAs, one district",
+    "payer": "an NGO per-ASHA licence at the assumed Rs 40",
+    "label": "HYPOTHESIS",
+    "evidence": "nothing found on NGO purchase prices (E0)",
+    "src": [
+     "F:docs/cost-inputs.json"
+    ],
+    "tag": "U"
+   },
+   {
+    "step": "3 about 1,000 ASHAs",
+    "payer": "a State Health Society through the state PIP, heads '203 IT interventions' or '206 State specific Initiatives and Innovations'",
+    "label": "HYPOTHESIS",
+    "evidence": "MoHFW FY2026-27 guidance lists both heads (R6-010, T1). No state plan was found that paid for an ASHA voice or triage tool (E1 for the route, E0 for a buyer)",
+    "src": [
+     "R6-010"
+    ],
+    "tag": "U"
+   },
+   {
+    "step": "4 state-wide",
+    "payer": "a state NHM line",
+    "label": "HYPOTHESIS",
+    "evidence": "whether the state ASHA app accepts partners: not found (E0)",
+    "src": [
+     "R1-045"
+    ],
+    "tag": "U"
+   }
+  ],
+  "unknown": [
+   "hosting for a pilot",
+   "clinician review, legal and regulatory advice, support staff",
+   "cases per ASHA per month and the share closed",
+   "whether any payer accepts any price",
+   "DLT registration cost if SMS is ever added",
+   "real speech minutes per case"
+  ]
+ },
+ "competitors": [
+  {
+   "name": "Wadhwani AI HealthVaani",
+   "what": {
+    "text": "A voice-and-text knowledge assistant for ASHAs (Hindi, English, Odia): 44K interactions, 32K queries, 1.7K users, 2 states, as of Sept 2026. The page does not mention triage, follow-up or outbound calls.",
+    "tag": "V",
+    "src": [
+     "R2-001",
+     "FL:B9"
+    ]
+   },
+   "overlap": "Voice for ASHAs in India; same buyer family (health system).",
+   "ours": "HYPOTHESIS to validate: we start from a mother's own danger sign and follow the case to a named facility; their frame is guideline questions.",
+   "tag": "U",
+   "src": [
+    "R2-001",
+    "FL:B9",
+    "R2-014"
+   ]
+  },
+  {
+   "name": "Matru Sathi (Shahdol, MP)",
+   "what": {
+    "text": "AI calls to high-risk pregnant women, first phase 9 to 25 Nov 2026: 3,649 women called in 8,707 attempts, 2,108 connected (about 24%), 1,669 women reached (about 46%), 978 cases opened, 885 reported closed. Government-reported early figures; alerts go by WhatsApp to the block medical officer.",
+    "tag": "V",
+    "src": [
+     "R2-011",
+     "R6-012"
+    ]
+   },
+   "overlap": "Alert-to-ASHA/ANM and a reported closing of cases: the half of our loop after the alert.",
+   "ours": "HYPOTHESES to validate: the mother starts the call (no outbound pickup problem), the family hears the ASHA's own voice, and a case closes only on a named facility.",
+   "tag": "U",
+   "src": [
+    "R2-011",
+    "R6-012",
+    "R2-014"
+   ]
+  },
+  {
+   "name": "HelloMaaAI (Dewas, MP)",
+   "what": {
+    "text": "Automated AI voice calls to registered pregnant women timed by trimester; danger answers alert the ANM, ASHA and field staff; works on keypad phones; no outcome data; does not say how a case closes.",
+    "tag": "V",
+    "src": [
+     "R2-012"
+    ]
+   },
+   "overlap": "Outbound AI calls with danger alerts to ASHA/ANM.",
+   "ours": "HYPOTHESIS: closure on a named facility and a family step are not described there; we have not seen their product.",
+   "tag": "U",
+   "src": [
+    "R2-012",
+    "R2-014"
+   ]
+  },
+  {
+   "name": "ASHABot (Khushi Baby with Microsoft Research)",
+   "what": {
+    "text": "869 ASHAs onboarded and 24,000+ messages (Udaipur only, per Microsoft Research); voice notes in and out; in a 35-user field study some ASHAs avoided asking critical questions by voice for fear of misinterpretation.",
+    "tag": "V",
+    "src": [
+     "R2-013",
+     "R1-033",
+     "FL:B8"
+    ]
+   },
+   "overlap": "Voice for ASHAs on WhatsApp.",
+   "ours": "It is a question-answering bot for the ASHA; ours starts from the mother and ends in a closed case. That is a design difference, not evidence of better results.",
+   "tag": "U",
+   "src": [
+    "R2-013",
+    "R1-033",
+    "FL:B8",
+    "R2-014"
+   ]
+  },
+  {
+   "name": "Kilkari (national voice messages)",
+   "what": {
+    "text": "In the Madhya Pradesh Kilkari RCT the primary outcome (exclusive breastfeeding) showed no significant effect; facility delivery, a secondary outcome, was 94.4% vs 93.4% (p=0.17).",
+    "tag": "V",
+    "src": [
+     "R2-003",
+     "R2-005",
+     "PC:A-02a"
+    ]
+   },
+   "overlap": "Voice for mothers in India at national scale.",
+   "ours": "Kilkari is one-way messages; ours asks a question and records a decision. We do not claim a better outcome: the family step is untested and must be measured by reaching care, never by listens.",
+   "tag": "U",
+   "src": [
+    "R2-003",
+    "R2-005",
+    "PC:A-02a",
+    "R2-014"
+   ]
+  },
+  {
+   "name": "General chatbots and WhatsApp (ChatGPT, bots on WhatsApp)",
+   "what": {
+    "text": "WhatsApp already promotes voice notes for non-texters, ASHABot runs on WhatsApp with voice, and MomConnect reports about ten times the engagement on WhatsApp versus SMS. WhatsApp's business terms (effective 15 Jan 2026) bar AI providers whose primary functionality is the AI.",
+    "tag": "V",
+    "src": [
+     "R6-018",
+     "R2-013",
+     "R2-038",
+     "R2-036"
+    ]
+   },
+   "overlap": "Voice input and a chat answer.",
+   "ours": "Argued from design, no head-to-head trial found: a general chatbot has no fixed danger-sign rules with a public failure log, needs the mother's own data-connected smartphone, and has no closure on a named facility. The concrete failure we design for: a deployed bot heard 'saans' as 'saas' (R2-014); we read it back.",
+   "tag": "U",
+   "src": [
+    "R6-018",
+    "R2-013",
+    "R2-038",
+    "R2-036",
+    "R2-014"
+   ]
+  }
+ ],
+ "differences": [
+  {
+   "text": "Mother-initiated access (she starts it, so no outbound pickup problem). HYPOTHESIS: it depends on her reaching a phone at night, which is unmeasured.",
+   "tag": "U",
+   "src": [
+    "R2-006",
+    "R2-024"
+   ]
+  },
+  {
+   "text": "A family voice step (the family hears her own ASHA's recorded voice and answers yes or no). HYPOTHESIS: a voice-only intervention had no significant effect on its primary outcome in the Kilkari RCT, and a published critique calls playing an authoritative recording to a resistant relative the information-deficit model in a new medium.",
+   "tag": "U",
+   "src": [
+    "R2-003",
+    "R1-030"
+   ]
+  },
+  {
+   "text": "Closure only on a named facility. HYPOTHESIS: Matru Sathi already reports closing cases, so this is a design choice to test, not a unique feature.",
+   "tag": "U",
+   "src": [
+    "R2-011",
+    "R6-012"
+   ]
+  }
+ ],
+ "dug": [
+  {
+   "text": "Golden cases: 76 today (70 at the Round 2 baseline); 76 pass; false GREEN 0. Our own cases, written by us.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "text": "Adversarial cases: 92, all team-written (SIMULATED, 0 real utterances); false GREEN 0; under-triage 2 open in this set; over-triage 8; 'I don't know yet' floor used in 17.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "Fuzz: 5000 of 5000 random inputs keep the rule that GREEN has exactly one path.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "Lexicon: 15 sign entries, 624 phrases and 266 keywords, counted from lexicon.js at build time. Golden set by dialect label: hindi 27, hinglish 8, magahi 7, bhojpuri 7, english 11, devanagari 8, noisy 8.",
+   "tag": "V",
+   "src": [
+    "F:public/js/shared/lexicon.js",
+    "F:public/js/shared/golden.js"
+   ]
+  },
+  {
+   "text": "Lexicon additions written and documented under the raise-only rule: 7 (docs/LEXICON_ADDITIONS.md).",
+   "tag": "V",
+   "src": [
+    "F:docs/LEXICON_ADDITIONS.md"
+   ]
+  },
+  {
+   "text": "Raise-only probes: 6,282 texts at 3 month settings, 0 lowered (BUILD_LOG, 9 Dec).",
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "text": "Failure log: 42 entries found and fixed (critical 5, high 25, medium 11, low 1). Not a claim that nothing else is wrong.",
+   "tag": "V",
+   "src": [
+    "F:public/failure-log.json",
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "Real utterances from real mothers or ASHAs in these sets: 0. Native-speaker and clinician review: pending.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  }
+ ],
+ "first10": {
+  "label": "PLAN, not traction. Nobody on this list has been contacted, booked or has used the product.",
+  "items": [
+   {
+    "text": "1 ASHA facilitator or block coordinator who can open the door.",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   },
+   {
+    "text": "3 to 5 ASHAs, introduced by the facilitator.",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   },
+   {
+    "text": "1 ANM and 1 NGO programme lead.",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   },
+   {
+    "text": "1 clinician to review the danger-sign rules (pending, nobody engaged).",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   },
+   {
+    "text": "1 to 3 native speakers to read the lines and the dialect phrases.",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   },
+   {
+    "text": "5 mothers or recent mothers, introduced by an ASHA, with consent.",
+    "tag": "U",
+    "src": [
+     "F:../round3/PLAN_BUSINESS.md"
+    ]
+   }
+  ],
+  "firstTest": {
+   "text": "First test: 5 ASHAs; continue only if at least 4 of 5 would act within an hour of a RED alert and can name the phone and data path they would use.",
+   "tag": "U",
+   "src": [
+    "F:../round3/PLAN_BUSINESS.md"
+   ]
+  }
+ },
+ "progress": [
+  {
+   "title": "8 Dec 2026: documentation-only audit (no code, test or data changed)",
+   "added": "A read-only product, safety and privacy audit was written outside this repo (in the Round 3 planning folder): prototype audit update, privacy and security audit, failure matrix, adversarial test plan (plan only, nothing run as validation), kill list and a ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 27,
+    "find": "^## 8 Dec 2026: documentation-only audit \\(no code, test or data",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "8 Dec 2026 (night): Phase 0 (V4 plan) started on the founder's \"go phase 0\"",
+   "added": "Done: baseline re-run this session (npm test 68 checks passed, golden 70/70, false GREEN 0, fuzz 5000/5000; node tests/e2e.mjs 25 passed). Frozen-file hashes recorded in round3/baselines/G0_hashes_2026-12-08.txt and re-checked OK after the edits. A file ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 33,
+    "find": "^## 8 Dec 2026 \\(night\\): Phase 0 \\(V4 plan\\) started on the fou",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "8 Dec 2026 (night): Phase 1 (V4 plan): identity and data, behind SS_SECURE=1 (default OFF)",
+   "added": "Built: server/auth.js (PIN login with scrypt and lockout, hashed random sessions, mothers without surname or phone, 6-digit pairing code with 15-minute single use, per-IP and global throttles, record authorisation, scoped state and SSE), tools/provision.mjs ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 42,
+    "find": "^## 8 Dec 2026 \\(night\\): Phase 1 \\(V4 plan\\): identity and data",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "9 Dec 2026: Phase 2 (V4 plan): the voice journey in product mode (SS_SECURE=1)",
+   "added": "Built: login and pairing screens; the mother's honest status board and arrival taps; honest outbox (refused records kept and shown, \"sent\" only when accepted, banners for pending / refused / storage failed); the family step with her own ASHA's clip and the ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 50,
+    "find": "^## 9 Dec 2026: Phase 2 \\(V4 plan\\): the voice journey in produc",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "9 Dec 2026: Phase 2.5 \"EDGE\" (approved plan): what is built so far",
+   "added": "FD-20 lexicon additions (additive, raise-only, sourced). Phrase lists only in public/js/shared/lexicon.js (blurred vision, splitting/pounding headache, \"ghoom*\" movement, regular-interval pain, strong belly-pain markers, hedge words \"thoda sa\"/\"halka\", ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 57,
+    "find": "^## 9 Dec 2026: Phase 2\\.5 \"EDGE\" \\(approved plan\\): what is bui",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "9 Dec 2026 (later): Phase 2.5, second pass after the review",
+   "added": "Lexicon: \"is blurry / are blurred\" family added (fixes GREEN on \"vision is blurry\"); golden g78; Hindi \"andhera\" phrases tried and removed (denial lowered a result). Raise-only now probes 6,282 texts x 3 month settings including negation wrappers: 0 lowered. ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 71,
+    "find": "^## 9 Dec 2026 \\(later\\): Phase 2\\.5, second pass after the revi",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "11 Dec 2026: decisions and Docker clean-clone test (no code, test or data changed)",
+   "added": "Founder decision (11 Dec): keep strict raise-only. Under-triage ledger entries A-10 and A-13 and the Hindi \"aankhon me andhera, sab theek\" (GREEN) stay open limits, shown on /safety and taken to a clinician. FD-20 is not amended; no lexicon, engine or test ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 78,
+    "find": "^## 11 Dec 2026: decisions and Docker clean-clone test \\(no code",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026: GO bridge (founder: \"GO bridge\"; no frozen file, golden or existing test changed)",
+   "added": "Added tools: tools/judge-build.mjs (fresh data folder, product mode, demo routes closed, fictional ASHAs with PINs printed once, enrolled fictional mother, no Sarvam key), tools/line-audit.mjs (read-only scan of the 176 prompts, 25 flagged promise lines), ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 84,
+    "find": "^## 12 Dec 2026: GO bridge \\(founder: \"GO bridge\"; no frozen fil",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (later): freeze lifted by the founder in writing; P3-4 close guard built",
+   "added": "Founder decision (12 Dec): \"i want the features to be implmented.. remove the freeze\". Read as: the 5.4 date freeze is lifted; FD-01 (engine files, goldens), FD-20 raise-only, the do-not-build list and the ask-first list still apply (PLAYBOOK_COMPLIANCE 7.8).",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 90,
+    "find": "^## 12 Dec 2026 \\(later\\): freeze lifted by the founder in writi",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (later still): P3-1, P4-1, P4-2 built (freeze lifted; no frozen file, golden or pinned test changed)",
+   "added": "P3-1 shared deployments start locked (playbook 4 #30 \"keep DEMO_ADMIN=0 on the public link\"): new docker-compose.judge.yml (an override: SS_SECURE=1, DEMO_ADMIN=false, no Sarvam key, ./tools mounted read-only so docker compose exec app node ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 97,
+    "find": "^## 12 Dec 2026 \\(later still\\): P3-1, P4-1, P4-2 built \\(freeze",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (end): P3-6 built; proof.json regenerated",
+   "added": "P3-6 a refused closure is never shown as closed (playbook 1.2.6 \"Because it's so easy to ship, the bottleneck is verification.\"): found during P3-4: round.js ignored the result of store.putMany, so if the server refused a closure the ASHA still heard ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 104,
+    "find": "^## 12 Dec 2026 \\(end\\): P3-6 built; proof\\.json regenerated",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (recordings): REC2 and REC3 published through the consent gate (founder: \"i had few recordings and conscent added ... incoming\")",
+   "added": "Found: round3/recordings/incoming/ holds REC2_asha_pairing_greeting.mpeg (9.3 s), REC3_family_howto.mpeg (7.2 s) and a consent note (a speaker name, 2026-12-11, the permission sentence). Both audio files are MPEG layer III (file, ffprobe: mp3, 320 kbps, 48 ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 109,
+    "find": "^## 12 Dec 2026 \\(recordings\\): REC2 and REC3 published through ",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (pending list): round3/PENDING_FEATURES.md written",
+   "added": "Founder asked for every plan feature not yet built to be saved with its implementation, to be built at the end. File: round3/PENDING_FEATURES.md (A: five buildable now, plus a first-run tour that needs re-specifying; B: ten blocked by a person, recording, ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 118,
+    "find": "^## 12 Dec 2026 \\(pending list\\): round3/PENDING_FEATURES\\.md wr",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (afternoon): FINALE_PLAN_V5 approved; Step 0, RB3, RB2, RB8 built (lane M); lanes launched",
+   "added": "Founder (12 Dec): approved plan v3 (round3/FINALE_PLAN_V5.md) and \"ammend the claude.md file to lift the freeze\"; later \"Resume all the agents and continue the work. As per the plan. Approved.\" CLAUDE.md: only five freeze lines changed (diff against ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 121,
+    "find": "^## 12 Dec 2026 \\(afternoon\\): FINALE_PLAN_V5 approved; Step 0, ",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026 (night): lanes reported; verifier fixes; campaign moved out of the gate",
+   "added": "Lane X (independent check of RB2) found D1-D4; fixed in server/server.js and server/auth.js (per-address sandbox limit, no enrol/pair in a sandbox, sweep at every secure start, 5 streams per login). New checks in tests/extra/mentor.mjs section 7 (result ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 130,
+    "find": "^## 12 Dec 2026 \\(night\\): lanes reported; verifier fixes; campa",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026, 23:16 IST: MERGE 1 GREEN (all lanes merged)",
+   "added": "node tools/verify.mjs: PASS 40 of 40 in 562 s [V] (npm test 68, e2e 25, journey 111, auth 66, auth_attack 57, mentor 45, closure 29, escalation 27, redscreen 48, coverage 43, killswitch 39, sarvam 61, offline-shell 37 (flag off by default, speech still needs ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 137,
+    "find": "^## 12 Dec 2026, 23:16 IST: MERGE 1 GREEN \\(all lanes merged\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "12 Dec 2026, 23:50 IST: D01/D02 fixed, final verify",
+   "added": "Campaign D01/D02 (typed phrase dropped while the spoken \"voice is off\" explanation played): mother.js no longer awaits the explanation; the explanation stays on screen until said, then the prompt shows if she is still on the home screen. D01 and D02 pass ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 144,
+    "find": "^## 12 Dec 2026, 23:50 IST: D01/D02 fixed, final verify",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "13 Dec 2026 02:51 IST: lane E + lane L merged, full verify green",
+   "added": "Lane E (demo entry, two-window connection) and lane L (demo loop: shared-clip URL fix, sandbox Pair button hidden, ASHA waiting state and live pin, arrival tap on the status board, NOT-closed message, mic and 102 waits) merged. New suites demoentry 42, ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 149,
+    "find": "^## 13 Dec 2026 02:51 IST: lane E \\+ lane L merged, full verify ",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  }
+ ],
+ "progressTests": [
+  {
+   "suite": "npm test (unit, golden, fuzz, static, smoke)",
+   "summary": "PASS — 68 checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "adversarial (92 simulated cases)",
+   "summary": "PASS — 9 adversarial checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "raise-only (lexicon additions cannot lower a result)",
+   "summary": "PASS — 9 raise-only checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "impact simulator",
+   "summary": "PASS — 6 impact-simulator checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "client outbox",
+   "summary": "PASS — 29 store checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "status board",
+   "summary": "PASS — 18 status checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "contract",
+   "summary": "PASS — 42 contract checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "wording (no false or overreaching claims)",
+   "summary": "PASS — 0 banned phrases in 61 files; self-test 14 cases ok",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "read-back of life-critical words",
+   "summary": "PASS — 19 read-back checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "recordings intake (consent gate)",
+   "summary": "PASS — 10 intake checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "case slip (no promise, no surname)",
+   "summary": "PASS — 9 slip checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "close guard (a negated \"reached\" cannot close a case)",
+   "summary": "PASS — 35 close-guard checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "deployment config (locked judge override)",
+   "summary": "PASS — 8 deploy-config checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "judge build launcher (product mode, fresh data)",
+   "summary": "PASS — 15 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "auth (login, pairing, scoped data)",
+   "summary": "PASS — 66 auth checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "auth attack regressions",
+   "summary": "PASS — 57 adversarial auth checks passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "two-browser journey (13 steps)",
+   "summary": "PASS — 111 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "zero-reading audit (360x640)",
+   "summary": "PASS — 12 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "Safety Bench page",
+   "summary": "PASS — 22 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "ASHA page: own palette, short list (360x640)",
+   "summary": "PASS — 13 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "suite": "pinned end-to-end browser test",
+   "summary": "PASS — 25 passed, 0 failed",
+   "ok": true,
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  }
+ ],
+ "progressNumbers": [
+  {
+   "text": "Golden cases 70 at the baseline, 76 now. Adversarial cases 0 before 9 Dec, 92 now. Test suites in the proof run: 21, all pass: true.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "text": "Review rounds by readers who did not write the code found 22 failures, each logged with what prevents it.",
+   "tag": "V",
+   "src": [
+    "F:public/failure-log.json"
+   ]
+  }
+ ],
+ "roadmap": [
+  {
+   "rung": 1,
+   "name": "Maternal danger signs to a named facility",
+   "state": "BUILT as a prototype (rules, family step, ASHA close).",
+   "stop": "Stop if a clinician does not sign the danger-sign rules, or if fewer than 4 of 5 ASHAs would act within an hour of a RED alert, or if mothers cannot reach a phone at night.",
+   "tag": "U",
+   "src": [
+    "F:../round3/PLAN_BUSINESS.md"
+   ]
+  },
+  {
+   "rung": 2,
+   "name": "Newborn danger signs",
+   "state": "NOT built. Needs a clinician-reviewed newborn danger list first.",
+   "stop": "Stop if rung 1 shows no closed cases on a named facility in a real block, or no clinician will own the newborn list.",
+   "tag": "U",
+   "src": [
+    "F:../round3/PLAN_BUSINESS.md"
+   ]
+  },
+  {
+   "rung": 3,
+   "name": "Malnutrition and NRC referral follow-through",
+   "state": "NOT built. Idea only.",
+   "stop": "Stop if no state or NGO buyer for ASHA tools shows up when rung 1 is shown to them (no payer has been asked yet).",
+   "tag": "U",
+   "src": [
+    "R6-010"
+   ]
+  },
+  {
+   "rung": 4,
+   "name": "TB and non-communicable disease follow-through",
+   "state": "NOT built. Idea only.",
+   "stop": "Stop if the tool is found to add work for ASHAs instead of replacing it (the overload evidence says this is the likely failure).",
+   "tag": "U",
+   "src": [
+    "R1-016",
+    "R1-033"
+   ]
+  },
+  {
+   "rung": 5,
+   "name": "A voice follow-through layer other ASHA apps can plug into",
+   "state": "NOT built. Whether the state ASHA app accepts partners was not found.",
+   "stop": "Stop if the state app does not accept partners and no other host will integrate.",
+   "tag": "U",
+   "src": [
+    "R1-045"
+   ]
+  }
+ ],
+ "notBuilt": {
+  "text": "Not built, on purpose: IVR, real phone calls, real SMS, a native app, ABDM or 102 integration. A feature-phone moment, if shown, is a SIMULATED recording.",
+  "tag": "S",
+  "src": [
+   "F:../CLAUDE.md"
+  ]
+ },
+ "openLimits": [
+  {
+   "id": "A-10",
+   "text": "dard har kuch minute mein uth raha hai",
+   "months": 8,
+   "expected": "RED",
+   "gotAtBuild": "YELLOW",
+   "reasons": [
+    "UNCLEAR_TWICE"
+   ],
+   "note": "regular pains: RED expected",
+   "pointer": {
+    "file": "tools/rehearse-failures.mjs",
+    "line": 34,
+    "find": "dard har kuch minute mein uth raha hai",
+    "label": "limit listed in the rehearsal tool"
+   },
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "id": "A-13",
+   "text": "I had a fit this morning",
+   "months": 8,
+   "expected": "RED",
+   "gotAtBuild": "YELLOW",
+   "reasons": [
+    "UNCLEAR_TWICE"
+   ],
+   "note": "a fit earlier today: RED expected",
+   "pointer": {
+    "file": "tools/rehearse-failures.mjs",
+    "line": 35,
+    "find": "I had a fit this morning",
+    "label": "limit listed in the rehearsal tool"
+   },
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "id": "HI-GREEN",
+   "text": "aankhon me andhera, sab theek",
+   "months": 8,
+   "expected": "YELLOW",
+   "gotAtBuild": "GREEN",
+   "reasons": [
+    "SCREEN_CLEAR"
+   ],
+   "note": "darkness before the eyes then 'all fine': a vision change is expected to be at least YELLOW",
+   "pointer": {
+    "file": "tools/rehearse-failures.mjs",
+    "line": 36,
+    "find": "aankhon me andhera, sab theek",
+    "label": "limit listed in the rehearsal tool"
+   },
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  }
+ ],
+ "wontClaim": [
+  {
+   "text": "That the rules are clinically reviewed. No clinician has reviewed them; the questions for one are listed on the Safety Bench.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "That any real user has used it. There are 0 real users and 0 ASHA interviews; every test phrase is team-written.",
+   "tag": "V",
+   "src": [
+    "F:../round3/evidence/session_log.csv",
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "That voice moves a family. The family step is a hypothesis; the nearest evidence (Kilkari RCT, ASHA app trial) found no significant effect.",
+   "tag": "U",
+   "src": [
+    "R2-003",
+    "R1-030"
+   ]
+  },
+  {
+   "text": "That our approach has no overlap with others. Matru Sathi and HelloMaaAI overlap our alert half; our three differences are hypotheses.",
+   "tag": "U",
+   "src": [
+    "R2-011",
+    "R2-012"
+   ]
+  },
+  {
+   "text": "That it recognises Magahi or Bhojpuri speech. It uses Hindi recognition from the browser, which needs a network, plus a closed-set phrase matcher.",
+   "tag": "V",
+   "src": [
+    "R2-015",
+    "R2-016"
+   ]
+  },
+  {
+   "text": "That speech works without a network. Typed text, tiles and the saved report on an open page do; speech does not.",
+   "tag": "V",
+   "src": [
+    "R2-020"
+   ]
+  },
+  {
+   "text": "That the SMS, the 102 call, the escalation or the consent are real. They are SIMULATED and labelled so.",
+   "tag": "S",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "text": "A price, a pilot, revenue or a buyer. The price per ASHA is an assumption nobody has accepted.",
+   "tag": "U",
+   "src": [
+    "F:docs/cost-inputs.json"
+   ]
+  },
+  {
+   "text": "A regulatory class. Which class the software falls into is for a regulatory lawyer to decide; the CDSCO guidance table suggests it may be higher than we assumed.",
+   "tag": "U",
+   "src": [
+    "R3-013",
+    "R3-014",
+    "R3-015"
+   ]
+  },
+  {
+   "text": "That Bihar's maternal mortality is improving or worsening. The intervals overlap.",
+   "tag": "V",
+   "src": [
+    "R1-001",
+    "R1-002"
+   ]
+  },
+  {
+   "text": "That 'no false GREEN' holds outside our own test sets. It is a regression result on 76 golden cases, 92 adversarial cases and a 5000-input fuzz.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json"
+   ]
+  },
+  {
+   "text": "That the three open limits are fixed. They stay open until a clinician decides the right answer.",
+   "tag": "V",
+   "src": [
+    "F:public/proof.json",
+    "F:docs/BUILD_LOG.md"
+   ]
+  }
+ ],
+ "pointers": [
+  {
+   "file": "public/js/shared/triage.js",
+   "line": 39,
+   "find": "^export function evaluate\\(",
+   "label": "evaluate()"
+  },
+  {
+   "file": "public/js/shared/triage.js",
+   "line": 74,
+   "find": "Rule 4: GREEN",
+   "label": "the single GREEN path"
+  },
+  {
+   "file": "public/js/shared/nlu.js",
+   "line": 197,
+   "find": "^export function parse\\(",
+   "label": "parse()"
+  },
+  {
+   "file": "public/js/shared/nlu.js",
+   "line": 299,
+   "find": "^export function parseAlternatives",
+   "label": "parseAlternatives()"
+  },
+  {
+   "file": "public/js/shared/lexicon.js",
+   "line": 148,
+   "find": "^export const ENTRIES",
+   "label": "per-sign entries"
+  },
+  {
+   "file": "public/js/shared/lexicon-data.js",
+   "line": 3,
+   "find": "^export default",
+   "label": "phrase tables (frozen)"
+  },
+  {
+   "file": "public/js/shared/golden.js",
+   "line": 3,
+   "find": "^export const GOLDEN",
+   "label": "golden cases"
+  },
+  {
+   "file": "public/js/shared/adversarial-cases.js",
+   "line": 4,
+   "find": "^export const ADVERSARIAL",
+   "label": "92 adversarial cases"
+  },
+  {
+   "file": "public/js/shared/triage.js",
+   "line": 66,
+   "find": "Rule 3: YELLOW floor",
+   "label": "YELLOW floor"
+  },
+  {
+   "file": "tests/extra/raise-only.mjs",
+   "line": 55,
+   "find": "byte-identical to the baseline",
+   "label": "frozen-file check"
+  },
+  {
+   "file": "public/js/shared/closeguard.js",
+   "line": 16,
+   "find": "^export function negatedReach",
+   "label": "negatedReach()"
+  },
+  {
+   "file": "public/js/flows/round.js",
+   "line": 57,
+   "find": "negatedReach\\(a\\.words\\)",
+   "label": "used in the close step"
+  },
+  {
+   "file": "public/js/shared/readback.js",
+   "line": 21,
+   "find": "^export function needsReadback",
+   "label": "needsReadback()"
+  },
+  {
+   "file": "public/js/flows/mother.js",
+   "line": 220,
+   "find": "needsReadback\\(\\{",
+   "label": "used in the mother's flow"
+  },
+  {
+   "file": "public/js/store.js",
+   "line": 110,
+   "find": "async putMany",
+   "label": "putMany()"
+  },
+  {
+   "file": "public/js/store.js",
+   "line": 136,
+   "find": "async doFlush",
+   "label": "doFlush()"
+  },
+  {
+   "file": "server/auth.js",
+   "line": 43,
+   "find": "^export class Auth",
+   "label": "class Auth"
+  },
+  {
+   "file": "server/auth.js",
+   "line": 354,
+   "find": "^export function authorizeRecord",
+   "label": "authorizeRecord()"
+  },
+  {
+   "file": "public/js/shared/caselogic.js",
+   "line": 68,
+   "find": "^export function computeEscalations",
+   "label": "computeEscalations()"
+  },
+  {
+   "file": "public/js/flows/escalation-ledger.js",
+   "line": 28,
+   "find": "^export function ledgerFor",
+   "label": "ledgerFor()"
+  },
+  {
+   "file": "public/js/pages/safety.js",
+   "line": 39,
+   "find": "^const \\[proof, failures\\]",
+   "label": "reads proof.json and the failure log"
+  },
+  {
+   "file": "public/failure-log.json",
+   "line": 3,
+   "find": "FL-01",
+   "label": "failure FL-01"
+  },
+  {
+   "file": "tools/intake-recordings.mjs",
+   "line": 20,
+   "find": "const consent = files",
+   "label": "consent check"
+  },
+  {
+   "file": "public/js/shared/slip.js",
+   "line": 24,
+   "find": "^export function buildSlip",
+   "label": "buildSlip()"
+  },
+  {
+   "file": "tools/impact.mjs",
+   "line": 33,
+   "find": "^export function simulate",
+   "label": "simulate()"
+  },
+  {
+   "file": "tests/extra/wording.mjs",
+   "line": 12,
+   "find": "^const BANNED",
+   "label": "banned phrases"
+  },
+  {
+   "file": "tests/extra/journey.mjs",
+   "line": 166,
+   "find": "pahunch gayi nahi",
+   "label": "typed negated close"
+  },
+  {
+   "file": "tests/extra/zeroread.mjs",
+   "line": 2,
+   "find": "360",
+   "label": "360x640 audit"
+  },
+  {
+   "file": "../CLAUDE.md",
+   "line": 12,
+   "find": "^## INDIA VOICE THESIS IN 10 LINES",
+   "label": "CLAUDE.md thesis section"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 27,
+   "find": "^## 8 Dec 2026: documentation-only audit \\(no code, test or data",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 33,
+   "find": "^## 8 Dec 2026 \\(night\\): Phase 0 \\(V4 plan\\) started on the fou",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 42,
+   "find": "^## 8 Dec 2026 \\(night\\): Phase 1 \\(V4 plan\\): identity and data",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 50,
+   "find": "^## 9 Dec 2026: Phase 2 \\(V4 plan\\): the voice journey in produc",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 57,
+   "find": "^## 9 Dec 2026: Phase 2\\.5 \"EDGE\" \\(approved plan\\): what is bui",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 71,
+   "find": "^## 9 Dec 2026 \\(later\\): Phase 2\\.5, second pass after the revi",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 78,
+   "find": "^## 11 Dec 2026: decisions and Docker clean-clone test \\(no code",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 84,
+   "find": "^## 12 Dec 2026: GO bridge \\(founder: \"GO bridge\"; no frozen fil",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 90,
+   "find": "^## 12 Dec 2026 \\(later\\): freeze lifted by the founder in writi",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 97,
+   "find": "^## 12 Dec 2026 \\(later still\\): P3-1, P4-1, P4-2 built \\(freeze",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 104,
+   "find": "^## 12 Dec 2026 \\(end\\): P3-6 built; proof\\.json regenerated",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 109,
+   "find": "^## 12 Dec 2026 \\(recordings\\): REC2 and REC3 published through ",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 118,
+   "find": "^## 12 Dec 2026 \\(pending list\\): round3/PENDING_FEATURES\\.md wr",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 121,
+   "find": "^## 12 Dec 2026 \\(afternoon\\): FINALE_PLAN_V5 approved; Step 0, ",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 130,
+   "find": "^## 12 Dec 2026 \\(night\\): lanes reported; verifier fixes; campa",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 137,
+   "find": "^## 12 Dec 2026, 23:16 IST: MERGE 1 GREEN \\(all lanes merged\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 144,
+   "find": "^## 12 Dec 2026, 23:50 IST: D01/D02 fixed, final verify",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 149,
+   "find": "^## 13 Dec 2026 02:51 IST: lane E \\+ lane L merged, full verify ",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 11,
+   "find": "70-case golden suite",
+   "label": "70 golden at the Round 2 baseline"
+  },
+  {
+   "file": "tools/rehearse-failures.mjs",
+   "line": 34,
+   "find": "dard har kuch minute mein uth raha hai",
+   "label": "limit listed in the rehearsal tool"
+  },
+  {
+   "file": "tools/rehearse-failures.mjs",
+   "line": 35,
+   "find": "I had a fit this morning",
+   "label": "limit listed in the rehearsal tool"
+  },
+  {
+   "file": "tools/rehearse-failures.mjs",
+   "line": 36,
+   "find": "aankhon me andhera, sab theek",
+   "label": "limit listed in the rehearsal tool"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 79,
+   "find": "stay open limits",
+   "label": "founder decision 11 Dec: the three limits stay open"
+  }
+ ]
+}

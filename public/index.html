@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/product.css">
 <script type="module" src="/js/pages/mother.js"></script>
+<script type="module" src="/js/sw-register.js"></script>
 </head>
 <body data-screen="boot" data-page="mother" data-simple="1">
 <a class="c-skip" href="#line-hi">Skip to the conversation</a>
@@ -43,6 +44,8 @@
   </div>
   <p class="c-menu__title">बोलने की भाषा · Speak in</p>
   <div class="c-menu__row" id="menu-lang"></div>
+  <p class="c-menu__title">अंग्रेज़ी अनुवाद · English captions</p>
+  <div class="c-menu__row"><button id="menu-captions" class="c-btn c-btn--ghost" type="button" aria-pressed="false"><span class="c-btn__hi">अंग्रेज़ी अनुवाद चालू/बंद · English captions on/off</span></button></div>
   <p class="c-menu__title">निजता · Privacy</p>
   <p class="c-menu__text">In this prototype, Chrome sends speech to Google's online recogniser. In this demo, anyone who opens the app can see every case. All people here are fictional; the 102 call is simulated.</p>
   <div class="c-menu__row">
@@ -118,6 +121,9 @@
     <span class="c-ashavoice__who"><b>रेखा दीदी · Rekha didi</b><span>आपकी आशा, अपनी आवाज़ में · your own ASHA, in her own voice</span></span>
   </div>
 
+  <!-- TS1 (DRAFT wording, not reviewed by a native speaker): a loading state while the app starts, and a one-line tagline on the home screen -->
+  <p id="loading" class="c-loading" role="status">सहेली तैयार हो रही है… <span>Saheli is getting ready…</span></p>
+  <p id="tagline" class="c-tagline">आप बोलिए, सहेली सुनती है। <span>You speak, Saheli listens.</span></p>
   <section class="c-say" aria-live="polite">
     <p id="line-hi" class="c-say__hi">बताइए दीदी, क्या हो रहा है?</p>
     <p id="line-ro" class="c-say__ro">Bataiye didi, kya ho raha hai?</p>

@@ -1,0 +1,662 @@
+{
+ "generated": "2026-12-12",
+ "title": "Suno Saheli cost sheet: inputs and arithmetic",
+ "banner": "Every [V] input traces to a logged R-ID. [E] = our arithmetic or assumption. [U] = unverified or unaccepted. Nothing here is revenue, a quote from a buyer, a pilot or a forecast. The price per ASHA is an ASSUMPTION that nobody has accepted. No per-pregnancy figure is quoted (A-14: the earlier 'Rs 13.50 per pregnancy' is retired). SMS and escalation are SIMULATED: no SMS is sent.",
+ "playbook": "1.2.22: 'didn't sequentially walk me through how it could increase'; 1.2.3: 'The first and most important thing any investor will ask is how you're going to get this product to the customer at a very low cost.'",
+ "inputs": [
+  {
+   "id": "STT_RATE",
+   "label": "Sarvam speech-to-text, pay-as-you-go, excluding GST",
+   "value": 0.49,
+   "unit": "Rs per minute",
+   "tag": "[V]",
+   "rid": "R1-034",
+   "source": "https://docs.sarvam.ai/api/getting-started/pricing (Sarvam AI, T3, page undated, accessed 2026-12-08); 0.38 on the Business tier; no telephony price on the page"
+  },
+  {
+   "id": "TTS_RATE",
+   "label": "Sarvam text-to-speech, Bulbul v4 Flash, excluding GST",
+   "value": 2,
+   "unit": "Rs per 1,000 characters",
+   "tag": "[V]",
+   "rid": "R1-034",
+   "source": "same page as STT_RATE; Bulbul v3 is Rs 3.00"
+  },
+  {
+   "id": "SMS_RATE_LOW",
+   "label": "MSG91 India SMS, large-volume tier (9.6 lakh SMS), before GST",
+   "value": 0.16,
+   "unit": "Rs per SMS",
+   "tag": "[V]",
+   "rid": "R1-036",
+   "source": "https://msg91.com/in/pricing/sms (T3, undated); page does not say transactional or promotional; DLT registration not covered (NOT RESEARCHED)"
+  },
+  {
+   "id": "SMS_RATE_HIGH",
+   "label": "MSG91 India SMS, entry tier (5,000 SMS), before GST",
+   "value": 0.25,
+   "unit": "Rs per SMS",
+   "tag": "[V]",
+   "rid": "R1-036",
+   "source": "same page as SMS_RATE_LOW"
+  },
+  {
+   "id": "SMS_TWILIO_USD",
+   "label": "Twilio India outbound SMS, per message segment",
+   "value": 0.0832,
+   "unit": "US$ per segment",
+   "tag": "[V]",
+   "rid": "R1-035",
+   "source": "https://www.twilio.com/en-us/sms/pricing/in (T3, 'current as of November 2026'); not converted to rupees: no exchange-rate source is logged"
+  },
+  {
+   "id": "GST",
+   "label": "GST added on top of vendor prices",
+   "value": 0.18,
+   "unit": "fraction",
+   "tag": "[E]",
+   "rid": "R1-036",
+   "source": "MSG91 page states +18% GST on SMS; the same 18% is ASSUMED for Sarvam (its page says prices exclude GST and gives no rate)"
+  },
+  {
+   "id": "STT_SECONDS_PER_RED",
+   "label": "Speech-recognition time in one RED case (three mother turns plus one family reply)",
+   "value": 50,
+   "unit": "seconds",
+   "tag": "[E]",
+   "rid": null,
+   "source": "ASSUMPTION from round3/research/04_market_founder.md section 4.2; not measured; measure in the first sessions"
+  },
+  {
+   "id": "TTS_CHARS_PER_RED",
+   "label": "Characters of generated speech in one RED case (the rest are recorded MP3s)",
+   "value": 400,
+   "unit": "characters",
+   "tag": "[E]",
+   "rid": null,
+   "source": "ASSUMPTION from round3/research/04_market_founder.md section 4.2; not measured"
+  },
+  {
+   "id": "SMS_PER_RED",
+   "label": "SMS sent to an ANM per RED case, IF an SMS step were ever built",
+   "value": 1,
+   "unit": "SMS",
+   "tag": "[E]",
+   "rid": null,
+   "source": "ASSUMPTION. No SMS is sent today: the escalation is a stored row (SIMULATED)"
+  },
+  {
+   "id": "CASES_PER_ASHA_MONTH",
+   "label": "RED cases per ASHA per month (illustrative only)",
+   "value": 1,
+   "unit": "cases",
+   "tag": "[U]",
+   "rid": null,
+   "source": "UNKNOWN until a pilot. 1, 5 and 15 are shown as a sensitivity range, not a forecast"
+  },
+  {
+   "id": "KEYLESS_COST",
+   "label": "Speech and triage cost to us per case on the keyless path",
+   "value": 0,
+   "unit": "Rs per case",
+   "tag": "[V]",
+   "rid": null,
+   "source": "Browser speech and the rule engine call no paid API. README; keyless run verified by the test suites. Caveat: the browser vendor receives the audio (R3-041) and the mother's or ASHA's own data use is not ours"
+  },
+  {
+   "id": "HOSTING_DEMO",
+   "label": "Hosting of the optional demo link",
+   "value": 0,
+   "unit": "Rs per month",
+   "tag": "[V]",
+   "rid": null,
+   "source": "suno-saheli/render.yaml:6 `plan: free` (read this session); free-tier terms and limits NOT checked against the host's price card"
+  },
+  {
+   "id": "HOSTING_PILOT",
+   "label": "Hosting for a pilot",
+   "value": null,
+   "unit": "Rs per month",
+   "tag": "[U]",
+   "rid": null,
+   "source": "UNKNOWN: read the host's price card and write it here with a date"
+  },
+  {
+   "id": "FIXED_PEOPLE",
+   "label": "Clinician review, regulatory and legal advice, support staff",
+   "value": null,
+   "unit": "Rs per month",
+   "tag": "[U]",
+   "rid": null,
+   "source": "UNKNOWN: quotes needed. This is the real cost; the API cost above is small beside it (round3/PLAN_BUSINESS.md section 1)"
+  },
+  {
+   "id": "BIHAR_BIRTHS",
+   "label": "Bihar registered births, 2022",
+   "value": 3071603,
+   "unit": "births per year",
+   "tag": "[V]",
+   "rid": "R1-003",
+   "source": "CRS 2022 annual report (Registrar General, T1): 30,71,603"
+  },
+  {
+   "id": "BIHAR_ASHA_LOW",
+   "label": "Bihar ASHAs, NHSRC table (undated)",
+   "value": 90039,
+   "unit": "ASHAs",
+   "tag": "[V]",
+   "rid": "R1-013",
+   "source": "https://nhsrcindia.org/asha-map-table (T1, date unknown)"
+  },
+  {
+   "id": "BIHAR_ASHA_HIGH",
+   "label": "Bihar ASHAs, Deputy CM statement of 31 Jul 2025",
+   "value": 94664,
+   "unit": "ASHAs",
+   "tag": "[V]",
+   "rid": "R1-014",
+   "source": "Daily Jagran (T4, reporting an official statement); the two counts conflict, so say about 90,000 to 95,000"
+  },
+  {
+   "id": "INDIA_ASHA",
+   "label": "India ASHAs, sum of the NHSRC state rows (my arithmetic)",
+   "value": 1003790,
+   "unit": "ASHAs",
+   "tag": "[V]",
+   "rid": "R1-013",
+   "source": "sum of 35 rows in the NHSRC table; the page has no total row and no date"
+  },
+  {
+   "id": "ASHA_HONORARIUM",
+   "label": "Bihar ASHA monthly honorarium, for scale only",
+   "value": 3000,
+   "unit": "Rs per month",
+   "tag": "[V]",
+   "rid": "R1-014",
+   "source": "as reported 31 Jul 2025; arrears are reported in R1-016 and R1-017, so the ASHA is not the payer"
+  },
+  {
+   "id": "PRICE_ASHA_MONTH",
+   "label": "Price per ASHA per month",
+   "value": 40,
+   "unit": "Rs per ASHA per month",
+   "tag": "[U]",
+   "rid": null,
+   "source": "ASSUMPTION. NOBODY HAS ACCEPTED THIS PRICE. No buyer has been asked. Origin: FINALE_PACK; round3/PLAN_BUSINESS.md input I9"
+  },
+  {
+   "id": "PILOT_ASHAS",
+   "label": "ASHAs in the first pilot block",
+   "value": 20,
+   "unit": "ASHAs",
+   "tag": "[E]",
+   "rid": null,
+   "source": "round2/APPROVED_IDEA.md pilot size; PLAN_BUSINESS.md recommends 10 to 20 ASHAs and asks the founder to decide (D7)"
+  },
+  {
+   "id": "DISTRICT_ASHAS",
+   "label": "ASHAs in one district step",
+   "value": 100,
+   "unit": "ASHAs",
+   "tag": "[E]",
+   "rid": null,
+   "source": "round3/PLAN_BUSINESS.md section 2, step 2 (about 100)"
+  },
+  {
+   "id": "PATH_ASHAS",
+   "label": "ASHAs on the 1,000-ASHA step",
+   "value": 1000,
+   "unit": "ASHAs",
+   "tag": "[E]",
+   "rid": null,
+   "source": "round3/PLAN_BUSINESS.md section 2, step 3 (about 1,000)"
+  },
+  {
+   "id": "KILKARI_COST_USD",
+   "label": "Kilkari programme cost (comparator, not ours)",
+   "value": 8399832,
+   "unit": "US$",
+   "tag": "[V]",
+   "rid": "R1-029",
+   "source": "BMJ Global Health cost-effectiveness paper (T2): US$8.4 million over 10 million-plus mothers in 13 states; not converted to rupees"
+  }
+ ],
+ "outputs": [
+  {
+   "id": "O1_KEYLESS",
+   "label": "Cost to us per triage on the keyless path",
+   "formula": "= KEYLESS_COST",
+   "from": [
+    "KEYLESS_COST"
+   ],
+   "value": 0,
+   "unit": "Rs per case",
+   "tag": "[V]",
+   "note": "The default product. No key, no paid call."
+  },
+  {
+   "id": "O2_STT_NET",
+   "label": "Third-party speech recognition per RED case, before GST",
+   "formula": "= STT_SECONDS_PER_RED / 60 x STT_RATE = 50 / 60 x 0.49",
+   "from": [
+    "STT_SECONDS_PER_RED",
+    "STT_RATE"
+   ],
+   "value": 0.41,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Only if the flagged third-party speech rung (HF4) is switched on. Price is [V]; the 50 seconds is an assumption."
+  },
+  {
+   "id": "O3_STT_GST",
+   "label": "Third-party speech recognition per RED case, with GST",
+   "formula": "= O2_STT_NET x (1 + GST) = 0.4083 x 1.18",
+   "from": [
+    "O2_STT_NET",
+    "GST"
+   ],
+   "value": 0.48,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "This is the number to say if asked what the third-party speech rung would cost: under Rs 0.50 per RED case, on the stated assumption."
+  },
+  {
+   "id": "O4_TTS_NET",
+   "label": "Generated speech per RED case, before GST",
+   "formula": "= TTS_CHARS_PER_RED / 1000 x TTS_RATE = 0.4 x 2.00",
+   "from": [
+    "TTS_CHARS_PER_RED",
+    "TTS_RATE"
+   ],
+   "value": 0.8,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Only if a Sarvam key is set for dynamic lines; most prompts are recorded MP3s or browser speech."
+  },
+  {
+   "id": "O5_CLOUD_NET",
+   "label": "Full cloud-voice path per RED case, before GST",
+   "formula": "= O2_STT_NET + O4_TTS_NET = 0.4083 + 0.80",
+   "from": [
+    "O2_STT_NET",
+    "O4_TTS_NET"
+   ],
+   "value": 1.21,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": ""
+  },
+  {
+   "id": "O6_CLOUD_GST",
+   "label": "Full cloud-voice path per RED case, with GST",
+   "formula": "= (STT + TTS) x 1.18 = 1.2083 x 1.18",
+   "from": [
+    "O5_CLOUD_NET",
+    "GST"
+   ],
+   "value": 1.43,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Reproduces the earlier 'about Rs 1.43' (PLAN_BUSINESS section 1). The older Rs 1.25 and Rs 1.45 are rounded or earlier versions of the same model and are retired."
+  },
+  {
+   "id": "O7_STT_1MIN",
+   "label": "Speech recognition with GST if the case uses 1 minute(s) of speech",
+   "formula": "= 1 x 0.49 x 1.18",
+   "from": [
+    "STT_RATE",
+    "GST"
+   ],
+   "value": 0.58,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Sensitivity to the speech-time assumption."
+  },
+  {
+   "id": "O7_STT_2MIN",
+   "label": "Speech recognition with GST if the case uses 2 minute(s) of speech",
+   "formula": "= 2 x 0.49 x 1.18",
+   "from": [
+    "STT_RATE",
+    "GST"
+   ],
+   "value": 1.16,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Sensitivity to the speech-time assumption."
+  },
+  {
+   "id": "O7_STT_3MIN",
+   "label": "Speech recognition with GST if the case uses 3 minute(s) of speech",
+   "formula": "= 3 x 0.49 x 1.18",
+   "from": [
+    "STT_RATE",
+    "GST"
+   ],
+   "value": 1.73,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Sensitivity to the speech-time assumption."
+  },
+  {
+   "id": "O8_SMS_LOW",
+   "label": "One SMS to an ANM, low tier, with GST (SIMULATED: no SMS is sent)",
+   "formula": "= 1 x 0.16 x 1.18",
+   "from": [
+    "SMS_PER_RED",
+    "SMS_RATE_LOW",
+    "GST"
+   ],
+   "value": 0.19,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "[S] The escalation is a stored row, not a message. This is only what a future SMS step would cost, before DLT registration costs (not researched)."
+  },
+  {
+   "id": "O9_SMS_HIGH",
+   "label": "One SMS to an ANM, entry tier, with GST (SIMULATED)",
+   "formula": "= 1 x 0.25 x 1.18",
+   "from": [
+    "SMS_PER_RED",
+    "SMS_RATE_HIGH",
+    "GST"
+   ],
+   "value": 0.3,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "[S] as above."
+  },
+  {
+   "id": "O10_CLOUD_PLUS_SMS",
+   "label": "Cloud voice plus one SMS, high end, per RED case",
+   "formula": "= O6_CLOUD_GST + O9_SMS_HIGH = 1.43 + 0.30",
+   "from": [
+    "O6_CLOUD_GST",
+    "O9_SMS_HIGH"
+   ],
+   "value": 1.73,
+   "unit": "Rs per RED case",
+   "tag": "[E]",
+   "note": "Upper bound of every variable cost this sheet knows about: under Rs 2 per RED case."
+  },
+  {
+   "id": "O11_HOSTING",
+   "label": "Hosting of the demo link",
+   "formula": "= HOSTING_DEMO",
+   "from": [
+    "HOSTING_DEMO"
+   ],
+   "value": 0,
+   "unit": "Rs per month",
+   "tag": "[V]",
+   "note": "Free plan in render.yaml. Pilot hosting is UNKNOWN (HOSTING_PILOT)."
+  },
+  {
+   "id": "P1_PRICE_YEAR",
+   "label": "Assumed price per ASHA per year",
+   "formula": "= PRICE_ASHA_MONTH x 12 = 40 x 12",
+   "from": [
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 480,
+   "unit": "Rs per ASHA per year",
+   "tag": "[U]",
+   "note": "A price assumption nobody has accepted; it is NOT revenue."
+  },
+  {
+   "id": "P2_PRICE_VS_HONORARIUM",
+   "label": "Assumed monthly price as a share of the honorarium",
+   "formula": "= 40 / 3000",
+   "from": [
+    "PRICE_ASHA_MONTH",
+    "ASHA_HONORARIUM"
+   ],
+   "value": 1.33,
+   "unit": "percent",
+   "tag": "[E]",
+   "note": "Scale only. The ASHA is not the payer (arrears, R1-016, R1-017)."
+  },
+  {
+   "id": "S1_PILOT_REVENUE",
+   "label": "Ceiling at the assumed price: 20 ASHAs for a year",
+   "formula": "= 20 x 480",
+   "from": [
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 9600,
+   "unit": "Rs per year",
+   "tag": "[U]",
+   "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+  },
+  {
+   "id": "S1_DISTRICT_REVENUE",
+   "label": "Ceiling at the assumed price: 100 ASHAs for a year",
+   "formula": "= 100 x 480",
+   "from": [
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 48000,
+   "unit": "Rs per year",
+   "tag": "[U]",
+   "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+  },
+  {
+   "id": "S1_PATH_REVENUE",
+   "label": "Ceiling at the assumed price: 1000 ASHAs for a year",
+   "formula": "= 1000 x 480",
+   "from": [
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 480000,
+   "unit": "Rs per year",
+   "tag": "[U]",
+   "note": "A ceiling under an unaccepted price, not a forecast and not revenue."
+  },
+  {
+   "id": "S2_PATH_SHARE_OF_BIHAR",
+   "label": "1,000 ASHAs as a share of Bihar's ASHAs",
+   "formula": "= 1,000 / 94,664 (to 90,039)",
+   "from": [
+    "PATH_ASHAS",
+    "BIHAR_ASHA_HIGH",
+    "BIHAR_ASHA_LOW"
+   ],
+   "value": "1.06 to 1.11",
+   "unit": "percent",
+   "tag": "[E]",
+   "note": "About 1 percent."
+  },
+  {
+   "id": "S3_BIRTHS_PER_ASHA",
+   "label": "Registered births per ASHA per year",
+   "formula": "= 3,071,603 / 94,664 (34.1 with 90,039)",
+   "from": [
+    "BIHAR_BIRTHS",
+    "BIHAR_ASHA_HIGH"
+   ],
+   "value": 32,
+   "unit": "births",
+   "tag": "[E]",
+   "note": "Registered births only; an average, not any one ASHA's workload."
+  },
+  {
+   "id": "S4_PATH_BIRTHS",
+   "label": "Births in the area of 1,000 ASHAs per year",
+   "formula": "= 1,000 x 32.4",
+   "from": [
+    "PATH_ASHAS",
+    "S3_BIRTHS_PER_ASHA"
+   ],
+   "value": 32447,
+   "unit": "births per year",
+   "tag": "[E]",
+   "note": "Catchment size, not users: no mother is enrolled today."
+  },
+  {
+   "id": "S5_BIHAR_CEILING",
+   "label": "Bihar-wide ceiling at the assumed price",
+   "formula": "= (90,039 to 94,664) x 480",
+   "from": [
+    "BIHAR_ASHA_LOW",
+    "BIHAR_ASHA_HIGH",
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": "43218720 to 45438720",
+   "unit": "Rs per year",
+   "tag": "[U]",
+   "note": "About Rs 4.3 to 4.5 crore: a ceiling, not a forecast."
+  },
+  {
+   "id": "S6_INDIA_CEILING",
+   "label": "India-wide ceiling at the assumed price",
+   "formula": "= 1,003,790 x 480",
+   "from": [
+    "INDIA_ASHA",
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 481819200,
+   "unit": "Rs per year",
+   "tag": "[U]",
+   "note": "About Rs 48 crore. Not a target."
+  },
+  {
+   "id": "V1_COST_1",
+   "label": "Cloud-voice cost per ASHA per month at 1 RED case(s) a month",
+   "formula": "= 1 x 1.43",
+   "from": [
+    "O6_CLOUD_GST"
+   ],
+   "value": 1.43,
+   "unit": "Rs per ASHA per month",
+   "tag": "[E]",
+   "note": "Variable cost only. Cases per ASHA are UNKNOWN."
+  },
+  {
+   "id": "V1_COST_5",
+   "label": "Cloud-voice cost per ASHA per month at 5 RED case(s) a month",
+   "formula": "= 5 x 1.43",
+   "from": [
+    "O6_CLOUD_GST"
+   ],
+   "value": 7.15,
+   "unit": "Rs per ASHA per month",
+   "tag": "[E]",
+   "note": "Variable cost only."
+  },
+  {
+   "id": "V1_COST_15",
+   "label": "Cloud-voice cost per ASHA per month at 15 RED case(s) a month",
+   "formula": "= 15 x 1.43",
+   "from": [
+    "O6_CLOUD_GST"
+   ],
+   "value": 21.45,
+   "unit": "Rs per ASHA per month",
+   "tag": "[E]",
+   "note": "Variable cost only."
+  },
+  {
+   "id": "V2_COST_1000_YEAR_1",
+   "label": "Cloud-voice cost of 1,000 ASHAs for a year at 1 case a month",
+   "formula": "= 1,000 x 12 x 1.43",
+   "from": [
+    "PATH_ASHAS",
+    "O6_CLOUD_GST"
+   ],
+   "value": 17160,
+   "unit": "Rs per year",
+   "tag": "[E]",
+   "note": "Against Rs 4,80,000 ceiling revenue: about 3.6 percent, variable cost only."
+  },
+  {
+   "id": "V3_SHARE_1",
+   "label": "That cost as a share of the assumed price at 1 case a month",
+   "formula": "= 1.43 / 40",
+   "from": [
+    "O6_CLOUD_GST",
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 3.58,
+   "unit": "percent",
+   "tag": "[E]",
+   "note": ""
+  },
+  {
+   "id": "V4_SHARE_15",
+   "label": "That cost as a share of the assumed price at 15 cases a month",
+   "formula": "= 21.45 / 40",
+   "from": [
+    "V1_COST_15",
+    "PRICE_ASHA_MONTH"
+   ],
+   "value": 53.63,
+   "unit": "percent",
+   "tag": "[E]",
+   "note": "Shows why cases per ASHA must be measured before any margin is claimed."
+  },
+  {
+   "id": "V5_BREAKEVEN",
+   "label": "Cases a month at which cloud-voice cost alone equals the assumed price",
+   "formula": "= 40 / 1.43",
+   "from": [
+    "PRICE_ASHA_MONTH",
+    "O6_CLOUD_GST"
+   ],
+   "value": 27.9,
+   "unit": "cases per ASHA per month",
+   "tag": "[E]",
+   "note": "Past this the price does not even cover voice cost. Fixed costs (people, clinicians, legal) are UNKNOWN and come on top."
+  }
+ ],
+ "payer_options": [
+  {
+   "step": "0 today",
+   "payer": "none",
+   "label": "HYPOTHESIS",
+   "evidence": "none (E0)",
+   "rid": null
+  },
+  {
+   "step": "1 one block, 10 to 20 ASHAs",
+   "payer": "a grant, a host NGO or a district society, in kind",
+   "label": "HYPOTHESIS",
+   "evidence": "Matru Sathi was built 'with financial support received under a NITI Aayog programme' (R6-012); Kilkari went from philanthropy to an MoU with MoHFW (R6-014). A pattern, not a promise (E1)",
+   "rid": "R6-012, R6-014"
+  },
+  {
+   "step": "2 about 100 ASHAs, one district",
+   "payer": "an NGO per-ASHA licence at the assumed Rs 40",
+   "label": "HYPOTHESIS",
+   "evidence": "nothing found on NGO purchase prices (E0)",
+   "rid": null
+  },
+  {
+   "step": "3 about 1,000 ASHAs",
+   "payer": "a State Health Society through the state PIP, heads '203 IT interventions' or '206 State specific Initiatives and Innovations'",
+   "label": "HYPOTHESIS",
+   "evidence": "MoHFW FY2026-27 guidance lists both heads (R6-010, T1). No state plan was found that paid for an ASHA voice or triage tool (E1 for the route, E0 for a buyer)",
+   "rid": "R6-010"
+  },
+  {
+   "step": "4 state-wide",
+   "payer": "a state NHM line",
+   "label": "HYPOTHESIS",
+   "evidence": "whether the state ASHA app accepts partners: not found (E0)",
+   "rid": "R1-045"
+  }
+ ],
+ "retired_figures": [
+  "Rs 13.50 per pregnancy per year (no derivation; internally inconsistent)",
+  "Rs 4.50 IVR (no derivation; no IVR exists)",
+  "Rs 10 to 15 per pregnancy",
+  "Rs 1.25 and Rs 1.45 per RED case (rounded or earlier versions of the Rs 1.43 model)"
+ ],
+ "unknown": [
+  "hosting for a pilot",
+  "clinician review, legal and regulatory advice, support staff",
+  "cases per ASHA per month and the share closed",
+  "whether any payer accepts any price",
+  "DLT registration cost if SMS is ever added",
+  "real speech minutes per case"
+ ]
+}

@@ -71,6 +71,8 @@ export const ui = {
   savePrefs() { prefs.set("suno.prefs", { captions: this.captions, sttLang: this.sttLang }); },
 
   init() {
+    // UX4: in the product build the mother's page starts with English captions OFF (they live behind the gear) unless someone chose otherwise on this phone
+    if (document.body.dataset.product === "1" && document.body.dataset.page === "mother" && prefs.get("suno.prefs", null)?.captions === undefined) this.captions = "off";
     document.body.dataset.captions = this.captions;
     this.speaker(document.body.dataset.page === "asha" ? "saheli" : "mother");
     $("orb")?.addEventListener("click", () => emit({ kind: "orb" }));
@@ -86,12 +88,9 @@ export const ui = {
       this.savePrefs(); paintLang();
       this.toast(this.sttLang === "en-IN" ? "अब अंग्रेज़ी में बोलिए" : "अब हिंदी में बोलिए", this.sttLang === "en-IN" ? "Now speak in English" : "Now speak in Hindi");
     });
-    $("captions-toggle")?.addEventListener("click", () => {
-      this.captions = this.captions === "en" ? "off" : "en";
-      this.savePrefs();
-      document.body.dataset.captions = this.captions;
-      $("captions-toggle").setAttribute("aria-pressed", String(this.captions === "en"));
-    });
+    const paintCaps = () => { document.body.dataset.captions = this.captions; $("captions-toggle")?.setAttribute("aria-pressed", String(this.captions === "en")); $("menu-captions")?.setAttribute("aria-pressed", String(this.captions === "en")); };
+    paintCaps();
+    for (const id of ["captions-toggle", "menu-captions"]) $(id)?.addEventListener("click", () => { this.captions = this.captions === "en" ? "off" : "en"; this.savePrefs(); paintCaps(); });
     document.addEventListener("keydown", (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (/^[0-9]$/.test(e.key)) emit({ kind: "key", value: e.key });
@@ -325,10 +324,17 @@ export const ui = {
   },
 
   /** Action buttons. items: [{id, hi, en, tone:"primary"|"red"|"ghost"|"family", big}] */
+  /**
+   * The action buttons. An item with `more: true` goes under ONE collapsed "more" control (a <details>), so the urgent screens
+   * show at most two actions (playbook 2.1.20). The buttons keep their ids and click handlers, so a collapsed action is still
+   * one tap away; the open/closed state survives a redraw on the same screen.
+   */
   actions(items = []) {
     const box = $("actions");
+    const prev = box.querySelector("details.c-more");
+    const keepOpen = !!prev?.open && prev.dataset.screen === document.body.dataset.screen;
     box.replaceChildren();
-    for (const it of items) {
+    const make = (it) => {
       const b = el("button", `c-btn c-btn--${it.tone || "ghost"}${it.big ? " c-btn--big" : ""}`);
       b.type = "button";
       b.id = `btn-${it.id}`;
@@ -336,7 +342,18 @@ export const ui = {
       if (it.en) b.append(el("span", "c-btn__en", it.en));
       if (it.id === "call102") b.append(el("span", "c-demo102", DEMO_102));   // visible wherever a 102 action appears
       b.addEventListener("click", () => emit({ kind: "button", value: it.id }));
-      box.append(b);
+      return b;
+    };
+    const more = items.filter((it) => it.more);
+    for (const it of items) if (!it.more) box.append(make(it));
+    if (more.length) {
+      const d = el("details", "c-more");
+      d.dataset.screen = document.body.dataset.screen || "";
+      d.open = keepOpen;
+      const sum = el("summary", "c-more__sum");
+      sum.append(el("span", "c-btn__hi", "⋯ और विकल्प"), el("span", "c-btn__en", "More"));
+      d.append(sum, ...more.map(make));
+      box.append(d);
     }
   },
 
@@ -393,6 +410,7 @@ export const ui = {
     ol.replaceChildren(...stages.map((s) => {
       const li = el("li", `c-sb__step${s.on ? " is-on" : ""}${s.warn ? " is-warn" : ""}`);
       li.dataset.stage = s.id;
+      if (s.id === "arrived" && !s.on) { li.classList.add("is-tap"); li.tabIndex = 0; }   // the one line she may tap herself (her word, never a closure); no role=button: RED keeps at most two real actions (redscreen)
       li.append(el("span", "c-sb__mark", s.warn ? "⚠" : s.on ? "✓" : "○"), el("span", "c-sb__hi", s.hi), el("span", "c-sb__en", s.en));
       return li;
     }));

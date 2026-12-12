@@ -1,0 +1,50 @@
+/* Suno Saheli /depth dossier. Class names start with d-. No inline styles anywhere. */
+.d-page { max-width: 64rem; margin: 0 auto; padding: 8px 14px 72px; display: grid; gap: 18px; font-size: 16px; line-height: 1.5; color: #1C1917; }
+.d-hero h1 { margin: 0; font-size: 30px; color: #2E3A8C; }
+.d-lead { margin: 6px 0 0; font-size: 18px; }
+.d-label { margin: 8px 0 0; padding: 8px 10px; border: 2px solid #2E3A8C; border-radius: 10px; background: #EEF0FA; font-weight: 700; font-size: 14px; }
+.d-stale { margin: 8px 0 0; padding: 8px 10px; border: 2px solid #B71C1C; border-radius: 10px; background: #FDECEA; font-weight: 700; }
+.d-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.d-nav a { display: inline-block; min-height: 44px; padding: 10px 12px; border: 2px solid #C9CCE3; border-radius: 999px; text-decoration: none; color: #2E3A8C; font-weight: 700; font-size: 14px; background: #fff; }
+.d-sec { padding: 14px; border: 2px solid #C9CCE3; border-radius: 14px; background: #fff; display: grid; gap: 10px; scroll-margin-top: 8px; }
+.d-sec h2 { margin: 0; font-size: 22px; color: #2E3A8C; }
+.d-sec h3 { margin: 6px 0 0; font-size: 17px; }
+.d-proves { margin: 0; padding: 6px 10px; border-left: 4px solid #2E3A8C; background: #F3F4FC; font-size: 14px; }
+.d-quote { margin: 0; font-size: 14px; font-style: italic; opacity: .9; }
+.d-note { margin: 0; font-size: 14px; opacity: .9; }
+.d-tag { display: inline-block; padding: 0 7px; margin-right: 6px; border: 2px solid #1C1917; border-radius: 999px; font-size: 12px; font-weight: 800; vertical-align: baseline; }
+.d-tag--V { background: #E3F4E5; } .d-tag--S { background: #E3EEFB; } .d-tag--U { background: #FFF6D6; } .d-tag--E { background: #F1E6FA; }
+.d-src { font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
+.d-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.d-claims { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.d-claims li { padding: 8px 10px; border: 1px solid #E5E7F3; border-radius: 10px; }
+.d-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.d-table th { text-align: left; background: #F3F4FC; padding: 6px; border-bottom: 2px solid #C9CCE3; }
+.d-table td { border-top: 1px solid #E5E7F3; padding: 6px; vertical-align: top; overflow-wrap: anywhere; }
+.d-ptr { display: block; font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.d-big { margin: 0; font-size: 34px; font-weight: 800; color: #2E3A8C; }
+.d-open { padding: 12px; border: 3px solid #B71C1C; border-radius: 12px; background: #FDECEA; display: grid; gap: 8px; }
+.d-open h3 { margin: 0; color: #B71C1C; }
+.d-lim { padding: 8px; border: 1px solid #E5B4B0; border-radius: 10px; background: #fff; display: grid; gap: 4px; }
+.d-form { display: grid; gap: 8px; }
+.d-input { min-height: 52px; padding: 8px 12px; border: 2px solid #2E3A8C; border-radius: 12px; font-size: 18px; width: 100%; box-sizing: border-box; }
+.d-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-chip { min-height: 48px; padding: 8px 12px; border: 2px solid #C9CCE3; border-radius: 999px; background: #fff; font-size: 15px; cursor: pointer; }
+.d-btn { min-height: 52px; padding: 8px 16px; border: 2px solid #2E3A8C; border-radius: 12px; background: #2E3A8C; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.d-step { padding: 10px; border: 2px solid #C9CCE3; border-radius: 12px; display: grid; gap: 6px; }
+.d-step h3 { margin: 0; }
+.d-verdict { display: inline-block; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 20px; }
+.d-verdict--RED { background: #C62828; color: #fff; } .d-verdict--YELLOW { background: #F9C440; } .d-verdict--GREEN { background: #2E7D32; color: #fff; } .d-verdict--NONE { background: #E5E7F3; }
+.d-say { margin: 0; padding: 6px 8px; background: #F3F4FC; border-radius: 8px; }
+.d-say span { display: block; }
+.d-mark { background: #FFE08A; padding: 0 2px; border-radius: 3px; }
+.d-warn { color: #B71C1C; font-weight: 700; }
+.d-ok { color: #1B5E20; font-weight: 700; }
+.d-meter { display: grid; gap: 4px; }
+@media (max-width: 700px) {
+  .d-table, .d-table tbody, .d-table tr, .d-table td { display: block; width: 100%; box-sizing: border-box; }
+  .d-table thead { position: absolute; left: -9999px; }
+  .d-table tr { border: 1px solid #C9CCE3; border-radius: 10px; margin-bottom: 8px; padding: 4px; }
+  .d-table td { border-top: 0; }
+  .d-table td::before { content: attr(data-label); display: block; font-weight: 800; font-size: 12px; color: #2E3A8C; text-transform: uppercase; }
+}
