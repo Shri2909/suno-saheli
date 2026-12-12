@@ -212,6 +212,7 @@ export function createMother(cfg) {
       }
       if (res.via === "button" && res.value === "call102") return handover();
       if (res.via === "button" && res.value === "stop") return home();
+      if ((res.via === "typed" || res.via === "chip") && res.text) ui.heard(res.text); // L07: typed words are shown back so she sees they were received
       const alts = res.alternatives?.length ? res.alternatives : res.text ? [{ transcript: res.text, confidence: res.confidence ?? 1 }] : [];
       const p = alts.length ? parseAlternatives(alts, { months: input.months }) : null;
       if (p?.command === "STOP") return home();

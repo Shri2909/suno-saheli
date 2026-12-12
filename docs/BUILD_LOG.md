@@ -155,3 +155,6 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 - Step 0: CLAUDE.md 5.4a added (backup round3/_backup_2026-12-13); baseline committed c9915a9; full verify 42/42 in 712 s [V] (round3/_lane_reports/v8_baseline_verify.log); frozen files 5/5 cmp.
 - B6 stale strings: safety.js:163 "75 golden" -> 76; index.html:81 death-review line softened (R1-042: not an absolute); DEMO_RUNBOOK line 10 70/70 -> 76/76. demo.js 81% caption is sourced (FACT_LEDGER E4, R1-009), left. golden.js header is a frozen fixture, not edited.
 - Gates after B6: npm test 68, e2e 25, wording, zeroread, homeview PASS.
+
+## 2026-12-13 04:00 IST — V8 B2 (L07)
+- mother.js listening(): typed/chip text now shown back via ui.heard (L07). Campaign L07 PASS (was FAIL); npm test 68, e2e 25, homeview, redscreen, zeroread, demoloop 55, firstuse PASS; frozen 5/5.
