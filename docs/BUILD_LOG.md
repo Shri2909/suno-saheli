@@ -150,3 +150,8 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 - Lane E (demo entry, two-window connection) and lane L (demo loop: shared-clip URL fix, sandbox Pair button hidden, ASHA waiting state and live pin, arrival tap on the status board, NOT-closed message, mic and 102 waits) merged. New suites demoentry 42, demoloop 55. All new on-screen lines are DRAFT.
 - `node tools/verify.mjs`: PASS, 42 of 42 checks in 708 s. Frozen engine files identical to tests/fixtures/baseline-engine (cmp, 5 of 5). No commit, push or deploy.
 - Open, not fixed: RED silence timer and 30 s family narration (deliberate); campaign findings L07, N03, K03.
+
+## 2026-12-13 03:40 IST — V8 Step 0 + B6 (Orchestrator)
+- Step 0: CLAUDE.md 5.4a added (backup round3/_backup_2026-12-13); baseline committed c9915a9; full verify 42/42 in 712 s [V] (round3/_lane_reports/v8_baseline_verify.log); frozen files 5/5 cmp.
+- B6 stale strings: safety.js:163 "75 golden" -> 76; index.html:81 death-review line softened (R1-042: not an absolute); DEMO_RUNBOOK line 10 70/70 -> 76/76. demo.js 81% caption is sourced (FACT_LEDGER E4, R1-009), left. golden.js header is a frozen fixture, not edited.
+- Gates after B6: npm test 68, e2e 25, wording, zeroread, homeview PASS.
