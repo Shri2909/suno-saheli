@@ -59,7 +59,8 @@ export async function closeCase(c) {
     if (a.intent === "REACHED" && negatedReach(a.words)) { await notClosed("केस बंद नहीं हुआ: ‘पहुँची’ साफ़ नहीं सुनाई दिया। कुछ सहेजा नहीं गया।", "NOT closed: 'reached' was not clear. Nothing was saved."); return "open"; }
   }
   if (a.intent === "STOP") return "stop";
-  if (a.intent === "NEXT" || !a.intent) return "next";
+  if (!a.intent) { await notClosed("केस बंद नहीं हुआ: साफ़ जवाब नहीं मिला। कुछ सहेजा नहीं गया।", "NOT closed: no clear answer. Nothing was saved."); return "next"; }   // N03: unclear or contradictory ("pahunch gayi nahi") is never a close, and she is told so
+  if (a.intent === "NEXT") return "next";
   const now = () => store.now();
   if (a.intent === "REACHED") {
     let facility = namedFacility(a.slot);   // "private" / "other" said aloud has no name: she is asked to pick a named facility

@@ -205,3 +205,6 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 ## 2026-12-13 10:25 IST — correction to the MEDIUM-2 fix
 - The first arming fix dropped a stray early key but did not re-arm the listener, so later real keys had no listener until the narration ended (e2e 'two refusals (key 2)' went red, 5 failures). family.js now re-arms after a dropped stray; e2e 25/25 and familykey 4/4 pass again.
 - Lane P2 delivered V4 (repairbench 55, mutation fails), C3 (ashavoice 16, honest note: RED 'seen' acknowledgement is a tap or automatic when a close starts; no voice path), B4 (N02/N06/C08/D08/F03: all test-side, harness fixed, no product change; campaign 35 pass, 2 fail N03 + K06, 2 not testable F01/F02).
+
+## 2026-12-13 10:40 IST — N03 fixed (Orchestrator, round.js)
+- Since V2, "pahunch gayi nahi" is a CONTRADICTION on G_CLOSE and times out with no intent; the case stayed open (safe) but the ASHA was told nothing. round.js closeCase now says "NOT closed: no clear answer" for any no-intent end. Campaign N03 PASS; journey 111, ashavoice 16, ashaview 13 PASS. Campaign remaining: K06 (sandbox expiry) FAIL, F01/F02 not testable.
