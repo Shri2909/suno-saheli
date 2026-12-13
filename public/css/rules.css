@@ -1,0 +1,6 @@
+/* H-B Rules & sources panel on /safety: long URLs and citations must wrap, never push the page sideways. */
+#rules-panel { overflow-wrap: anywhere; }
+#rules-panel table { display: block; max-width: 100%; overflow-x: auto; }
+#rules-panel td, #rules-panel th { overflow-wrap: anywhere; vertical-align: top; }
+#rules-panel #rules-approve[disabled] { opacity: 0.55; cursor: not-allowed; }
+#rules-panel button { min-height: 44px; }

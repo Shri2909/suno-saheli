@@ -61,3 +61,6 @@
 #try-mother::before, #try-asha::before { border-radius: 50%; background-size: cover; background-position: center 30%; }
 #try-mother::before { background-image: url("/img/ph-mother-belly.jpg"); }
 #try-asha::before { background-image: url("/img/ph-greeting.jpg"); background-position: center 25%; }
+
+/* the one line that says where the code is typed; stays visible when the bar slims */
+.c-try-bar__how { margin: 0; flex: 1 1 100%; font-size: 14px; line-height: 1.35; opacity: .95; }

@@ -232,5 +232,29 @@ body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-
 .c-loop__n.is-now .c-loop__ic { box-shadow: 0 0 0 3px var(--ui-marigold); }
 body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]):not([data-level]) .c-status { background: var(--ui-clay); }
 
+/* ---------- 17. "Who has been told" trail on each RED case (ASHA page and the docked ASHA pane): every hop says live, simulated or NOT CONNECTED ---------- */
+.c-trail { grid-column: 1 / -1; padding: 0 12px; border: 1px solid var(--ui-edge); border-radius: 18px; background: #fff; box-shadow: var(--shadow-1); font-size: .9rem; }
+.c-trail > summary { min-height: 48px; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; cursor: pointer; color: var(--neel-900); }
+.c-trail__tag { padding: 2px 8px; border-radius: var(--r-pill); background: var(--neel-100); color: var(--neel-900); font-size: .66rem; font-weight: 800; letter-spacing: .08em; }
+.c-trail__list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.c-trail__row { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--kora-50); }
+.c-trail__ic { grid-row: 1 / 3; font-size: 1.35rem; text-align: center; }
+.c-trail__who { font-weight: 800; }
+.c-trail__mark { padding: 2px 8px; border-radius: var(--r-pill); font-size: .68rem; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+.c-trail__say { grid-column: 2 / -1; color: var(--ink-700); line-height: 1.35; }
+.c-trail__row.is-ok { border-color: #A5D6A7; background: var(--green-50); }
+.c-trail__row.is-ok .c-trail__mark { background: var(--green-800); color: #fff; }
+.c-trail__row.is-wait { border-color: #F1D48A; background: var(--yellow-50); }
+.c-trail__row.is-wait .c-trail__mark { background: #FFE08A; color: var(--ink-900); }
+.c-trail__row.is-sim { border-style: dashed; border-color: var(--neel-300); background: var(--neel-50); }
+.c-trail__row.is-sim .c-trail__mark { background: var(--neel-700); color: #fff; }
+.c-trail__row.is-off { border-style: dashed; border-color: var(--ink-300); background: #F3F1EC; }
+.c-trail__row.is-off .c-trail__mark { background: var(--ink-700); color: #fff; }
+
+.c-trailpane { flex: 1; overflow: auto; padding: 12px; background: var(--kora-50); color: var(--ink-900); }
+.c-trailpane__h { margin: 0 0 8px; font-weight: 800; font-size: 1.05rem; }
+.c-trailpane__empty, .c-trailpane__foot { margin: 0 0 10px; font-size: .88rem; color: var(--ink-700); line-height: 1.4; }
+.c-trailpane .c-trail__list { margin-bottom: 10px; }
+
 /* only on elements that are created once per verdict; lists that re-render on every poll (.c-card, .c-sb__step) are NOT animated here, to avoid flicker */
 .c-result { animation: ui-settle .4s var(--ease) both; }

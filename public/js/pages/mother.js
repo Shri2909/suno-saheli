@@ -8,6 +8,7 @@ import { createMother } from "../flows/mother.js";
 import { engine } from "../flows/engine.js";
 import { unlock } from "../voice/audio.js";
 import { secureBoot, sessionLost } from "./secure.js";
+import { mountTrailPane } from "./trailpane.js";
 
 const cfg = await loadConfig();
 const me = await secureBoot("mother", cfg);   // legacy: {legacy:true}; secure: her session, or the pairing screen (never returns)
@@ -56,6 +57,7 @@ if (window.opener && window.opener !== window) {
 // Rekha didi's phone is the third tab (every screen width); it loads lazily at the first verdict.
 document.body.dataset.pane = "1";
 document.getElementById("asha-pane").hidden = false;
+if (me?.sandbox) { document.body.dataset.trail = "1"; mountTrailPane(store); }   // demo sandbox: the pane shows where the alert went (the ASHA page cannot be embedded here)
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

@@ -201,6 +201,11 @@ export const ui = {
   /** Live ASHA pane (desktop): tell it which case is ours, and ping it so the eye goes there. */
   paneOn() { return document.body.dataset.pane === "1" && globalThis.matchMedia?.("(min-width: 1100px)").matches; },
   paneNotify(caseId) {
+    if (document.body.dataset.trail === "1") {   // demo sandbox, mother window: the pane is the live alert trail, not an iframe (see pages/trailpane.js)
+      document.dispatchEvent(new CustomEvent("suno:pane", { detail: { caseId } }));
+      const tp = $("asha-pane"); if (tp) { tp.classList.remove("is-ping"); void tp.offsetWidth; tp.classList.add("is-ping"); }
+      return;
+    }
     const f = $("asha-frame");
     if (f && f.getAttribute("src") === "about:blank") f.src = caseId ? `/asha?embed=1&c=${encodeURIComponent(caseId)}` : "/asha?embed=1"; // Rekha's phone loads at the first verdict (or a peek)
     try { $("asha-frame")?.contentWindow?.postMessage({ type: "suno:mine", caseId }, location.origin); } catch { /* pane not ready */ }

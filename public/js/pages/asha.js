@@ -10,6 +10,8 @@ import { riskSort, caseStatus, escalationsFor, barriersFor, lastFollowup, barrie
 import { newId } from "../shared/ids.js";
 import { closureState, CLOSURE_TEXT } from "../flows/status.js";
 import { ledgerFor, clockIST, LEDGER_LABEL, LEDGER_NOTE } from "../flows/escalation-ledger.js";
+import { alertTrail } from "./alerttrail.js";
+import { prealertBox } from "../flows/prealert-box.js";
 import { buildSlip } from "../shared/slip.js";
 import { secureBoot, sessionLost } from "./secure.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
@@ -196,6 +198,7 @@ function card(c, now) {
   if (has2("asha_family_agreed")) note("आपने बताया: घर वाले मान गए · You noted: the family agrees");
   if (has2("asha_family_notyet") && !has2("asha_family_agreed")) note("आपने बताया: घर वाले अभी तैयार नहीं · You noted: the family is not ready yet");
   if (badges.childElementCount) d.append(badges);
+  if (demoClip) { const tr = alertTrail({ c, state: store.state, status, facility: f && (FACILITY[f.facility] || [f.facility])[0], sample: isSample(c) }); if (tr) d.append(tr); }   // "who has been told", read-only, each hop labelled live / simulated / not connected
   if (famAsk.has(c.id) && status !== "reached") {   // after the clip: what did they say? (a note for her record, NEVER a closure)
     const q = el("div", "c-fam"); q.dataset.fam = c.id;
     q.append(el("p", "c-fam__q", "घर वाले क्या बोले? · What did the family say?"));
@@ -262,7 +265,7 @@ function render() {
     w.hidden = cases.some((c) => !isSample(c));
   }
   // HF3: the simulated escalation ledgers sit AFTER the list (a control inside each card pushed the second card out of the first screen at 360x640, ashaview P4-2)
-  for (const c of cases.filter((x) => x.level === "RED" && !["reached", "info", "close_queued"].includes(effStatus(x, now)))) { const lg = ledgerBox(c, now); if (lg) box.append(lg); }
+  for (const c of cases.filter((x) => x.level === "RED" && !["reached", "info", "close_queued"].includes(effStatus(x, now)))) { const pa = prealertBox(c, now, { ashaId: ASHA_ID, ashaName: me?.name || "रेखा", rerender: render }); if (pa) box.append(pa); const lg = ledgerBox(c, now); if (lg) box.append(lg); }
   const stats = barrierStats({ ...store.state, barriers: Object.fromEntries(Object.entries(store.state.barriers).filter(([, b]) => store.state.cases[b.caseId]?.ashaId === ASHA_ID)) });
   const isOpen = (c) => !["reached", "info"].includes(effStatus(c, now));   // a queued closure is still open (UX3)
   const open = cases.filter(isOpen).length;

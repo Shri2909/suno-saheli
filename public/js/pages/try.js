@@ -145,7 +145,7 @@ function renderStart(recent) {
   root.append(el("p", "c-try__small", "Sample case in the ASHA's list is labelled SAMPLE: fictional, not from you. Below: the full two-window demo."));
   if (ended) { const e = el("p", "c-try__warn", "Your demo has ended (the server was restarted, 3 hours passed, or someone tapped Start over). Start a new one below."); e.id = "try-ended"; root.append(e); }
   if (need) root.append(el("p", "c-try__p", need === "mother" ? "This window opens the mother's phone. First choose how to connect it:" : "This window opens the ASHA's phone. First choose how to connect it:"));
-  else root.append(el("p", "c-try__p", "Two windows make the demo: the mother's phone and the ASHA's phone. Begin in the first window with box 1."));
+  else root.append(el("p", "c-try__p", "Easiest: the big orange button above is enough on a laptop (one window; the ASHA's phone appears beside the mother once she has spoken). Want two separate phones? Start the first phone in box 1. It shows a 5-letter code at the top. On the second phone, TYPE that code in box 2."));
   if (warnCode) {
     const hero = el("div", "c-try__hero"); hero.id = "try-recent";
     hero.append(el("div", null, `A demo is already running on this computer: code ${warnCode}.`));
@@ -161,14 +161,14 @@ function renderStart(recent) {
   );
   root.append(c1);
   const c2 = el("div", "c-try__card c-try__card--join"); c2.id = "try-box2";
-  c2.append(el("h2", null, "2. Join with a code (second window)"), el("p", "c-try__small", "Use this in the window that must see the SAME demo. The code is shown at the top of the first window."));
+  c2.append(el("h2", null, "2. Join with a code (second window)"), el("p", "c-try__small", "On the SECOND phone: choose mother or ASHA, TYPE the 5-letter code shown at the top of the first phone, then tap Join. (On the same laptop you do not need the code: use the yellow button in the first window.)"));
   let jrole = need || "mother";
   const seg = el("div", "c-try__seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "join as");
   const bm = btn("try-join-mother", "Join as the mother", ""), ba = btn("try-join-asha", "Join as the ASHA", "");
   const paint = () => { bm.setAttribute("aria-pressed", String(jrole === "mother")); ba.setAttribute("aria-pressed", String(jrole === "asha")); };
   bm.addEventListener("click", () => { jrole = "mother"; paint(); }); ba.addEventListener("click", () => { jrole = "asha"; paint(); }); paint(); seg.append(bm, ba);
   const row = el("div", "c-try__row");
-  const input = el("input", "c-try__input"); input.id = "try-join"; input.maxLength = 5; input.autocomplete = "off"; input.setAttribute("aria-label", "demo code from the first window");
+  const input = el("input", "c-try__input"); input.id = "try-join"; input.maxLength = 5; input.autocomplete = "off"; input.placeholder = "CODE"; input.setAttribute("aria-label", "demo code from the first window");
   const jb = el("button", "c-btn c-btn--ghost", "Join a demo · कोड से जुड़िए"); jb.type = "button"; jb.id = "try-join-go";
   const go = () => { const c = input.value.trim(); if (!c) { showError("Type the 5-letter demo code first."); return; } jb.disabled = true; joinNow(c.toUpperCase(), jrole).finally(() => { jb.disabled = false; }); };
   jb.addEventListener("click", go); input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });

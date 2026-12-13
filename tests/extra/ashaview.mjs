@@ -69,7 +69,7 @@ try {
   ok(errors.length === 0, "0 console errors on the ASHA page", errors.join(" | ").slice(0, 200));
 } finally {
   try { server.kill(); } catch { /* */ } try { process.kill(-chrome.pid); } catch { try { chrome.kill(); } catch { /* */ } }
-  fs.rmSync(path.dirname(data), { recursive: true, force: true }); fs.rmSync(profile, { recursive: true, force: true });
+  fs.rmSync(path.dirname(data), { recursive: true, force: true }); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch { /* chrome still flushing; a stale profile is harmless */ }
 }
 console.log(`\n${failed ? "FAIL" : "PASS"} — ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

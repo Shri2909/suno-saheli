@@ -22,6 +22,7 @@ import { playHuman } from "../voice/human.js";
 import { needsReadback, resolveReadback } from "../shared/readback.js";
 import { shouldRun as onboardingDue, runOnboarding } from "./onboarding.js";
 import { pairDue, runPairPractice } from "./pairpractice.js";
+import { viewFor as prealertView, MOTHER_LINE } from "../shared/prealert.js";
 
 const LEGACY_SESSION_KEY = "suno.session.mother";
 /** Words that mean "nothing is wrong / just asking": a clear answer, never treated as unclear speech. */
@@ -176,9 +177,11 @@ export function createMother(cfg) {
     const recent = Object.values(store.state.cases).filter((c) => c.motherId === cfg.me.motherId && store.now() - (c.createdAt || 0) < 24 * 3600 * 1000).sort((x, y) => y.createdAt - x.createdAt)[0];
     if (!recent) return;
     const ashaName = mom.ashaName || "रेखा दीदी";
-    const draw = () => { if (document.body.dataset.screen === "home") { ui.statusBoard(boardStages({ caseId: recent.id, state: store.state, outbox: store.outbox(), ashaName }).stages); ui.meta("आपकी पिछली बात का हाल · where your last report stands"); } };
+    // H-A safe default (SIMULATED chain): if nobody on her side acted within the DRAFT time, SHE is told to call 102 herself. Only a line on the board; no new button.
+    const draw = () => { if (document.body.dataset.screen === "home") { const stages = boardStages({ caseId: recent.id, state: store.state, outbox: store.outbox(), ashaName }).stages; if (!new URLSearchParams(location.search).has("prealert") && prealertView(recent, store.now(), store.state)?.motherNotice) stages.push({ id: "call102", warn: true, hi: MOTHER_LINE.hi, en: MOTHER_LINE.en }); ui.statusBoard(stages); ui.meta("आपकी पिछली बात का हाल · where your last report stands"); } };
     draw();
-    statusOff = store.on(draw);
+    const off = store.on(draw), iv = setInterval(draw, 20000);   // the clock moves without a store event
+    statusOff = () => { off(); clearInterval(iv); };
   }
 
   // ------------------------------------------------------------- M1 home

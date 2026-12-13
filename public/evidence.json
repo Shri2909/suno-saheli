@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T06:02:39.852Z",
+ "generated": "2026-12-13T08:35:45.846Z",
  "source": "round3/evidence/*.csv (blank templates; a row counts only if it is non-blank, not simulated or a demo, not family or friend, and consented)",
  "counts": {
   "realUsers": 0,

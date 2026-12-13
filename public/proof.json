@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T05:20:37.463Z",
+ "generated": "2026-12-13T08:35:45.679Z",
  "node": "v26.13.1",
  "mode": "full",
  "command": "node tools/build-proof.mjs --full",
@@ -343,127 +343,151 @@
    "name": "npm test (unit, golden, fuzz, static, smoke)",
    "ok": true,
    "summary": "PASS — 68 checks passed, 0 failed",
-   "ms": 651
+   "ms": 517
   },
   {
    "name": "adversarial (92 simulated cases)",
    "ok": true,
    "summary": "PASS — 9 adversarial checks passed, 0 failed",
-   "ms": 198
+   "ms": 173
   },
   {
    "name": "raise-only (lexicon additions cannot lower a result)",
    "ok": true,
    "summary": "PASS — 9 raise-only checks passed, 0 failed",
-   "ms": 9074
+   "ms": 7103
   },
   {
    "name": "impact simulator",
    "ok": true,
    "summary": "PASS — 6 impact-simulator checks passed, 0 failed",
-   "ms": 1030
+   "ms": 922
   },
   {
    "name": "client outbox",
    "ok": true,
    "summary": "PASS — 29 store checks passed, 0 failed",
-   "ms": 41
+   "ms": 32
   },
   {
    "name": "status board",
    "ok": true,
    "summary": "PASS — 18 status checks passed, 0 failed",
-   "ms": 47
+   "ms": 37
   },
   {
    "name": "contract",
    "ok": true,
    "summary": "PASS — 42 contract checks passed, 0 failed",
-   "ms": 58
+   "ms": 49
   },
   {
    "name": "wording (no false or overreaching claims)",
    "ok": true,
-   "summary": "PASS — 0 banned phrases in 82 files; self-test 14 cases ok",
-   "ms": 113
+   "summary": "PASS — 0 banned phrases in 94 files; self-test 14 cases ok",
+   "ms": 121
   },
   {
    "name": "read-back of life-critical words",
    "ok": true,
    "summary": "PASS — 19 read-back checks passed, 0 failed",
-   "ms": 139
+   "ms": 122
   },
   {
    "name": "recordings intake (consent gate)",
    "ok": true,
    "summary": "PASS — 10 intake checks passed, 0 failed",
-   "ms": 378
+   "ms": 355
   },
   {
    "name": "case slip (no promise, no surname)",
    "ok": true,
    "summary": "PASS — 9 slip checks passed, 0 failed",
-   "ms": 81
+   "ms": 80
   },
   {
    "name": "close guard (a negated \"reached\" cannot close a case)",
    "ok": true,
    "summary": "PASS — 35 close-guard checks passed, 0 failed",
-   "ms": 101
+   "ms": 107
   },
   {
    "name": "deployment config (locked judge override)",
    "ok": true,
    "summary": "PASS — 8 deploy-config checks passed, 0 failed",
-   "ms": 169
+   "ms": 151
   },
   {
    "name": "judge build launcher (product mode, fresh data)",
    "ok": true,
    "summary": "PASS — 15 passed, 0 failed",
-   "ms": 1209
+   "ms": 1205
   },
   {
    "name": "auth (login, pairing, scoped data)",
    "ok": true,
    "summary": "PASS — 66 auth checks passed, 0 failed",
-   "ms": 11275
+   "ms": 10850
   },
   {
    "name": "auth attack regressions",
    "ok": true,
    "summary": "PASS — 57 adversarial auth checks passed, 0 failed",
-   "ms": 24295
+   "ms": 22909
   },
   {
    "name": "two-browser journey (13 steps)",
    "ok": true,
    "summary": "PASS — 111 passed, 0 failed",
-   "ms": 192513
+   "ms": 192065
   },
   {
    "name": "zero-reading audit (360x640)",
    "ok": true,
    "summary": "PASS — 12 passed, 0 failed",
-   "ms": 4085
+   "ms": 4026
   },
   {
    "name": "Safety Bench page",
    "ok": true,
    "summary": "PASS — 22 passed, 0 failed",
-   "ms": 3993
+   "ms": 3976
   },
   {
    "name": "ASHA page: own palette, short list (360x640)",
    "ok": true,
    "summary": "PASS — 13 passed, 0 failed",
-   "ms": 3877
+   "ms": 3958
+  },
+  {
+   "name": "pre-alert chain (pure: packet, ladder, safety)",
+   "ok": true,
+   "summary": "PASS — 38 passed, 0 failed",
+   "ms": 113
+  },
+  {
+   "name": "pre-alert sheet on the ASHA page (browser)",
+   "ok": true,
+   "summary": "PASS — 26 passed, 0 failed",
+   "ms": 12257
+  },
+  {
+   "name": "guideline registry (pure: coverage, diff, gate, rollback)",
+   "ok": true,
+   "summary": "registry: 32 passed, 0 failed",
+   "ms": 93
+  },
+  {
+   "name": "Rules & sources panel on /safety (browser)",
+   "ok": true,
+   "summary": "PASS — rulespanel: 16 checks passed, 0 failed",
+   "ms": 1164
   },
   {
    "name": "pinned end-to-end browser test",
    "ok": true,
    "summary": "PASS — 25 passed, 0 failed",
-   "ms": 67696
+   "ms": 68025
   }
  ],
  "allSuitesPass": true,

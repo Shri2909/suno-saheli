@@ -29,6 +29,7 @@ function mentorBar(kind, sandbox) {
   cp.addEventListener("click", async () => { cp.textContent = (await copyText(sandbox.code)) ? "Copied" : "Select the code and copy it"; });
   who.append(cp);
   bar.append(who);
+  const how = el("p", "c-try-bar__how", `Another phone? Open ${location.host}/try, find box 2 "Join with a code", and type ${sandbox.code}. Same laptop? Use the yellow button instead: no code needed.`); how.id = "try-how"; bar.append(how);
   const url = otherPhoneUrl(sandbox.code, other);
   if (url) {
     const a = el("a", "c-try-bar__go", kind === "mother" ? "Open the ASHA phone ▸ (new window)" : "Open the mother's phone ▸ (new window)");
