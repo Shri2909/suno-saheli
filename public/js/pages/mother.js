@@ -124,6 +124,9 @@ $("btn-delete")?.addEventListener("click", () => {
   setTimeout(() => location.assign("/?app=1"), 900);
 });
 
+// V8 S2: the Sound check card (from the gear), and the pre-warm of the demo recordings after the FIRST unlock (a tap): fetch only, nothing plays
+import("../flows/soundcheck.js").then((m) => m.wireSoundCheck()).catch(() => {});
+window.addEventListener("ss-unlocked", () => { setTimeout(() => import("../voice/prewarm.js").then((m) => m.prewarm()).catch(() => {}), 400); }, { once: true });
 // scenarios: reload to a clean page, then one tap starts it (browsers need a tap before sound)
 for (const b of document.querySelectorAll(".c-scn")) b.addEventListener("click", () => location.assign(`/?scn=${b.dataset.scn}`));
 
@@ -147,6 +150,8 @@ if (showIntro) {
 }
 const closeIntro = () => { intro.hidden = true; try { sessionStorage.setItem("suno.intro", "1"); } catch { /* blocked */ } };
 $("btn-intro-story")?.addEventListener("click", () => { closeIntro(); runScn(scn || "story"); });
+// V8 W1: the optional "hear Sunita" hook: the Round 2 role-play recording with karaoke captions, labelled role-play and simulated (never a user)
+$("btn-intro-hear")?.addEventListener("click", async () => { unlock(); (await import("../voice/recordings.js")).playWithCaptions("ROLE_SUNITA", $("intro-hear-cap")); });
 $("btn-intro-try")?.addEventListener("click", () => { closeIntro(); unlock(); $("orb")?.focus(); ui.toast("गोला दबाइए और बोलिए", "Tap the big circle and speak"); });
 // old "Watch the story" button (full mode)
 $("btn-demo")?.addEventListener("click", () => runScn("story"));

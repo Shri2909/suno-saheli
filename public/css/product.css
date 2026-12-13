@@ -187,3 +187,29 @@ body[data-ring="1"] .c-orb[data-state="listening"] { outline: 4px dashed #FFB300
 /* C1 (lane M): the 8-second Undo bar after a spoken "we have set out / arrived" */
 .c-undo { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .c-undo .c-undo__btn { min-height: 48px; min-width: 96px; pointer-events: auto; }
+
+/* V8 P1 (lane M2): practice-pairing keypad: three columns, big digits, no "speak or tap" hint (digits are tapped, not spoken) */
+body[data-screen="pairpractice"] .c-tiles { grid-template-columns: repeat(3, 1fr); }
+body[data-screen="pairpractice"] .c-tiles__how { display: none; }
+body[data-screen="pairpractice"] .c-tile { min-height: 72px; }
+body[data-screen="pairpractice"] .c-tile__hi { font-size: 2rem; }
+body[data-screen="pairpractice"] #verdict-meta { font-size: 1.8rem; letter-spacing: .2em; font-weight: 700; text-align: center; }
+
+/* V8 W1 (lane M2): karaoke captions for the role-play recordings */
+.c-karaoke { margin: 8px 0; padding: 10px 12px; border: 2px dashed #2E3A8C; border-radius: 12px; background: #F3F4FC; color: #1C1917; font-size: 18px; line-height: 1.5; }
+.c-karaoke[hidden] { display: none; }
+.c-karaoke__w { color: #57534E; }
+.c-karaoke__w.is-on { color: #1C1917; font-weight: 700; background: #FFE9A6; border-radius: 4px; }
+.c-karaoke__tag { color: #57534E; font-size: 13px; }
+
+/* V8 S2 (lane M2): sound check card and the "this line was not spoken" note */
+.c-soundcheck { position: fixed; inset: auto 8px 8px 8px; z-index: 60; max-width: 560px; margin: 0 auto; padding: 14px; border: 3px solid #2E3A8C; border-radius: 16px; background: #fff; color: #1C1917; box-shadow: 0 8px 28px rgba(0,0,0,.3); max-height: 80vh; overflow: auto; }
+.c-soundcheck[hidden] { display: none; }
+.c-soundcheck__h { margin: 0 0 8px; font-size: 20px; }
+.c-soundcheck__row { margin: 8px 0; }
+.c-soundcheck__out { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #F3F4FC; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.c-soundcheck__out[hidden] { display: none; }
+.c-soundcheck__out span { font-size: 14px; color: #57534E; }
+.c-silentnote { margin: 8px 0; padding: 10px 12px; border: 2px solid #B45309; border-radius: 12px; background: #FFF4E0; color: #1C1917; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.c-silentnote[hidden] { display: none; }
+.c-silentnote span { font-size: 14px; color: #57534E; }

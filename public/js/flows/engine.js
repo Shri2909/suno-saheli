@@ -2,6 +2,7 @@
 // Every voice turn races taps, keypad digits, typed text and "Try saying" chips — the first input wins.
 // Voice failures (mic blocked, no speech engine, no internet) are SPOKEN, then the picture tiles take over.
 import { say as ttsSay, cancel as ttsCancel } from "../voice/tts.js";
+import { noteSilence } from "../voice/silence.js";
 import { listen, supported as sttSupported, micLevel, micLive } from "../voice/stt.js";
 import { setRate } from "../voice/audio.js";
 import { assess, command, lineFor, maxFails, T as VT } from "../shared/voicerepair.js";
@@ -67,6 +68,7 @@ export const engine = {
     safely(() => recordOutput(r.tier === "synth" ? "tts" : r.tier === "locked" ? "text" : r.tier, stepForPrompt(typeof id === "string" ? id : "")));
     ui.engine(r.tier === "synth" ? "🔊 हिंदी आवाज़" : r.tier === "mp3" ? "🔊 रिकॉर्डेड" : r.tier === "sarvam" ? "🔊 Sarvam" : "📝 text");
     ui.orb("idle");
+    safely(() => noteSilence(r, typeof id === "string" ? id : null));   // S2: a line that could not be spoken at all says so, on screen
     return r;
   },
 

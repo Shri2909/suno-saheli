@@ -208,3 +208,8 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 
 ## 2026-12-13 10:40 IST — N03 fixed (Orchestrator, round.js)
 - Since V2, "pahunch gayi nahi" is a CONTRADICTION on G_CLOSE and times out with no intent; the case stayed open (safe) but the ASHA was told nothing. round.js closeCase now says "NOT closed: no clear answer" for any no-intent end. Campaign N03 PASS; journey 111, ashavoice 16, ashaview 13 PASS. Campaign remaining: K06 (sandbox expiry) FAIL, F01/F02 not testable.
+
+## 2026-12-13 11:10 IST — M2 merge (Orchestrator)
+- Lane M2: pairing keypad with digit read-back (pairkeypad 54), W1 recordings (recordings 24; ROLE_SUNITA hook "Hear Sunita" labelled role-play), S2 client pre-warm + sound check + silent-line note (soundcheck 32), B3 K03 NOT REPRODUCED (clean scratch run PASS; earlier red was a fixed-port clash EADDRINUSE 3995 with another lane's campaign).
+- trip.mjs updated: waits for "Step 2" (danger line started) before the family tap, because early taps are intentionally ignored until then. Assertions otherwise unchanged; 23 pass.
+- build-proof --full 21/21 suites, depth 50. Gates: npm test 68, e2e 25, frozen 5/5.

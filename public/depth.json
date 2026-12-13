@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-13T03:50:06.420Z",
+ "generated": "2026-12-13T05:20:37.573Z",
  "generator": "node tools/build-depth.mjs",
  "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
- "proofGenerated": "2026-12-13T02:01:57.687Z",
+ "proofGenerated": "2026-12-13T05:20:37.463Z",
  "quotes": {
   "progress": "1.2.23: \"Showcase your thoughtfulness, your progress.\"",
   "library": "1.2.26: exposing the knowledge library \"so people understand what mental models are being used\""
@@ -600,7 +600,7 @@
     },
     {
      "file": "public/js/flows/mother.js",
-     "line": 258,
+     "line": 261,
      "find": "needsReadback\\(\\{",
      "label": "used in the mother's flow"
     }
@@ -782,7 +782,7 @@
    "pointers": [
     {
      "file": "public/js/pages/safety.js",
-     "line": 40,
+     "line": 41,
      "find": "^const \\[proof, failures\\]",
      "label": "reads proof.json and the failure log"
     },
@@ -796,9 +796,9 @@
    "tests": [
     {
      "suite": "Safety Bench page",
-     "summary": "FAIL — 21 passed, 1 failed",
-     "count": 21,
-     "ok": false,
+     "summary": "PASS — 22 passed, 0 failed",
+     "count": 22,
+     "ok": true,
      "tag": "V",
      "src": [
       "F:public/proof.json"
@@ -924,8 +924,8 @@
    "tests": [
     {
      "suite": "wording (no false or overreaching claims)",
-     "summary": "PASS — 0 banned phrases in 74 files; self-test 14 cases ok",
-     "count": 74,
+     "summary": "PASS — 0 banned phrases in 82 files; self-test 14 cases ok",
+     "count": 82,
      "ok": true,
      "tag": "V",
      "src": [
@@ -2614,6 +2614,90 @@
    "src": [
     "F:docs/BUILD_LOG.md"
    ]
+  },
+  {
+   "title": "2026-12-13 09:35 IST — 5 stock photographs (founder instruction in the 13 Dec message: \"download 5 ... and use them\")",
+   "added": "Source: Pexels (Free licence label seen on each page; full licence text not fetched [U]); credits + links in public/img/CREDITS.md; downloaded to a scratch folder, viewed by me before choosing, resized (520 px, 19-50 KB). Not used on any verdict screen; wired ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 181,
+    "find": "^## 2026-12-13 09:35 IST — 5 stock photographs \\(founder instruc",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 10:10 IST — independent verifier X findings on voice repair / C1 / onboarding / family S1 (Orchestrator)",
+   "added": "HIGH-1 FIXED: voicerepair.js suppressed a matched danger SIGN when a yes-word and a negation were both present (\"haan saans nahi aa rahi\" -> RED lost). Now a SIGN is never suppressed (raise-only). tests A30/A31 added; mutation (fix removed) fails A30. ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 186,
+    "find": "^## 2026-12-13 10:10 IST — independent verifier X findings on vo",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 lane P2: V4 Voice Repair Bench, C3 ASHA voice proof, B4 campaign triage",
+   "added": "V4 (playbook 1.1.1 \"The tool must be voice-first, so end users give it input by voice.\"; pitch beat: what voice does for India / harness; loop step: ask, family): new public/js/pages/repair-bench.js mounted inside the Failure Lab section of /safety (one ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 192,
+    "find": "^## 2026-12-13 lane P2: V4 Voice Repair Bench, C3 ASHA voice pro",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 lane M2 — P1 mother keypad, W1 recordings, S2 sound check, B3 K03",
+   "added": "P1 (mother side): public/js/flows/pairpractice.js; entry ?pairpractice=1 on the mother page (sandbox mother only; wired in flows/mother.js home() before onboarding). Big-digit keypad (tiles 1-9, erase, 0, OK) reads EACH digit back aloud (new DRAFT prompts ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 198,
+    "find": "^## 2026-12-13 lane M2 — P1 mother keypad, W1 recordings, S2 sou",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 10:25 IST — correction to the MEDIUM-2 fix",
+   "added": "The first arming fix dropped a stray early key but did not re-arm the listener, so later real keys had no listener until the narration ended (e2e 'two refusals (key 2)' went red, 5 failures). family.js now re-arms after a dropped stray; e2e 25/25 and ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 205,
+    "find": "^## 2026-12-13 10:25 IST — correction to the MEDIUM-2 fix",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 10:40 IST — N03 fixed (Orchestrator, round.js)",
+   "added": "Since V2, \"pahunch gayi nahi\" is a CONTRADICTION on G_CLOSE and times out with no intent; the case stayed open (safe) but the ASHA was told nothing. round.js closeCase now says \"NOT closed: no clear answer\" for any no-intent end. Campaign N03 PASS; journey ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 209,
+    "find": "^## 2026-12-13 10:40 IST — N03 fixed \\(Orchestrator, round\\.js\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
   }
  ],
  "progressTests": [
@@ -2682,7 +2766,7 @@
   },
   {
    "suite": "wording (no false or overreaching claims)",
-   "summary": "PASS — 0 banned phrases in 74 files; self-test 14 cases ok",
+   "summary": "PASS — 0 banned phrases in 82 files; self-test 14 cases ok",
    "ok": true,
    "tag": "V",
    "src": [
@@ -2781,8 +2865,8 @@
   },
   {
    "suite": "Safety Bench page",
-   "summary": "FAIL — 21 passed, 1 failed",
-   "ok": false,
+   "summary": "PASS — 22 passed, 0 failed",
+   "ok": true,
    "tag": "V",
    "src": [
     "F:public/proof.json"
@@ -2809,7 +2893,7 @@
  ],
  "progressNumbers": [
   {
-   "text": "Golden cases 70 at the baseline, 76 now. Adversarial cases 0 before 9 Dec, 92 now. Test suites in the proof run: 21, all pass: false.",
+   "text": "Golden cases 70 at the baseline, 76 now. Adversarial cases 0 before 9 Dec, 92 now. Test suites in the proof run: 21, all pass: true.",
    "tag": "V",
    "src": [
     "F:public/proof.json",
@@ -3127,7 +3211,7 @@
   },
   {
    "file": "public/js/flows/mother.js",
-   "line": 258,
+   "line": 261,
    "find": "needsReadback\\(\\{",
    "label": "used in the mother's flow"
   },
@@ -3169,7 +3253,7 @@
   },
   {
    "file": "public/js/pages/safety.js",
-   "line": 40,
+   "line": 41,
    "find": "^const \\[proof, failures\\]",
    "label": "reads proof.json and the failure log"
   },
@@ -3357,6 +3441,42 @@
    "file": "docs/BUILD_LOG.md",
    "line": 173,
    "find": "^## 2026-12-13 09:15 IST — M1 merge \\(Orchestrator\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 181,
+   "find": "^## 2026-12-13 09:35 IST — 5 stock photographs \\(founder instruc",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 186,
+   "find": "^## 2026-12-13 10:10 IST — independent verifier X findings on vo",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 192,
+   "find": "^## 2026-12-13 lane P2: V4 Voice Repair Bench, C3 ASHA voice pro",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 198,
+   "find": "^## 2026-12-13 lane M2 — P1 mother keypad, W1 recordings, S2 sou",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 205,
+   "find": "^## 2026-12-13 10:25 IST — correction to the MEDIUM-2 fix",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 209,
+   "find": "^## 2026-12-13 10:40 IST — N03 fixed \\(Orchestrator, round\\.js\\)",
    "label": "BUILD_LOG entry"
   },
   {

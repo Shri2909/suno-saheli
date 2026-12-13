@@ -8,6 +8,7 @@ import { GOLDEN, runGolden } from "../shared/golden.js";
 import { runAdversarial, runText, LABEL } from "../shared/adversarial.js";
 import { showRibbon } from "./secure.js";
 import { failureLab } from "./failure-lab.js";
+import { repairBench } from "./repair-bench.js";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const J = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -169,6 +170,7 @@ if (failures) {
 
 // ---------- 3d. Failure Lab (H5): tab-local simulated failures
 failureLab(root);
+repairBench(root);
 
 // ---------- 4. open clinical questions
 if (proof) {

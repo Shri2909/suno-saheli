@@ -31,6 +31,9 @@ function hiVoice() {
     vs.find((v) => /^hi(-|_|$)/i.test(v.lang)) || null;
 }
 
+/** S2: does this phone have a Hindi speech voice? (the sound check and the "not spoken" warning ask this) */
+export const hasHindiVoice = () => !!hiVoice();
+
 function synth(text, maxSec) {
   return new Promise((resolve) => {
     const v = hiVoice();

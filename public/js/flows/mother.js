@@ -21,6 +21,7 @@ import { boardStages, boardSpeech } from "./status.js";
 import { playHuman } from "../voice/human.js";
 import { needsReadback, resolveReadback } from "../shared/readback.js";
 import { shouldRun as onboardingDue, runOnboarding } from "./onboarding.js";
+import { pairDue, runPairPractice } from "./pairpractice.js";
 
 const LEGACY_SESSION_KEY = "suno.session.mother";
 /** Words that mean "nothing is wrong / just asking": a clear answer, never treated as unclear speech. */
@@ -185,6 +186,8 @@ export function createMother(cfg) {
     session = fresh(); input = blankInput(); t0 = 0; turns = 0; save();
     go("home");
     ui.level(null); ui.mila([]); ui.tiles([]); ui.transcript(""); ui.progress(null);
+    // V8 P1: ?pairpractice=1 (sandbox only): the big-digit practice pairing comes first, then the onboarding below (pairing -> greeting -> sound check -> language -> consent -> how-to -> practice)
+    if (pairDue(cfg)) { const r = await runPairPractice(cfg); if (r === "paired") cfg.onboard = true; go("home"); ui.level(null); ui.mila([]); ui.tiles([]); ui.transcript(""); ui.progress(null); }
     // P2: a new mother's first run (or a half-finished one, or ?onboard=1): spoken onboarding, skippable, resumable. Writes nothing to the server.
     if (onboardingDue(cfg)) { await runOnboarding(cfg); document.body.dataset.onboarded = "1"; go("home"); ui.level(null); ui.mila([]); ui.tiles([]); ui.transcript(""); ui.progress(null); }
     ui.chips(CHIPS);

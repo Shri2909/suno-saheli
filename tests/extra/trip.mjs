@@ -28,6 +28,7 @@ try {
   ok(await waitFor(`document.body.dataset.screen === "family"`, 30000), "RED by voice: 'ghar walon ko sunao' opens the family step");
   ok(await waitFor(`!document.getElementById("tiles").hidden && !!document.querySelector('.c-tile[data-value="yes"]')`, 20000), "S1 the family's yes/no pictures are on screen during the narration");
   ok(await js(`document.getElementById("caption").textContent.includes("Step")`), "S1 the 'Step i of 4' strip is up");
+  ok(await waitFor(`document.getElementById("caption").textContent.includes("Step 2")`, 40000), "the danger line has started (an answer is accepted only from here: verifier X MEDIUM-2)");
   await sleep(800); await js(`document.querySelector('.c-tile[data-value="yes"]').click(); true`);
   ok(await waitFor(`document.body.dataset.screen === "handover"`, 30000), "a picture tap during the narration is the family's answer (yes): the 102 card opens");
   ok(await js(`!!document.getElementById("btn-skip")?.classList.contains("is-pulse")`), "S1 'Continue' glows on the 102 card");

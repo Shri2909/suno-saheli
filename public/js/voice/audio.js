@@ -19,6 +19,7 @@ export function unlock() {
       speechSynthesis.speak(u);
     }
   } catch { /* ignore */ }
+  if (!unlocked) { try { globalThis.dispatchEvent?.(new Event("ss-unlocked")); } catch { /* old browser */ } }   // S2: the first unlock starts the pre-warm
   unlocked = true;
 }
 

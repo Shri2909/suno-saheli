@@ -46,6 +46,8 @@
   <div class="c-menu__row" id="menu-lang"></div>
   <p class="c-menu__title">अंग्रेज़ी अनुवाद · English captions</p>
   <div class="c-menu__row"><button id="menu-captions" class="c-btn c-btn--ghost" type="button" aria-pressed="false"><span class="c-btn__hi">अंग्रेज़ी अनुवाद चालू/बंद · English captions on/off</span></button></div>
+  <p class="c-menu__title">आवाज़ जाँच · Sound check</p>
+  <div class="c-menu__row"><button id="btn-soundcheck" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🔊 आवाज़ जाँचिए</span><span class="c-btn__en">Sound check: can you hear me, can I hear you</span></button></div>
   <p class="c-menu__title">निजता · Privacy</p>
   <p class="c-menu__text">In this prototype, Chrome sends speech to Google's online recogniser. In this demo, anyone who opens the app can see every case. All people here are fictional; the 102 call is simulated.</p>
   <div class="c-menu__row">
@@ -53,6 +55,16 @@
     <a class="c-btn c-btn--ghost" href="/asha" target="_blank" rel="noopener"><span class="c-btn__hi">रेखा दीदी की स्क्रीन</span><span class="c-btn__en">Open the ASHA view</span></a>
   </div>
 </nav>
+
+<section id="soundcheck" class="c-soundcheck" hidden role="dialog" aria-labelledby="sc-title">
+  <h2 id="sc-title" class="c-soundcheck__h">आवाज़ जाँच · Sound check <small>(DRAFT wording)</small></h2>
+  <div class="c-soundcheck__row"><button id="sc-play" class="c-btn c-btn--primary" type="button"><span class="c-btn__hi">▶ एक पंक्ति सुनिए</span><span class="c-btn__en">Play a short line</span></button></div>
+  <p id="sc-mode" class="c-soundcheck__out" hidden aria-live="polite"></p>
+  <div class="c-soundcheck__row"><button id="sc-mic-btn" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🎤 मेरी आवाज़ जाँचिए</span><span class="c-btn__en">Check my voice (mic level)</span></button></div>
+  <p id="sc-mic" class="c-soundcheck__out" hidden aria-live="polite"></p>
+  <p id="sc-hint" class="c-soundcheck__out" hidden></p>
+  <div class="c-soundcheck__row"><button id="sc-close" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">बंद करें</span><span class="c-btn__en">Close</span></button></div>
+</section>
 
 <div id="impact" class="c-intro c-impact" hidden role="dialog" aria-modal="true" aria-labelledby="impact-title">
   <div class="c-intro__card">
@@ -83,6 +95,8 @@
     <p class="c-intro__who">Her words reach her ASHA in 1 second. The case stays open until she reaches care.</p>
     <button id="btn-intro-story" class="c-btn c-btn--primary c-btn--big" type="button"><span class="c-btn__hi">▶ Watch the 2-minute story</span><span class="c-btn__en">sound on · no mic or Hindi needed</span></button>
     <button id="btn-intro-try" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🎤 Be Sunita: try it with your voice</span><span id="intro-try-sub" class="c-btn__en">speak Hindi, Hinglish or English, or tap</span></button>
+    <button id="btn-intro-hear" class="c-btn c-btn--ghost" type="button"><span class="c-btn__hi">🔊 सुनीता को सुनिए</span><span class="c-btn__en">Hear Sunita: a role-play recording by relatives, simulated</span></button>
+    <p id="intro-hear-cap" class="c-karaoke" hidden aria-live="polite"></p>
     <p class="c-intro__foot">All people are fictional · the 102 call is simulated · a first-check helper, not a diagnosis</p>
   </div>
 </div>
@@ -100,6 +114,7 @@
 
 <main class="c-stage" id="stage">
   <div id="banners" class="c-banners"></div>
+  <p id="silent-note" class="c-silentnote" role="status" hidden></p>
   <section class="c-hero" aria-label="What this is">
     <p class="c-hero__en">At 2 am a pregnant mother <b>speaks</b> a danger sign in Hindi. Saheli decides RED / YELLOW / GREEN, <b>talks to the family member who decides</b>, and keeps the case open with her ASHA <b>until she reaches care</b>.</p>
     <div class="c-hero__row">
