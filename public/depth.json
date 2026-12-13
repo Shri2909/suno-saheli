@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T03:43:32.796Z",
+ "generated": "2026-12-13T03:50:06.420Z",
  "generator": "node tools/build-depth.mjs",
  "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
  "proofGenerated": "2026-12-13T02:01:57.687Z",
@@ -2600,6 +2600,20 @@
    "src": [
     "F:docs/BUILD_LOG.md"
    ]
+  },
+  {
+   "title": "2026-12-13 09:15 IST — M1 merge (Orchestrator)",
+   "added": "Lanes V, P, M reported; independent verifier X checked P1 + pictures (no isolation break; leak fixed: one live practice code per sandbox, wrong-guess map bounded; Red-Cross-like crosses recoloured green).",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 173,
+    "find": "^## 2026-12-13 09:15 IST — M1 merge \\(Orchestrator\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
   }
  ],
  "progressTests": [
@@ -3337,6 +3351,12 @@
    "file": "docs/BUILD_LOG.md",
    "line": 168,
    "find": "^## 2026-12-13 05:00 IST — V8 P1 \\(ASHA side \\+ server\\) and S2 ",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 173,
+   "find": "^## 2026-12-13 09:15 IST — M1 merge \\(Orchestrator\\)",
    "label": "BUILD_LOG entry"
   },
   {

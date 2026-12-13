@@ -9,7 +9,7 @@ const el = ui.el;
 /** A permanent, plain ribbon: every screen of this build shows fictional people only (plan §4.B, environments E0/E1). */
 export function showRibbon() {
   if (document.getElementById("demo-ribbon")) return;
-  const r = el("p", "c-demo-ribbon", "डेमो · काल्पनिक लोग · DEMO · all people are fictional");
+  const r = el("p", "c-demo-ribbon", "डेमो · काल्पनिक नाम · DEMO · names are fictional");
   r.id = "demo-ribbon";
   document.body.prepend(r);
 }
@@ -48,7 +48,7 @@ function mentorBar(kind, sandbox) {
   });
   row.append(sw, so); bar.append(row);
   const ribbon = document.getElementById("demo-ribbon");
-  if (ribbon) { ribbon.textContent = "डेमो सैंडबॉक्स · सिम्युलेटेड · Demo sandbox · simulated · all people are fictional"; ribbon.dataset.sandbox = "1"; }   // B1: permanent, stays when the bar slims
+  if (ribbon) { ribbon.textContent = "डेमो सैंडबॉक्स · सिम्युलेटेड · Demo sandbox · simulated · names fictional"; ribbon.dataset.sandbox = "1"; }   // B1: permanent, stays when the bar slims
   if (ribbon) ribbon.after(bar); else document.body.prepend(bar);
   setTimeout(() => bar.classList.add("is-slim"), 5000);   // B1: after 5 s the bar keeps the code and Start over only; the ribbon never goes away
 }

@@ -177,3 +177,8 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 - Full verify (v8_m1_verify2.log): 52 of 53 passed, only demoloop red, now fixed. Gates after: npm test 68, e2e 25, depth 50, frozen 5/5.
 - Built this window: Tier I pictures, B1, E6, A1, D1/D3, D2, A4 /demo + /api/preflight, E5 /mentor, Failure Lab, W2, W3, V1-V3 voice repair, P2 onboarding (?onboard=1), C1/C2, P1 practice pairing (server + ASHA side), S2 server gzip/ETag.
 - OPEN: mother-side pairing keypad; V4 bench; W1; S2 client; C3 test; B3; B4; photos (5 Pexels, prepared, not yet wired); independent verification of C1/C2/voice repair/onboarding.
+
+## 2026-12-13 09:35 IST — 5 stock photographs (founder instruction in the 13 Dec message: "download 5 ... and use them")
+- Source: Pexels (Free licence label seen on each page; full licence text not fetched [U]); credits + links in public/img/CREDITS.md; downloaded to a scratch folder, viewed by me before choosing, resized (520 px, 19-50 KB). Not used on any verdict screen; wired by CSS only (mother/family/ASHA role buttons, mother home, family step, intro card, /try role buttons).
+- Honesty fix: "all people are fictional" would be false next to real photographs. Mother footer now says "the story and names are fictional · photos are stock images, not users"; ribbons say "names are fictional" (kept short: ashaview layout limit).
+- tests/extra/photos.mjs 25 checks (mutation: bad reference fails). Gates: npm test 68, e2e 25, homeview, redscreen, zeroread, ashaview, offline, images 107, wording, mentor, entrypolish, depth 50 PASS; frozen 5/5.

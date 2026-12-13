@@ -56,3 +56,8 @@
 #try-mother::before { background-image: url("/icons/il-sunita.svg"); }
 #try-asha::before { background-image: url("/icons/il-asha.svg"); }
 
+
+/* Stock photographs on the two role buttons (illustrative only; credits in /img/CREDITS.md) */
+#try-mother::before, #try-asha::before { border-radius: 50%; background-size: cover; background-position: center 30%; }
+#try-mother::before { background-image: url("/img/ph-mother-belly.jpg"); }
+#try-asha::before { background-image: url("/img/ph-greeting.jpg"); background-position: center 25%; }
