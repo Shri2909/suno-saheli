@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Suno Saheli: her voice, all the way to care. A voice-first loop for a mother, her family and her ASHA. Everyone in the demo is fictional.">
+<meta name="theme-color" content="#2E3A8C">
+<title>सुनो सहेली · Suno Saheli</title>
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/product.css">
+<link rel="stylesheet" href="/css/welcome.css">
+<script type="module" src="/js/pages/welcome.js"></script>
+</head>
+<body data-page="welcome" data-screen="welcome">
+<!-- DRAFT wording: no native Hindi speaker and no Bihar health worker has read this page. All lines below are our own copy (no quotation, no statistic). -->
+<header class="w-top">
+  <span class="w-brand"><img src="/icons/il-logo.svg" width="40" height="40" alt=""><span class="w-brand__name"><b>सुनो सहेली</b><small>Suno Saheli</small></span></span>
+  <details class="w-more" id="w-more">
+    <summary aria-label="More · और">⋯</summary>
+    <nav class="w-more__list" aria-label="For reviewers">
+      <p class="w-more__t">समीक्षकों के लिए · For reviewers</p>
+      <a href="/demo">Presenter page · preflight and script</a>
+      <a href="/depth">Depth · what is ours, what is borrowed</a>
+      <a href="/safety">Safety bench · Failure Lab</a>
+      <a href="/mentor">Mentor card</a>
+      <a href="/?app=1&amp;voice=off">Mother's screen, tiles only (no microphone)</a>
+      <a href="/try">Two-device demo (codes)</a>
+    </nav>
+  </details>
+</header>
+
+<main class="w-main" id="welcome">
+  <h1 class="w-h1"><span class="w-h1__hi">ख़तरे के निशान से अस्पताल तक — एक आवाज़ में</span><span class="w-h1__en">From danger sign to care, in one voice.</span></h1>
+  <p class="w-tag">उसकी आवाज़, इलाज तक · <span>Her voice, all the way to care</span></p>
+
+  <figure class="w-fig">
+    <img class="w-fig__img" src="/icons/il-journey.svg" width="640" height="180" alt="Four scenes: at night a mother speaks to her phone; her family hears her ASHA's voice; they travel at dawn; the ASHA meets her at the clinic door. A draft illustration.">
+    <ol class="w-steps" aria-label="The four steps">
+      <li><b>निशान</b><span>she speaks</span></li>
+      <li><b>घर वाले सुनें</b><span>family hears</span></li>
+      <li><b>चल पड़े</b><span>on the way</span></li>
+      <li><b>पहुँचीं</b><span>reached care</span></li>
+    </ol>
+    <figcaption class="w-fig__cap">फ़ैसला घर में होता है — इसलिए घर वाले भी सुनें। <span>The decision is made at home, so the family hears too.</span></figcaption>
+  </figure>
+
+  <div class="w-doors" role="group" aria-label="Who are you? · आप कौन हैं?">
+    <button class="w-door w-door--mother" type="button" id="door-mother">
+      <img src="/icons/il-sunita.svg" width="64" height="64" alt="">
+      <span class="w-door__who">🤰 मैं माँ हूँ <small>I am the mother</small></span>
+      <span class="w-door__q">ख़तरे का निशान दिखे तो चुप मत रहिए। बोलिए — सहेली सुन रही है।</span>
+      <span class="w-door__qe">See a danger sign? Don't stay quiet. Speak: Saheli is listening.</span>
+    </button>
+    <button class="w-door w-door--asha" type="button" id="door-asha">
+      <img src="/icons/il-asha.svg" width="64" height="64" alt="">
+      <span class="w-door__who">👩🏽 मैं आशा दीदी हूँ <small>I am the ASHA</small></span>
+      <span class="w-door__q">हर माँ तक पहुँचना आपका काम है। हर बात याद रखना हमारा।</span>
+      <span class="w-door__qe">Reaching every mother is your work. Remembering every case is ours.</span>
+    </button>
+  </div>
+  <p id="w-err" class="w-err" role="alert" hidden></p>
+
+  <p class="w-watch"><a id="w-story" href="/?scn=story">▶ बिना बोले देखिए · Watch it run by itself (no mic needed)</a></p>
+  <p id="w-check" class="w-check" role="status" aria-live="polite">…</p>
+  <details class="w-honest">
+    <summary>● डेमो · काल्पनिक लोग · असली कॉल नहीं <span>Demo · simulated · fictional people</span></summary>
+    <p>All people here are fictional and the voices are role-play. The 102 call is simulated and no real message is sent. This is a first-check helper, not a diagnosis. Speech is recognised by your browser's online service. No ASHA or mother has used this yet; the Hindi lines are drafts that no native speaker has read.</p>
+  </details>
+</main>
+<noscript><p class="c-noscript">Suno Saheli needs JavaScript. Please enable it.</p></noscript>
+</body>
+</html>

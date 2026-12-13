@@ -17,7 +17,7 @@ if (cfg.mode === "secure") {
   cfg.me = me; cfg.justPaired = !!me.justPaired;
   store.owner = me.motherId;   // her outbox is hers alone (a re-paired phone never sends the previous mother's records)
   const foot = document.querySelector(".c-foot__en");
-  if (foot) foot.textContent = "A first-check helper, not a diagnosis. Demo: the story and names are fictional · photos are stock images, not users · her consent was recorded at enrolment (DRAFT wording, not legally reviewed) · 102 is simulated.";
+  if (foot) foot.textContent = "A first-check helper, not a diagnosis. Demo: the story and names are fictional · pictures are illustrations, not real users · her consent was recorded at enrolment (DRAFT wording, not legally reviewed) · 102 is simulated.";
 }
 ui.init();
 await store.init("mother");

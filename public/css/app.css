@@ -669,11 +669,11 @@ body[data-simple="1"][data-screen="sent"] .c-stage::before { content: ""; displa
 @media (prefers-reduced-motion: no-preference) { body[data-simple="1"]:is([data-screen="verdict"], [data-screen="resume"])[data-level] .c-stage::before { animation: rise .5s var(--ease); } }
 body[data-simple="1"]:is([data-screen="verdict"], [data-screen="resume"])[data-level] .c-stage::before { border-radius: 50%; box-shadow: 0 0 0 4px var(--white); }
 
-/* Stock photographs (5, Pexels licence, illustrative only, never on a verdict screen; credits in /img/CREDITS.md). They replace the drawn people in a few quiet places. */
+/* Illustrations (6, supplied by the founder 2026-12-13, painted-style pictures not photographs, never on a verdict screen; credits in /img/CREDITS.md). They replace the drawn people in a few quiet places. */
 .c-role[data-role="maa"] .c-role__pic, .c-role[data-role="ghar"] .c-role__pic, .c-role[data-role="asha"] .c-role__pic { border-radius: 50%; background-size: cover; background-position: center 30%; }
 .c-role[data-role="maa"] .c-role__pic { background-image: url("/img/ph-mother-belly.jpg"); }
 .c-role[data-role="ghar"] .c-role__pic { background-image: url("/img/ph-family-elder.jpg"); }
 .c-role[data-role="asha"] .c-role__pic { background-image: url("/img/ph-greeting.jpg"); background-position: center 25%; }
 body[data-simple="1"][data-screen="home"] .c-stage::before { width: 104px; height: 104px; border-radius: 50%; background: url("/img/ph-mother-phone.jpg") center 20% / cover no-repeat; }
 body[data-simple="1"]:is([data-screen="family"], [data-screen="barrier"]) .c-stage::before { width: 104px; height: 104px; border-radius: 50%; background: url("/img/ph-family-elder.jpg") center 35% / cover no-repeat; }
-#intro .c-intro__card::before { background: #141B4D url("/img/ph-home-door.jpg") center 35% / cover no-repeat; }
+#intro .c-intro__card::before { background: #141B4D url("/img/ph-night-phone.jpg") center 40% / cover no-repeat; }

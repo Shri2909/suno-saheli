@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T05:47:15.940Z",
+ "generated": "2026-12-13T06:02:39.854Z",
  "generator": "node tools/build-depth.mjs",
  "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
  "proofGenerated": "2026-12-13T05:20:37.463Z",
@@ -2712,6 +2712,34 @@
    "src": [
     "F:docs/BUILD_LOG.md"
    ]
+  },
+  {
+   "title": "2026-12-13 11:25 IST — final merge verify (Orchestrator)",
+   "added": "Full verify v8_m2_verify.log: 58 of 60; red: depth (depth.json stale after the last proof build) and pagescards (the /depth section-id check ran before the page finished rendering: race; now waits for the same condition, assertion unchanged). After ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 217,
+    "find": "^## 2026-12-13 11:25 IST — final merge verify \\(Orchestrator\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 (later) — the 5 Pexels photos replaced by 6 founder-supplied illustrations (founder instruction: \"use the images which are there in the wisper images\")",
+   "added": "Source: folder \"wisper images\" (painted-style illustrations, not photographs; most carry a small sparkle mark bottom-right, left in place). Tool and licence NOT confirmed [U]; credits say so. Same 5 filenames overwritten + new ph-night-phone.jpg. Resized ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 220,
+    "find": "^## 2026-12-13 \\(later\\) — the 5 Pexels photos replaced by 6 fou",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
   }
  ],
  "progressTests": [
@@ -3497,6 +3525,18 @@
    "file": "docs/BUILD_LOG.md",
    "line": 212,
    "find": "^## 2026-12-13 11:10 IST — M2 merge \\(Orchestrator\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 217,
+   "find": "^## 2026-12-13 11:25 IST — final merge verify \\(Orchestrator\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 220,
+   "find": "^## 2026-12-13 \\(later\\) — the 5 Pexels photos replaced by 6 fou",
    "label": "BUILD_LOG entry"
   },
   {

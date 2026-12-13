@@ -31,12 +31,13 @@ const auth = SECURE ? new Auth(store.dir) : null;
 // RB2: SS_MENTOR=1 (only with SS_SECURE=1) lets a mentor start a throwaway sandbox from /try with no PIN. Off by default: without it /api/try answers 404.
 // SS_KILL=try,stt is the presenter's kill switch: a comma list of features to switch off without a code change.
 const KILL = new Set(String(process.env.SS_KILL || "").split(",").map((x) => x.trim()).filter(Boolean));
+const WELCOME_ON = process.env.SS_WELCOME === "1";
 const TRY_ON = SECURE && process.env.SS_MENTOR === "1" && !KILL.has("try");
 const THIRD_PARTY_VOICE = process.env.SS_THIRD_PARTY_VOICE === "1" && !KILL.has("stt");   // HF4: off unless the operator switches it on AND a key is set
 const SHARED_CLIP_ID = "v_SharedRolePlay1";   // one role-play recording of "Rekha didi" shared by every sandbox (never a real person's clip)
 
 // C-01: Round 2 ships exactly two screens (one narrow use case). Everything else is Round 3.
-const PAGES = { "/": "index.html", "/asha": "asha.html", "/safety": "safety.html", "/depth": "depth.html", "/try": "try.html", "/demo": "demo.html", "/mentor": "mentor.html" };   // /safety: the Safety Bench (V4 Phase 2.5); /dashboard stays 404 (pinned smoke S3)
+const PAGES = { "/": "index.html", "/asha": "asha.html", "/safety": "safety.html", "/depth": "depth.html", "/try": "try.html", "/demo": "demo.html", "/mentor": "mentor.html", "/welcome": "welcome.html" };   // /safety: the Safety Bench (V4 Phase 2.5); /dashboard stays 404 (pinned smoke S3)
 
 // C-06: gate-safe import; a broken seed must never stop the server from starting.
 const seedMod = await import("../public/js/shared/seed.js")
@@ -540,6 +541,8 @@ async function handle(req, res) {
       return sendJson(res, 404, { error: "unknown api route" });
     }
 
+    // SS_WELCOME=1 (off by default, so every pinned test that opens "/" is unaffected): a first-time visitor (no cookie, no query) opens the first page /welcome.
+    if (WELCOME_ON && (req.method === "GET" || req.method === "HEAD") && p === "/" && !(req.url || "").includes("?") && !req.headers.cookie) { res.writeHead(302, { Location: "/welcome", "Cache-Control": "no-store" }); return res.end(); }
     if (req.method === "GET" || req.method === "HEAD") return serveStatic(res, p);
     return send(res, 405, "method not allowed");
   } catch (e) {
