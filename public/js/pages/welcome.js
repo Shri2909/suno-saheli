@@ -34,7 +34,7 @@ async function enter(role, cfg) {
     showErr(r.json?.message || "Could not start the demo. Tap again in a moment.");
     busy(false); return;
   }
-  location.assign(role === "asha" ? "/asha" : "/?app=1");
+  location.assign(role === "asha" ? "/asha" : "/?app=1&calm=1");
 }
 
 const cfg = await loadConfig();

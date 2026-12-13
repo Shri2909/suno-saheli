@@ -61,6 +61,9 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // ?full=1: the complete (expert) interface for Q&A; the default is the calm simple mode.
 if (params.get("full") === "1") delete document.body.dataset.simple;
+// ?calm=1 (the first page /welcome opens the app this way; remembered for this tab): the home screen shows only the picture, one line and the big mic circle.
+// The role tabs, loop rail, status strip, tagline and 102 band come back as soon as a case starts (css/calm.css). Nothing is removed from the page, so every flow and test is unchanged.
+try { if (params.get("calm") === "1") sessionStorage.setItem("suno.calm", "1"); if (sessionStorage.getItem("suno.calm") === "1" && params.get("full") !== "1") document.body.dataset.calm = "1"; } catch { /* storage blocked: the normal screen */ }
 
 // A scenario always starts from a clean page: forget any half-finished session first.
 const scn = params.get("scn") || (params.get("demo") === "1" ? "story" : null);

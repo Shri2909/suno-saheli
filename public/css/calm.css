@@ -1,0 +1,7 @@
+/* Calm mode (?calm=1, opened by the first page /welcome): ONE question and ONE big circle on the mother's home screen.
+   Only hides on the home screen (and the docked ASHA phone's tabs on wide screens); every element stays in the page, so no flow, test or voice path changes. No inline styles (CSP 'self'). */
+body[data-calm="1"][data-screen="home"] :is(.c-roles, #loop-rail, #status, .c-demo102-band, .c-tagline, .c-hero, .c-dialler, .c-ashavoice) { display: none !important; }
+@media (min-width: 1100px) {
+  /* the ASHA's phone is docked beside the mother on a wide screen, so the role tabs have nothing left to do */
+  body[data-calm="1"] .c-roles { display: none !important; }
+}
