@@ -206,6 +206,9 @@ export async function ensureMic(audioCtx) {
   }
 }
 
+/** True when this phone gives us a live level meter (V1: with no meter, a quiet turn is "silent", not "too quiet"). */
+export const micLive = () => !!analyser;
+
 /** Live input level 0..1 (0 when unavailable). */
 export function micLevel() {
   if (!analyser) return 0;

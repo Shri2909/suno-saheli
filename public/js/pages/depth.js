@@ -3,6 +3,7 @@
 // shared rules (nlu.js, triage.js, intents.js, closeguard.js, prompts.js) read-only in the visitor's browser. Nothing is sent anywhere.
 // Playbook 1.2.23: "Showcase your thoughtfulness, your progress."  1.2.26: exposing the knowledge library "so people understand what mental models are being used".
 import { parse, normalize } from "../shared/nlu.js";
+import { ownershipBlock, userCards } from "./ownership.js";
 import { signLevel } from "../shared/triage.js";
 import { runText } from "../shared/adversarial.js";
 import { match } from "../shared/intents.js";
@@ -117,6 +118,7 @@ async function main() {
   hero.append(el("p", "d-label", d.label));
   if (proof && proof.generated !== d.proofGenerated) hero.append(el("p", "d-stale", "This page's data is older than proof.json. Run: node tools/build-depth.mjs"));
   root.append(hero);
+  if (d.ownership) root.append(ownershipBlock(d.ownership), userCards(d));   // A1: a <details>, not a section, so the nine section ids stay as pinned
   const NAV = [["ledger", "1 Depth ledger"], ["userworld", "2 User world"], ["market", "3 Market"], ["edge", "4 Edge"], ["progress", "5 Progress"], ["evidence", "6 Evidence"], ["roadmap", "7 Roadmap"], ["trace", "8 Live trace"], ["wont", "9 Will not claim"]];
   const nav = el("ul", "d-nav"); nav.setAttribute("aria-label", "Sections");
   NAV.forEach(([id, t]) => { const li = el("li"), a = el("a", null, t); a.href = "#" + id; li.append(a); nav.append(li); });

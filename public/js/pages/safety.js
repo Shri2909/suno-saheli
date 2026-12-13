@@ -7,6 +7,7 @@ import { SCREENING, SIGNS } from "../shared/lexicon.js";
 import { GOLDEN, runGolden } from "../shared/golden.js";
 import { runAdversarial, runText, LABEL } from "../shared/adversarial.js";
 import { showRibbon } from "./secure.js";
+import { failureLab } from "./failure-lab.js";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const J = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -141,6 +142,33 @@ if (failures) {
     d.append(dl); s.append(d);
   }
 }
+
+// ---------- 3b. known wrong, in the open (D2) and 3c. regression ledger
+{
+  const dj = await J("/depth.json");
+  if (dj) {
+    const s = sec("3b · Known wrong, in the open", "Inputs where our own rules give the wrong answer today. They are computed live in your browser (the same rules the app uses), next to the answer we expected. Playbook 1.2.18: \"Honesty is rewarded.\"");
+    s.id = "known-wrong";
+    for (const x of dj.openLimits) {
+      const live = runText(x.text, x.months, null);
+      const d = el("div", "c-bench__kw"); d.dataset.kw = x.id;
+      d.append(el("p", "c-bench__qh", `${x.id} · “${x.text}” (month ${x.months})`));
+      d.append(el("p", null, `Expected: ${x.expected}. The rules give now: ${live.level}${live.level === x.gotAtBuild ? "" : ` (at build time: ${x.gotAtBuild})`}. ${x.note}.`));
+      d.append(el("p", "c-bench__sub", x.expected === "YELLOW" && live.level === "GREEN"
+        ? "What the product does: it reaches GREEN, the wrong answer for this phrase. The engine files are locked and this needs a clinician's decision; until then the GREEN screen says only that no sign was reported, never that she is safe."
+        : "What the product does: it asks again, then lands on YELLOW (check-up today), never GREEN. The expected RED is not reached for this phrase."));
+      d.append(tag("OPEN LIMIT", "c-bench__tag--pending")); s.append(d);
+    }
+    const r = sec("3c · Regression ledger: defects we found in our own drives, each with the test that pins it", "Each fixed defect names a test that fails without the fix. Open items are shown as open. Source: depth.json built by tools/build-depth.mjs.");
+    r.id = "regression-ledger";
+    const t = el("table", "c-bench__table");
+    for (const x of dj.regressions) { const tr = el("tr"); tr.dataset.reg = x.id; tr.append(el("td", null, x.status === "fixed" ? "✓ fixed" : "○ OPEN"), el("td", null, x.id), el("td", null, x.text), el("td", null, `${x.test.file}:${x.test.line}`)); t.append(tr); }
+    r.append(t);
+  }
+}
+
+// ---------- 3d. Failure Lab (H5): tab-local simulated failures
+failureLab(root);
 
 // ---------- 4. open clinical questions
 if (proof) {

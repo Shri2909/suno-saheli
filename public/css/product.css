@@ -79,7 +79,7 @@ body[data-product="1"] :is(.c-roles, #loop-rail, #status, #caption, .c-hero, #as
 .c-bench__table td { border-top: 1px solid #E5E7F3; padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; }
 .c-bench__dl { margin: 6px 0 0; display: grid; grid-template-columns: 8rem 1fr; gap: 2px 8px; font-size: 15px; }
 .c-bench__dl dt { font-weight: 700; } .c-bench__dl dd { margin: 0; overflow-wrap: anywhere; }
-.c-bench__q { padding: 10px; border: 1px solid #C9CCE3; border-radius: 10px; display: grid; gap: 4px; }
+.c-bench__q, .c-bench__kw { padding: 10px; border: 1px solid #C9CCE3; border-radius: 10px; display: grid; gap: 4px; }
 .c-bench__qh { margin: 0; font-weight: 700; }
 .c-bench__impact { margin: 0; font-size: 15px; background: #F3F4FC; padding: 6px 8px; border-radius: 8px; }
 .c-bench__tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 2px solid #1C1917; justify-self: start; }
@@ -170,3 +170,20 @@ body[data-captions="off"] :is(.c-loading, .c-tagline) span { display: none; }
 @keyframes freshpulse { 0%, 100% { background-color: #fff; } 50% { background-color: #EEF0FF; } }
 .c-mothers__linked { font-weight: 700; color: #1B5E20; }
 @media (prefers-reduced-motion: reduce) { .c-card.is-fresh { animation: none; } }
+/* Tier I pictures (DRAFT) */
+.c-waiting::before { content: ""; display: block; width: 72px; height: 66px; margin: 0 auto 6px; background: url("/icons/il-empty-cases.svg") center / contain no-repeat; }
+
+/* E6: phone path card (no secure origin or no recogniser) */
+.c-phonepath { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; margin: 8px 0; padding: 12px 14px; border: 2px solid #2E3A8C; border-radius: 16px; background: #EEF0FA; color: #1F2766; font-size: 17px; line-height: 1.4; }
+.c-phonepath__pic { grid-row: 1 / span 2; font-size: 40px; }
+.c-phonepath span:not(.c-phonepath__pic) { font-size: 15px; font-weight: 400; }
+/* S1 (lane M): "tap this next" glow on one action; still (no motion) for reduced-motion */
+.c-btn.is-pulse { outline: 4px solid #FFB300; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .c-btn.is-pulse { animation: nextpulse 1.1s ease-in-out infinite; } }
+@keyframes nextpulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 179 0 / 70%); } 60% { box-shadow: 0 0 0 16px rgb(255 179 0 / 0%); } }
+/* V2 (lane M): while a quiet or noisy voice is being coached the level ring gets a visible dashed edge (the ring itself already follows --lvl) */
+body[data-ring="1"] .c-orb[data-state="listening"] { outline: 4px dashed #FFB300; outline-offset: 6px; }
+.c-menubtn { flex: none; min-width: 48px; }
+/* C1 (lane M): the 8-second Undo bar after a spoken "we have set out / arrived" */
+.c-undo { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.c-undo .c-undo__btn { min-height: 48px; min-width: 96px; pointer-events: auto; }

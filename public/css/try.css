@@ -40,3 +40,19 @@
 .c-try__seg button { min-height: 48px; padding: 8px 14px; border: 2px solid #2E3A8C; border-radius: 12px; background: #FFFFFF; font-size: 16px; font-weight: 700; color: #1F2766; }
 .c-try__seg button[aria-pressed="true"] { background: #2E3A8C; color: #FFFFFF; }
 .c-try__warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4CC; color: #5C4400; font-size: 16px; line-height: 1.4; }
+
+/* B1: the demo bar slims to code + Start over after 5 s (the ribbon stays); the sandbox sample-case tag. */
+.c-try-bar.is-slim { padding: 4px 12px; font-size: 14px; }
+.c-try-bar.is-slim .c-try-bar__help, .c-try-bar.is-slim .c-try-bar__link { display: none; }
+.c-try-bar.is-slim .c-try-bar__code { font-size: 20px; }
+.c-try-bar.is-slim .c-try-bar__row { flex: 0 0 auto; }
+.c-try__wake { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF6D6; color: #5C4600; font-size: 16px; }
+.c-try__be { min-height: 72px; padding: 14px 18px; border: 0; border-radius: 18px; background: #2E3A8C; color: #FFFFFF; font-size: 21px; font-weight: 800; text-align: left; }
+.c-try__be small { display: block; font-size: 14px; font-weight: 400; opacity: .9; }
+/* Tier I pictures (DRAFT) */
+.c-try::before { content: ""; display: block; height: 150px; border-radius: 16px; background: #141B4D url("/icons/il-night.svg") center / cover no-repeat; }
+.c-try__role { display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; align-items: center; }
+.c-try__role::before { content: ""; grid-row: 1 / 3; width: 48px; height: 48px; background: center / contain no-repeat; }
+#try-mother::before { background-image: url("/icons/il-sunita.svg"); }
+#try-asha::before { background-image: url("/icons/il-asha.svg"); }
+

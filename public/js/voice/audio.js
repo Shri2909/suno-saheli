@@ -23,12 +23,17 @@ export function unlock() {
 }
 
 let current = null;
+let rate = 1;
+/** V2 "dheere": every clip played from now on is slower (0.5..1). setRate(1) restores. */
+export const setRate = (r) => { rate = Math.min(1, Math.max(0.5, Number(r) || 1)); };
+export const getRate = () => rate;
 /** Play a URL. Resolves {ok, completed} — never rejects; stops after timeoutMs. onProgress(0..1). */
 export function playUrl(url, { timeoutMs = 20000, onProgress } = {}) {
   stop();
   return new Promise((resolve) => {
     const a = new Audio(url);
     current = a;
+    try { a.playbackRate = rate; a.preservesPitch = true; } catch { /* old browser */ }
     let done = false;
     const finish = (ok, completed) => { if (done) return; done = true; clearTimeout(t); a.onended = a.onerror = a.ontimeupdate = null; if (current === a) current = null; resolve({ ok, completed }); };
     const t = setTimeout(() => { a.pause(); finish(true, false); }, timeoutMs);

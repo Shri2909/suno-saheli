@@ -122,6 +122,7 @@ function card(c, now) {
   if (livePin && c.id === livePin.id && Date.now() < livePin.until) d.classList.add("is-fresh");
   const title = el("div", "c-card__title");
   title.append(el("span", null, c.motherName || "—"), el("span", "c-card__level", LEVEL[c.level] || c.level));
+  if (isSample(c)) { d.dataset.sample = "1"; title.append(el("span", "c-card__sample", "SAMPLE")); }   // B1: the pre-loaded sandbox case is never mistaken for the mother's own
   const signs = (c.signs || []).map((s) => SIGN_BY_CODE[s]).filter(Boolean);
   const meta = el("div", "c-card__meta", `${c.village || ""} · ${c.months ? c.months + " महीने · months" : ""} · ${ago(c.createdAt, now)}`);
   const main = el("div");
@@ -248,12 +249,38 @@ store.on((e) => {
 
 $("btn-round").addEventListener("click", () => withPanel(runRound));
 
+// V8 P1/P3: a sandbox ASHA can rehearse pairing a SECOND, fictional mother ("Meena"): same rules as real pairing, simulated, one sandbox only.
+function practicePairing() {
+  const row = el("div", "c-mothers__row"), info = el("span", "c-mothers__who", "मीना (काल्पनिक) · Meena (fictional) · अभ्यास · practice pairing, simulated");
+  const status = el("span", "c-mothers__linked"); status.setAttribute("aria-live", "polite");
+  const out = el("p", "c-mothers__code"); out.hidden = true; out.setAttribute("aria-live", "polite");
+  const b = el("button", "c-btn c-btn--ghost"); b.type = "button"; b.id = "btn-pair-practice";
+  b.append(el("span", "c-btn__hi", "📲 फ़ोन जोड़ने का अभ्यास"), el("span", "c-btn__en", "Practice: pair Meena's phone with a one-time code"));
+  let timer = 0;
+  const show = (st) => {
+    if (st.state === "waiting") status.textContent = `⏳ फ़ोन का इंतज़ार · waiting for her phone (${Math.max(0, Math.round((st.expiresAt - Date.now()) / 60000))} min left)`;
+    else if (st.state === "paired") status.textContent = "✓ जुड़ गई, सहमति: डेमो में नकली · paired; consent is SIMULATED here";
+    else if (st.state === "expired") status.textContent = "⌛ कोड ख़त्म · code expired, make a new one";
+    else status.textContent = "";
+  };
+  const poll = async () => { try { const r = await fetch("/api/pair/demo-status", { cache: "no-store" }); if (r.ok) { const st = await r.json(); show(st); if (st.state !== "waiting") { clearInterval(timer); timer = 0; } } } catch { /* offline: the next tick retries */ } };
+  b.addEventListener("click", async () => {
+    const c = await fetch("/api/pair/demo-code", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const j = await c.json().catch(() => ({}));
+    out.hidden = false;
+    out.replaceChildren(...(c.ok ? [el("b", "c-mothers__digits", j.code), el("span", null, ` · ${Math.round(j.expiresInSec / 60)} मिनट, एक बार · ${Math.round(j.expiresInSec / 60)} min, works once. मदर वाली खिड़की में यह कोड डालिए · Type it in the mother window.`)] : [el("span", null, j.message || "Could not make a code")]));
+    if (c.ok) { poll(); if (!timer) timer = setInterval(poll, 2000); }
+  });
+  row.append(info, b, status, out);
+  return row;
+}
+
 // ---- product mode: her mothers, and a one-time code to pair a mother's phone (V4 R-14). Enrolment itself is a tool for now (S1: wizard).
 if (secure && me.role === "asha") {
   const box = el("section", "c-mothers"); box.id = "mothers";
   box.append(el("h2", "c-mothers__h", "आपकी माताएँ · Your mothers"));
   const list = el("div", "c-mothers__list"), note = el("p", "c-mothers__note", "नई माँ जोड़ना (नाम, महीना, सहमति) अभी इस ऐप में नहीं है। · Enrolling a new mother is not in this app yet.");
-  if (sandbox) box.append(list); else box.append(list, note);   // a sandbox has no enrolling or pairing: one line, no dead ends
+  if (sandbox) { box.append(list, practicePairing()); } else box.append(list, note);   // a sandbox has no enrolling or pairing: one line, no dead ends
   $("toolbar").after(box);
   const load = async () => {
     const r = await fetch("/api/mothers", { cache: "no-store" });

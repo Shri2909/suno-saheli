@@ -294,6 +294,42 @@ export class Auth {
       return { status: 200, body: { motherId, code, expiresInSec: Math.round(PAIR_TTL_MS / 1000), singleUse: true } };
     });
   }
+  // ---------------- sandbox practice pairing (V8 P1) ----------------
+  // A mentor sandbox cannot enrol or pair a real mother (D2). This is the SAME rules (6 digits, 15 minutes, single use, 5 wrong guesses burn the live code),
+  // kept in memory and keyed by the sandbox's own id, for a FICTIONAL mother "Meena". It never creates a session and never touches state.mothers.
+  demoIssue(sandboxId) {
+    if (!this.demoCodes) this.demoCodes = new Map();
+    const now = Date.now();
+    for (const [k, v] of this.demoCodes) if (now > v.expiresAt + 60 * MIN || v.sandboxId === sandboxId) this.demoCodes.delete(k);   // one live practice code per sandbox: used ones are dropped too (bounded memory)
+    let code, key;
+    do { code = String(crypto.randomInt(0, 1000000)).padStart(6, "0"); key = `${sandboxId}:${code}`; } while (this.demoCodes.has(key));
+    this.demoCodes.set(key, { sandboxId, issuedAt: now, expiresAt: now + PAIR_TTL_MS, usedAt: 0 });
+    this.demoWrong = this.demoWrong || new Map(); if (this.demoWrong.size > 2000) this.demoWrong.clear(); this.demoWrong.set(sandboxId, 0);
+    return { status: 200, body: { code, expiresInSec: Math.round(PAIR_TTL_MS / 1000), singleUse: true, fictionalMother: "Meena", simulated: true } };
+  }
+  demoStatus(sandboxId) {
+    let best = null;
+    for (const [k, v] of this.demoCodes || []) if (v.sandboxId === sandboxId && (!best || v.issuedAt > best.issuedAt)) best = v;
+    if (!best) return { state: "none" };
+    const now = Date.now();
+    return { state: best.usedAt ? "paired" : now > best.expiresAt ? "expired" : "waiting", expiresAt: best.expiresAt, simulated: true };
+  }
+  demoRedeem(sandboxId, code) {
+    if (!this.demoCodes) this.demoCodes = new Map();
+    this.demoWrong = this.demoWrong || new Map();
+    if ((this.demoWrong.get(sandboxId) || 0) >= REDEEM_ASHA_FAILS) return { status: 429, body: { error: "code_burned", message: "Too many wrong codes. Ask your ASHA for a new code.", retryable: false } };
+    const c = typeof code === "string" && /^\d{6}$/.test(code) ? code : null;
+    const rec = c ? this.demoCodes.get(`${sandboxId}:${c}`) : null;
+    if (!rec) {
+      const n = (this.demoWrong.get(sandboxId) || 0) + 1; this.demoWrong.set(sandboxId, n);
+      if (n >= REDEEM_ASHA_FAILS) for (const [k, v] of this.demoCodes) if (v.sandboxId === sandboxId && !v.usedAt) this.demoCodes.delete(k);
+      return { status: 404, body: { error: "bad_code", message: "That code is not right.", retryable: false } };
+    }
+    if (rec.usedAt) return { status: 410, body: { error: "pair_code_used", message: "This code was already used. Ask your ASHA for a new one.", retryable: false } };
+    if (Date.now() > rec.expiresAt) return { status: 410, body: { error: "pair_code_expired", message: "This code has expired. Ask your ASHA for a new one.", retryable: false } };
+    rec.usedAt = Date.now();
+    return { status: 200, body: { ok: true, simulated: true, motherName: "Meena", ashaName: "Rekha Devi" } };
+  }
   /** The mother's phone sends the ASHA's id (she picks her name tile) and the code she typed. Wrong guesses are charged to that ASHA. */
   redeem(ashaId, code, ip, oldCookie) {
     if (this.tooMany(this.ipRedeem, ip, REDEEM_IP_FAILS, REDEEM_IP_WINDOW_MS))

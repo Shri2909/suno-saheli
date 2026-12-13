@@ -1,7 +1,7 @@
 // Suno Saheli — voice output chain (D08 §2): committed MP3 -> Sarvam (key set) -> speechSynthesis hi voice -> text + chime.
 // say() ALWAYS resolves, within (maxSec + 1.5) s (watchdog). Text is always on screen (the caller shows it first).
 import { prompt, fill } from "./prompts.js";
-import { playUrl, isUnlocked, stop as stopAudio } from "./audio.js";
+import { playUrl, isUnlocked, stop as stopAudio, getRate } from "./audio.js";
 import { earcon, setDucked } from "./earcons.js";
 import { C, config } from "../config.js";
 
@@ -38,11 +38,11 @@ function synth(text, maxSec) {
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = v; u.lang = v.lang; u.rate = C.TTS_RATE;
+      u.voice = v; u.lang = v.lang; u.rate = C.TTS_RATE * getRate();
       let done = false;
       const end = (ok) => { if (done) return; done = true; clearTimeout(t); resolve(ok); };
       // Chrome sometimes never fires onend: the watchdog resolves and counts a stall.
-      const budget = Math.max(maxSec, text.length * 0.11) + C.TTS_WATCHDOG_EXTRA_S; // long lines get the time they need
+      const budget = Math.max(maxSec, text.length * 0.11) / getRate() + C.TTS_WATCHDOG_EXTRA_S; // long lines get the time they need
       const t = setTimeout(() => { if (++stalls >= 3) synthDead = true; speechSynthesis.cancel(); end(true); }, budget * 1000);
       u.onend = () => { stalls = 0; end(true); };
       u.onerror = () => end(false);

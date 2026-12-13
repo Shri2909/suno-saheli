@@ -19,7 +19,7 @@ export const caps = {
 export const BANNERS = {
   insecure: { hi: "माइक के लिए localhost या https चाहिए — तस्वीर दबाइए या लिखिए।", en: "The mic needs localhost or https — tap a picture or type instead." },
   no_stt: { hi: "इस ब्राउज़र में बोलकर नहीं चलेगा — Chrome में खोलिए, या तस्वीर दबाइए।", en: "Voice input isn't supported here — open in Chrome, or tap a picture." },
-  mic_denied: { hi: "माइक बंद है — ऊपर 🔒 दबाकर Allow कीजिए, या तस्वीर दबाइए।", en: "The mic is blocked — click 🔒 above and Allow, or tap a picture." },
+  get mic_denied() { return micDeniedText(); },   // DRAFT; device-aware (B1)
   offline: { hi: "इंटरनेट नहीं है — मैं सुन नहीं पा रही। बटन दबाइए।", en: "No internet, so I can't hear you — please use the buttons." },
   outbox_pending: { hi: "आपकी बात फ़ोन में सुरक्षित है। नेटवर्क आते ही जाएगी। तब तक 102 (डेमो: असली कॉल नहीं)।", en: "Saved on this phone. It will be sent when the network returns. (102 here is a demo: no call is placed.)" },
   outbox_rejected: { hi: "भेजने में दिक्कत है — कुछ बात सर्वर ने नहीं ली। अपनी आशा दीदी को बताइए।", en: "There was a problem: the server did not accept something you sent. Tell your ASHA." },
@@ -28,6 +28,20 @@ export const BANNERS = {
   voice_off: { hi: "इस बार बोलना बंद है — तस्वीर दबाइए या लिखिए।", en: "Speaking is switched off for this session — tap a picture or type.", },
   no_voice: { hi: "इस कंप्यूटर में हिंदी आवाज़ नहीं है — हर बात यहाँ लिखी दिखेगी।", en: "No Hindi voice on this computer — every line is shown as text." },
 };
+
+/** B1: the one truthful sentence about voice on THIS device (replaces a fixed "Chrome or Edge" claim). DRAFT wording. */
+export function voiceLine() {
+  if (switchedOff()) return "Speaking is switched off for this session: tap a picture or type.";
+  if (!caps.secure) return caps.android || coarsePointer() ? "This address cannot use the mic. Tap the mic key on your keyboard and speak, or tap the pictures." : "This address cannot use the mic (it needs localhost or https). Tap a picture or type.";
+  if (!caps.stt) return caps.android || coarsePointer() ? "This browser cannot listen. Tap the mic key on your keyboard and speak, or tap the pictures." : "This browser cannot listen. Tap a picture or type; Chrome or Edge can listen.";
+  return "Your browser can listen: speak Hindi, Hinglish or English, or tap.";
+}
+function coarsePointer() { try { return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches; } catch { return false; } }
+/** B1: the mic-blocked banner with no icon hunting: on a phone the way to allow is different from a laptop. DRAFT. */
+export function micDeniedText() {
+  if (caps.android || coarsePointer()) return { hi: "माइक बंद है — ब्राउज़र के मेन्यू में Site settings > Microphone में अनुमति दीजिए, या तस्वीर दबाइए।", en: "The mic is blocked. In the browser menu open Site settings, then Microphone, and allow it. Or tap a picture." };
+  return { hi: "माइक बंद है — ब्राउज़र की सेटिंग में माइक को अनुमति दीजिए, या तस्वीर दबाइए।", en: "The mic is blocked. Allow the microphone for this site in the browser's site settings, or tap a picture." };
+}
 
 /** Detect async capabilities (mic permission, Hindi voice). Never throws. */
 export async function detect() {

@@ -158,3 +158,22 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 
 ## 2026-12-13 04:00 IST — V8 B2 (L07)
 - mother.js listening(): typed/chip text now shown back via ui.heard (L07). Campaign L07 PASS (was FAIL); npm test 68, e2e 25, homeview, redscreen, zeroread, demoloop 55, firstuse PASS; frozen 5/5.
+
+## 2026-12-13 lane V: Tier I pictures (I1-I4), visuals DRAFT
+- 14 original flat-vector SVGs public/icons/il-*.svg (logo mark, night scene, Sunita, family, Rekha didi, phone-speak, red/yellow/green, clinic, empty-cases, empty-wait, bench, depth); 12.7 KB total; drawn in code by a generator, not photographs, no stock, no external refs.
+- DRAFT: faces, clothing and colours have NOT been reviewed by a Bihar-based health worker; the wordmark text stays HTML (the logo file is the mark only).
+- Wired by CSS hooks only (css/app.css end, try.css, product.css); sw.js EXTRA precaches the key pictures. Verdict picture sits above the headline via .c-stage::before, never inside #actions. Green picture alt/title says "No danger sign was reported", never "safe".
+- Test: tests/extra/images.mjs (static; mutation with an external xmlns fails it).
+
+## 2026-12-13 05:00 IST — V8 P1 (ASHA side + server) and S2 server part (Orchestrator, lane O)
+- P1: auth.js demoIssue/demoStatus/demoRedeem + server routes /api/pair/demo-{code,redeem,status} (sandbox only, in-memory, fictional Meena, SIMULATED, no session, same rules as real pairing); asha.js practicePairing() button + status. tests/extra/pairdemo.mjs 14 checks; mutation (code reusable) fails it. Mother-side digit keypad: OPEN (lane M).
+- S2 server: serveStatic gzip (text only) + weak ETag/304 + Vary. tests/extra/staticgzip.mjs 11 checks; mutation (gzip off) fails it. npm test 68, e2e 25, offline 37, auth_attack 57, mentor 57, ashaview 13 PASS.
+- edge_tts not installed: the 42 missing mp3s are NOT rendered (plan rule); sound check + captions cover it.
+
+## 2026-12-13 09:15 IST — M1 merge (Orchestrator)
+- Lanes V, P, M reported; independent verifier X checked P1 + pictures (no isolation break; leak fixed: one live practice code per sandbox, wrong-guess map bounded; Red-Cross-like crosses recoloured green).
+- /tmp quota exhausted mid-run by test leftovers (ss-*, suno-chrome-*): founder approved deleting only those; 136 dirs removed. Earlier red depth/homeview/redscreen were caused by it.
+- safety.mjs regression fixed (known-wrong panel reused c-bench__q; now c-bench__kw). demoloop updated for S1 (tiles visible from the start): waits for "Step 4 of 4" before typing the objection; assertions unchanged (56 pass).
+- Full verify (v8_m1_verify2.log): 52 of 53 passed, only demoloop red, now fixed. Gates after: npm test 68, e2e 25, depth 50, frozen 5/5.
+- Built this window: Tier I pictures, B1, E6, A1, D1/D3, D2, A4 /demo + /api/preflight, E5 /mentor, Failure Lab, W2, W3, V1-V3 voice repair, P2 onboarding (?onboard=1), C1/C2, P1 practice pairing (server + ASHA side), S2 server gzip/ETag.
+- OPEN: mother-side pairing keypad; V4 bench; W1; S2 client; C3 test; B3; B4; photos (5 Pexels, prepared, not yet wired); independent verification of C1/C2/voice repair/onboarding.

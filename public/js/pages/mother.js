@@ -1,6 +1,6 @@
 // Suno Saheli — entry for `/` (the mother's 2 am screen). Boot order: config -> capabilities -> store -> ui -> flow.
 import { loadConfig, prefs } from "../config.js";
-import { caps, detect, activeBanners, BANNERS } from "../capabilities.js";
+import { caps, detect, activeBanners, BANNERS, voiceLine } from "../capabilities.js";
 import { setSuppressListen } from "../voice/earcons.js";
 import { store } from "../store.js";
 import { ui } from "../ui.js";
@@ -48,6 +48,10 @@ store.on((e) => {
   if (e.type === "reset") ui.toast("डेमो रीसेट हुआ", "Demo was reset");
 });
 document.getElementById("version").textContent = `v${cfg.version}`;
+// W2: when this window is the mother popup opened by /demo, report COUNTS ONLY (voice-coverage snapshot: no words, no ids) so the presenter's scorecard can show them.
+if (window.opener && window.opener !== window) {
+  import("../voice-coverage.js").then((m) => setInterval(() => { try { window.opener.postMessage({ ssScore: m.snapshot() }, "*"); } catch { /* the opener is gone */ } }, 2000)).catch(() => {});
+}
 
 // Rekha didi's phone is the third tab (every screen width); it loads lazily at the first verdict.
 document.body.dataset.pane = "1";
@@ -74,6 +78,18 @@ for (const tab of document.querySelectorAll(".c-role")) tab.addEventListener("cl
 });
 $("hdr-102")?.addEventListener("click", () => { unlock(); ui.emit({ kind: "button", value: "call102" }); });
 $("btn-cantspeak")?.addEventListener("click", () => { document.body.dataset.typed = "1"; $("typed-input")?.focus(); });
+// E6 phone path (DRAFT): no secure origin or no recogniser (a phone on http://<laptop-IP>, or a browser that cannot listen). One picture card, the typed box open,
+// and the tiles stay. Dictation by the phone's own keyboard mic key enters the typed box as ordinary text; the app does not claim any dictation product.
+if ((!caps.secure || !caps.stt) && !params.get("voice") && !params.get("stt")) {
+  const card = document.createElement("div"); card.id = "phone-path"; card.className = "c-phonepath"; card.setAttribute("role", "status");
+  const pic = document.createElement("span"); pic.className = "c-phonepath__pic"; pic.textContent = "🎤"; pic.setAttribute("aria-hidden", "true");
+  const hi = document.createElement("b"); hi.textContent = "अपने कीबोर्ड का 🎤 दबाइए और बोलिए · Tap the mic key on your keyboard and speak";
+  const en = document.createElement("span"); en.textContent = "Your words appear in the box below. Then tap Send. Or tap a picture.";
+  card.append(pic, hi, en);
+  $("banners")?.after(card);
+  document.body.dataset.typed = "1";
+  const ti = $("typed-input"); if (ti) { ti.setAttribute("enterkeyhint", "send"); ti.setAttribute("autocapitalize", "none"); }
+}
 const menu = $("menu"), menuBtn = $("btn-menu");
 const closeMenu = () => { menu.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); };
 menuBtn?.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute("aria-expanded", String(!menu.hidden)); });
@@ -117,7 +133,7 @@ const runScn = async (name) => { unlock(); (await import("../flows/demo.js")).ru
 let seenIntro = false;
 try { seenIntro = sessionStorage.getItem("suno.intro") === "1"; } catch { /* blocked */ }
 const showIntro = cfg.mode !== "secure" && document.body.dataset.simple === "1" && !params.get("app") && (scn || !seenIntro);
-if (!caps.stt || !caps.secure) $("intro-try-sub").textContent = "Live voice needs Chrome or Edge on localhost/https — tap or type here instead";
+$("intro-try-sub").textContent = voiceLine();   // B1: one truthful line for THIS device, never a fixed "Chrome or Edge" claim
 if (showIntro) {
   if (scn && scn !== "story") {
     // a scenario from the menu: one clear start button

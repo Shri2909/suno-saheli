@@ -1,6 +1,7 @@
 // RB2 mentor entry (rewritten 2026-12-13: two-window connection, lane E): one tap starts a throwaway demo sandbox (one fictional ASHA, one fictional mother) with no PIN and no keys.
 // The server answers 404 to /api/try unless it was started with SS_MENTOR=1; this page then says so plainly and links to the normal pages.
 // DRAFT wording (no native speaker has read the Hindi lines).
+import { ownershipBlock } from "./ownership.js";
 import { roleName, otherRole, otherPhoneUrl, copyText, OTHER_ADDRESS_HELP } from "./demolink.js";
 const $ = (id) => document.getElementById(id);
 const root = $("try");
@@ -11,12 +12,24 @@ const joinAs = qs.get("as") === "asha" ? "asha" : "mother";
 const ended = qs.get("why") === "ended";                                                        // this tab had a demo that is gone
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
+// B1: a free server sleeps when idle and can take about a minute to answer. Say so after 3.5 s, and give up with a plain sentence after WAIT_MS (never a blank page).
+const WAIT_MS = 70000, WAKE_AFTER_MS = 3500;
+function wakeNote(on) {
+  let w = $("try-wake");
+  if (!on) { w?.remove(); return; }
+  if (!w) { w = el("p", "c-try__wake"); w.id = "try-wake"; w.setAttribute("role", "status"); root.prepend(w); }
+  w.textContent = "The demo server is waking up (the free server sleeps when nobody uses it). This can take up to a minute. Please wait; do not tap again.";
+}
+async function timedFetch(path, init) {
+  const ctl = new AbortController(), t1 = setTimeout(() => wakeNote(true), WAKE_AFTER_MS), t2 = setTimeout(() => ctl.abort(), WAIT_MS);
+  try { return await fetch(path, { ...init, signal: ctl.signal }); } finally { clearTimeout(t1); clearTimeout(t2); wakeNote(false); }
+}
 async function post(path, body) {
-  let r; try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); } catch { return { ok: false, status: 0, json: { message: "Cannot reach the server. Check the network and try again." } }; }
+  let r; try { r = await timedFetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { return { ok: false, status: 0, json: { message: e?.name === "AbortError" ? "The server did not answer in time. Wait a minute and tap again, or open the story page and use the recorded video." : "Cannot reach the server. Check the network and try again." } }; }
   let j = null; try { j = await r.json(); } catch { /* not json */ }
   return { ok: r.ok, status: r.status, json: j };
 }
-async function get(path) { try { const r = await fetch(path, { cache: "no-store" }); return { ok: r.ok, json: r.ok ? await r.json() : null }; } catch { return { ok: false, json: null }; } }
+async function get(path) { try { const r = await timedFetch(path, { cache: "no-store" }); return { ok: r.ok, json: r.ok ? await r.json() : null }; } catch { return { ok: false, json: null }; } }
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function rememberDemo(code) { try { sessionStorage.setItem("ssDemo", code); } catch { /* ignore */ } }
@@ -125,6 +138,11 @@ function renderJoinGuard(me) {
 
 function renderStart(recent) {
   const warnCode = recent?.code || null;
+  // B1: ONE big button first (playbook 2.3.11 "too many entry points"). Everything else stays below it.
+  const be = roleButton("mother", "🎤 सुनीता बनिए", "Be Sunita: try it with your voice", "One tap. You are the mother at 2 am. Speak or tap. Everyone is fictional.", {}, warnCode);
+  be.id = "try-be-sunita"; be.classList.add("c-try__be"); root.append(be);
+  get("/depth.json").then((r) => { if (r.json?.ownership && !$("ownership")) be.after(ownershipBlock(r.json.ownership)); });   // A1: compact line + collapsed details under the button
+  root.append(el("p", "c-try__small", "Sample case in the ASHA's list is labelled SAMPLE: fictional, not from you. Below: the full two-window demo."));
   if (ended) { const e = el("p", "c-try__warn", "Your demo has ended (the server was restarted, 3 hours passed, or someone tapped Start over). Start a new one below."); e.id = "try-ended"; root.append(e); }
   if (need) root.append(el("p", "c-try__p", need === "mother" ? "This window opens the mother's phone. First choose how to connect it:" : "This window opens the ASHA's phone. First choose how to connect it:"));
   else root.append(el("p", "c-try__p", "Two windows make the demo: the mother's phone and the ASHA's phone. Begin in the first window with box 1."));

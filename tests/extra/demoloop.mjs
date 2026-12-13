@@ -96,7 +96,8 @@ try {
   // the clip must really play: the progress bar or the 'ashaVoice' flag shows while it runs
   const clipOn = SKIP_CLIP ? 1 : await mom.waitFor(`document.body.dataset.ashaVoice === "1"`, 60000);
   ok(clipOn > 0, `the ASHA's role-play clip plays (not the 'recording is not here' fallback) after ${Date.now() - t1} ms`);
-  ok(await mom.waitFor(`document.querySelectorAll("#tiles button").length > 0`, 60000), "the yes/no tiles appear after the clip");
+  ok(await mom.waitFor(`document.querySelectorAll("#tiles button").length > 0`, 60000), "the yes/no tiles are on screen (S1: from the start of the family step)");
+  ok(await mom.waitFor(`/Step 4 of 4/.test(document.getElementById("caption")?.textContent || "")`, 90000), "the narration ends and the question phase begins (Step 4 of 4)");
   await sleep(800);
   await mom.js(`(()=>{const i=document.getElementById("typed-input"); i.value="subah dekhenge"; document.getElementById("typed").requestSubmit(); return 1})()`);
   ok(await mom.waitFor(`/सुबह तक रुकने/.test(document.getElementById("line-hi").innerText)`, 15000), "the objection 'subah dekhenge' gets the no-promise reply");

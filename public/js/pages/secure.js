@@ -48,7 +48,9 @@ function mentorBar(kind, sandbox) {
   });
   row.append(sw, so); bar.append(row);
   const ribbon = document.getElementById("demo-ribbon");
+  if (ribbon) { ribbon.textContent = "डेमो सैंडबॉक्स · सिम्युलेटेड · Demo sandbox · simulated · all people are fictional"; ribbon.dataset.sandbox = "1"; }   // B1: permanent, stays when the bar slims
   if (ribbon) ribbon.after(bar); else document.body.prepend(bar);
+  setTimeout(() => bar.classList.add("is-slim"), 5000);   // B1: after 5 s the bar keeps the code and Start over only; the ribbon never goes away
 }
 
 /** "&why=ended" when this tab HAD a demo (server restarted, 3 hours passed, or "Start over" in the other window), so /try can say so. */

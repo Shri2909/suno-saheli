@@ -321,7 +321,19 @@ export const ui = {
       b.addEventListener("click", () => { b.classList.add("is-picked"); emit({ kind: "tile", value: it.value }); });
       box.append(b);
     }
+    // S1: the answers are brought into view and the focus goes to the GROUP, never to the first tile (that is "yes": a stray Enter must not answer)
+    if (items.length) {
+      try {
+        box.tabIndex = -1;
+        box.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+        const a = document.activeElement;
+        if (!a || a === document.body || !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement)) box.focus({ preventScroll: true });
+      } catch { /* focus is a help, never a dependency */ }
+    }
   },
+
+  /** S1: a pulsing ring on one action button ("tap this next"). Redrawing the actions clears it; call again after ui.actions(). */
+  pulse(id, on = true) { const b = $(`btn-${id}`); if (b) b.classList.toggle("is-pulse", !!on); return !!b; },
 
   /** Action buttons. items: [{id, hi, en, tone:"primary"|"red"|"ghost"|"family", big}] */
   /**
@@ -426,6 +438,23 @@ export const ui = {
     document.body.append(t);
     setTimeout(() => t.classList.add("is-out"), 2600);
     setTimeout(() => t.remove(), 3200);
+  },
+
+  /** C1: a short "noted, Undo" bar (8 s). onUndo runs if she taps Undo; close() removes it. Fixed bilingual strings only. */
+  undoBar(hi, en, onUndo, ms = 8000) {
+    document.querySelector(".c-undo")?.remove();
+    const d = el("div", "c-toast c-undo");
+    d.setAttribute("role", "status");
+    const b = el("button", "c-btn c-btn--ghost c-undo__btn");
+    b.type = "button"; b.id = "btn-undo";
+    b.append(el("span", "c-btn__hi", "वापस"), el("span", "c-btn__en", "Undo"));
+    let t = null;
+    const close = () => { clearTimeout(t); d.remove(); };
+    b.addEventListener("click", () => { close(); onUndo?.(); });
+    d.append(el("span", "c-toast__hi", hi), el("span", "c-toast__en", en || ""), b);
+    document.body.append(d);
+    t = setTimeout(close, ms);
+    return { close };
   },
 
   /** Progress bar for a playing clip (0..1). */

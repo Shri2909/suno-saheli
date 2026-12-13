@@ -16,7 +16,7 @@ const SHELL = `${PREFIX}shell-${VERSION}`;
 const AUDIO = `${PREFIX}audio-${VERSION}`;
 const NET_WAIT_MS = 4000;
 const PAGES = ["/", "/asha", "/safety", "/depth"];                       // html entry points (missing ones are skipped, not an error)
-const EXTRA = ["/manifest.webmanifest", "/icons/favicon.svg"];
+const EXTRA = ["/manifest.webmanifest", "/icons/favicon.svg", ...["logo", "night", "sunita", "family", "asha", "red", "yellow", "green", "clinic", "empty-wait", "empty-cases"].map((n) => `/icons/il-${n}.svg`)];
 
 /** The one gate for everything this worker stores or answers. Returns "shell", "audio" or null (= not ours: network, untouched). */
 function classify(url) {

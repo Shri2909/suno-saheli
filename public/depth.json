@@ -1,11 +1,320 @@
 {
- "generated": "2026-12-12T21:21:13.536Z",
+ "generated": "2026-12-13T03:43:32.796Z",
  "generator": "node tools/build-depth.mjs",
  "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
- "proofGenerated": "2026-12-12T21:01:45.759Z",
+ "proofGenerated": "2026-12-13T02:01:57.687Z",
  "quotes": {
   "progress": "1.2.23: \"Showcase your thoughtfulness, your progress.\"",
   "library": "1.2.26: exposing the knowledge library \"so people understand what mental models are being used\""
+ },
+ "ownership": {
+  "line": "Ours: the rules that decide RED, YELLOW and GREEN, the phrase matcher, the close guard, the read-back, the outbox, the consent gate and this page. Borrowed: the browser's speech recogniser, synthetic Hindi voices and a few team-made role-play recordings.",
+  "links": [
+   [
+    "/safety",
+    "Safety Bench: try to break it"
+   ],
+   [
+    "/depth",
+    "Depth: every part with its test"
+   ]
+  ],
+  "ours": [
+   {
+    "text": "Triage rules (plain code, no AI model): RED, YELLOW, GREEN, with GREEN reachable by one designed path only.",
+    "tag": "V",
+    "src": [
+     "F:public/js/shared/triage.js"
+    ]
+   },
+   {
+    "text": "Phrase matcher and the closed phrase list in Hindi, Hinglish and dialect spellings (team-written, not native-speaker tested).",
+    "tag": "V",
+    "src": [
+     "F:public/js/shared/nlu.js"
+    ]
+   },
+   {
+    "text": "Close guard and facility rule: a case closes only after the ASHA reads back a named facility.",
+    "tag": "V",
+    "src": [
+     "F:public/js/shared/caselogic.js"
+    ]
+   },
+   {
+    "text": "Outbox: a report waits on the phone until the server confirms it.",
+    "tag": "V",
+    "src": [
+     "F:public/js/store.js"
+    ]
+   },
+   {
+    "text": "Sandbox, consent gate and the Safety Bench that runs the same rules in your browser.",
+    "tag": "V",
+    "src": [
+     "F:public/js/pages/safety.js"
+    ]
+   }
+  ],
+  "borrowed": [
+   {
+    "text": "Speech to text: the browser's own recogniser (in Chrome the audio goes to Google). We do not train or host a speech model.",
+    "tag": "V",
+    "src": [
+     "F:public/js/voice/stt.js"
+    ]
+   },
+   {
+    "text": "Prompt voices: synthetic Hindi clips rendered once with a public text-to-speech library, plus the browser's own voice as a fallback.",
+    "tag": "V",
+    "src": [
+     "F:tools/render_prompts.py"
+    ]
+   },
+   {
+    "text": "The ASHA clip in the demo is a role-play recording by the team, not a real ASHA.",
+    "tag": "V",
+    "src": [
+     "F:public/audio/ASHA_REKHA_MSG.mp3"
+    ]
+   }
+  ],
+  "quotes": {
+   "library": "Playbook 1.2.26: exposing the knowledge library \"so people understand what mental models are being used\""
+  }
+ },
+ "regressions": [
+  {
+   "text": "L07: a typed or chip phrase was not shown back to the mother, so she could not tell it was received. Now shown on screen.",
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ],
+   "id": "L07",
+   "status": "fixed",
+   "test": {
+    "file": "tests/campaign/offscript.mjs",
+    "line": 126,
+    "find": "A\\(\"L07\"",
+    "label": "campaign case L07 (a campaign check, not part of npm test)"
+   }
+  },
+  {
+   "text": "N03: a refused close (for example 'pahunch gayi nahi', or 'private' as the facility) vanished silently. Now the ASHA sees 'NOT closed' and the card says the case is still open; nothing is written.",
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ],
+   "id": "N03",
+   "status": "fixed",
+   "test": {
+    "file": "tests/extra/demoloop.mjs",
+    "line": 137,
+    "find": "केस बंद नहीं हुआ",
+    "label": "demoloop: refused close says NOT closed"
+   }
+  },
+  {
+   "text": "family_step_failed: the shared role-play clip had a label where a URL was expected, so the family step failed in every sandbox. Now the clip URL is checked and the failure is recorded only when playback failed.",
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ],
+   "id": "family_step_failed",
+   "status": "fixed",
+   "test": {
+    "file": "tests/extra/demoloop.mjs",
+    "line": 114,
+    "find": "NO family_step_failed",
+    "label": "demoloop: asha_clip_played and no family_step_failed"
+   }
+  },
+  {
+   "text": "Pair dead end: in a demo sandbox the ASHA page showed a Pair button that led nowhere. Now it says the mother is linked to this demo.",
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ],
+   "id": "Pair dead end",
+   "status": "fixed",
+   "test": {
+    "file": "tests/extra/demoloop.mjs",
+    "line": 66,
+    "find": "Linked to this demo",
+    "label": "demoloop: no pair button in a sandbox"
+   }
+  },
+  {
+   "text": "K03: a flooded sandbox shows the mother no line that her report was not saved. Listed as OPEN in docs/BUILD_LOG.md when this page was built; not claimed fixed.",
+   "tag": "U",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ],
+   "id": "K03",
+   "status": "open",
+   "test": {
+    "file": "tests/campaign/offscript.mjs",
+    "line": 210,
+    "find": "A\\(\"K03\"",
+    "label": "campaign case K03"
+   }
+  }
+ ],
+ "userCard": {
+  "who": "Sunita, eight months pregnant in a village near Gaya (a fictional character), her family who decide, and Rekha didi, her ASHA. No real user has used this.",
+  "rows": [
+   {
+    "counter": "Reaching care is its own delay: in one Patna hospital study reaching the facility was a bigger delay than deciding.",
+    "answer": {
+     "text": "A voice cannot supply a vehicle. So the loop ends only when the ASHA confirms arrival at a named facility, and money, vehicle and nobody-at-home are recorded as barriers for her. We measure by reaching care, never by listens. HYPOTHESIS: untested with real families.",
+     "tag": "U",
+     "src": [
+      "R1-009"
+     ]
+    }
+   },
+   {
+    "counter": "Voice-only information has a weak record: a large voice-message trial found no significant effect on its main outcome, and an ASHA app used on most days did not change institutional delivery.",
+    "answer": {
+     "text": "The family step must end in a decision (a yes or no tile) and the ASHA's case stays open until care is reached. It is a design response, not evidence that it works. HYPOTHESIS to validate.",
+     "tag": "U",
+     "src": [
+      "R2-003",
+      "R1-030"
+     ]
+    }
+   },
+   {
+    "counter": "Two recent pilots in Madhya Pradesh already send AI-call danger alerts to ASHAs and ANMs.",
+    "answer": {
+     "text": "We do not say nobody does this. Our three differences (mother starts it, a family-voice step, closure only on a named facility) are hypotheses; the pilots are reported by news sources only.",
+     "tag": "U",
+     "src": [
+      "R2-011",
+      "R2-012"
+     ]
+    }
+   },
+   {
+    "counter": "The ASHA is overloaded and avoided audio for critical questions in one voice-bot study.",
+    "answer": {
+     "text": "The ASHA page is a short list of cards with tiles; closing uses tiles and a spoken read-back, not free speech. It must replace work, not add it: not yet tested with an ASHA.",
+     "tag": "U",
+     "src": [
+      "R1-033",
+      "R1-016"
+     ]
+    }
+   },
+   {
+    "counter": "Icons beat speech for first-time low-literacy users in an older study (with a human acting as the recogniser).",
+    "answer": {
+     "text": "So it is voice plus tiles on every screen, never voice alone. Many women in Bihar cannot read, which is why it is not text.",
+     "tag": "V",
+     "src": [
+      "R2-031",
+      "R1-004",
+      "R1-005"
+     ]
+    }
+   }
+  ]
+ },
+ "fourQuestions": {
+  "quotes": {
+   "text": "**Wispr's four questions** for the hackathon: (1) what problem and for whom is it particularly painful; (2) how frequent and how many people (balance severity against frequency and scale); (3) why now and why voice (\"dropping cost of AI inference is a good why-now, but not the best why-now\"); (4) alternatives (\"Often your best ideas come from seeing people struggle with an alternative\")."
+  },
+  "id": "1.2.12",
+  "line": 56,
+  "items": [
+   {
+    "q": "What problem, and for whom is it particularly painful?",
+    "a": {
+     "text": "A pregnant woman with a danger sign at night, who may not read, may not hold the phone and may not decide. The delay is deciding and reaching care; the ASHA often never learns why she did not go.",
+     "tag": "V",
+     "src": [
+      "R1-004",
+      "R1-005",
+      "R1-009"
+     ]
+    }
+   },
+   {
+    "q": "How frequent, and how many people?",
+    "a": {
+     "text": "Frequency of a danger sign for one woman is low; the scale argument is the number of births per ASHA in Bihar. The chain, with sources, is in section 3 of this page. No mother is enrolled today.",
+     "tag": "E",
+     "src": [
+      "R1-003",
+      "R1-013",
+      "R1-014"
+     ]
+    }
+   },
+   {
+    "q": "Why now, and why voice?",
+    "a": {
+     "text": "Why voice: many women cannot read a text, and voice with picture tiles beats either alone. Why now: we do not claim cheaper speech recognition is our best why-now; ours is unproven.",
+     "tag": "U",
+     "src": [
+      "R2-031",
+      "R1-004"
+     ]
+    }
+   },
+   {
+    "q": "What are the alternatives?",
+    "a": {
+     "text": "A phone call to the ASHA, a text or chat message, a recorded voice-message programme, and the two 2026 AI-call pilots. We have not yet watched real people struggle with any of them.",
+     "tag": "U",
+     "src": [
+      "R2-003",
+      "R2-011",
+      "R2-012"
+     ]
+    }
+   }
+  ]
+ },
+ "provenBetterNew": {
+  "quotes": {
+   "text": "**Proven -> Better -> New** (Mark Pincus): proven = the jugaad people already use; better = same job with less time/energy/money; new = take customers to something new."
+  },
+  "id": "1.2.8",
+  "line": 52,
+  "items": [
+   {
+    "k": "Proven (the jugaad people already use)",
+    "a": {
+     "text": "A woman or her family phones the ASHA, or calls 102, and the ASHA decides what to do. We keep both: 102 is one tap, the ASHA stays the human in charge.",
+     "tag": "U",
+     "src": [
+      "R1-016"
+     ]
+    }
+   },
+   {
+    "k": "Better (same job with less time, energy or money)",
+    "a": {
+     "text": "She speaks or taps once; the ASHA sees a ranked case and a case slip instead of a phone chase. HYPOTHESIS: it saves the ASHA time; not measured with any ASHA.",
+     "tag": "U",
+     "src": [
+      "R1-016",
+      "R1-033"
+     ]
+    }
+   },
+   {
+    "k": "New (take customers to something new)",
+    "a": {
+     "text": "The 'Do Awaazein' step: the family hears the ASHA's own recorded voice and answers, and the case closes only on arrival at a named facility. HYPOTHESIS: a different kind of voice step from a voice-only broadcast.",
+     "tag": "U",
+     "src": [
+      "R2-003"
+     ]
+    }
+   }
+  ]
  },
  "ledger": [
   {
@@ -291,7 +600,7 @@
     },
     {
      "file": "public/js/flows/mother.js",
-     "line": 220,
+     "line": 258,
      "find": "needsReadback\\(\\{",
      "label": "used in the mother's flow"
     }
@@ -378,7 +687,7 @@
     },
     {
      "file": "server/auth.js",
-     "line": 354,
+     "line": 390,
      "find": "^export function authorizeRecord",
      "label": "authorizeRecord()"
     }
@@ -473,7 +782,7 @@
    "pointers": [
     {
      "file": "public/js/pages/safety.js",
-     "line": 39,
+     "line": 40,
      "find": "^const \\[proof, failures\\]",
      "label": "reads proof.json and the failure log"
     },
@@ -487,9 +796,9 @@
    "tests": [
     {
      "suite": "Safety Bench page",
-     "summary": "PASS — 22 passed, 0 failed",
-     "count": 22,
-     "ok": true,
+     "summary": "FAIL — 21 passed, 1 failed",
+     "count": 21,
+     "ok": false,
      "tag": "V",
      "src": [
       "F:public/proof.json"
@@ -615,8 +924,8 @@
    "tests": [
     {
      "suite": "wording (no false or overreaching claims)",
-     "summary": "PASS — 0 banned phrases in 61 files; self-test 14 cases ok",
-     "count": 61,
+     "summary": "PASS — 0 banned phrases in 74 files; self-test 14 cases ok",
+     "count": 74,
      "ok": true,
      "tag": "V",
      "src": [
@@ -2235,6 +2544,62 @@
    "src": [
     "F:docs/BUILD_LOG.md"
    ]
+  },
+  {
+   "title": "2026-12-13 03:40 IST — V8 Step 0 + B6 (Orchestrator)",
+   "added": "Step 0: CLAUDE.md 5.4a added (backup round3/_backup_2026-12-13); baseline committed c9915a9; full verify 42/42 in 712 s [V] (round3/_lane_reports/v8_baseline_verify.log); frozen files 5/5 cmp.",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 154,
+    "find": "^## 2026-12-13 03:40 IST — V8 Step 0 \\+ B6 \\(Orchestrator\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 04:00 IST — V8 B2 (L07)",
+   "added": "mother.js listening(): typed/chip text now shown back via ui.heard (L07). Campaign L07 PASS (was FAIL); npm test 68, e2e 25, homeview, redscreen, zeroread, demoloop 55, firstuse PASS; frozen 5/5.",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 159,
+    "find": "^## 2026-12-13 04:00 IST — V8 B2 \\(L07\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 lane V: Tier I pictures (I1-I4), visuals DRAFT",
+   "added": "14 original flat-vector SVGs public/icons/il-*.svg (logo mark, night scene, Sunita, family, Rekha didi, phone-speak, red/yellow/green, clinic, empty-cases, empty-wait, bench, depth); 12.7 KB total; drawn in code by a generator, not photographs, no stock, no ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 162,
+    "find": "^## 2026-12-13 lane V: Tier I pictures \\(I1-I4\\), visuals DRAFT",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
+  },
+  {
+   "title": "2026-12-13 05:00 IST — V8 P1 (ASHA side + server) and S2 server part (Orchestrator, lane O)",
+   "added": "P1: auth.js demoIssue/demoStatus/demoRedeem + server routes /api/pair/demo-{code,redeem,status} (sandbox only, in-memory, fictional Meena, SIMULATED, no session, same rules as real pairing); asha.js practicePairing() button + status. tests/extra/pairdemo.mjs ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 168,
+    "find": "^## 2026-12-13 05:00 IST — V8 P1 \\(ASHA side \\+ server\\) and S2 ",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
   }
  ],
  "progressTests": [
@@ -2303,7 +2668,7 @@
   },
   {
    "suite": "wording (no false or overreaching claims)",
-   "summary": "PASS — 0 banned phrases in 61 files; self-test 14 cases ok",
+   "summary": "PASS — 0 banned phrases in 74 files; self-test 14 cases ok",
    "ok": true,
    "tag": "V",
    "src": [
@@ -2402,8 +2767,8 @@
   },
   {
    "suite": "Safety Bench page",
-   "summary": "PASS — 22 passed, 0 failed",
-   "ok": true,
+   "summary": "FAIL — 21 passed, 1 failed",
+   "ok": false,
    "tag": "V",
    "src": [
     "F:public/proof.json"
@@ -2430,7 +2795,7 @@
  ],
  "progressNumbers": [
   {
-   "text": "Golden cases 70 at the baseline, 76 now. Adversarial cases 0 before 9 Dec, 92 now. Test suites in the proof run: 21, all pass: true.",
+   "text": "Golden cases 70 at the baseline, 76 now. Adversarial cases 0 before 9 Dec, 92 now. Test suites in the proof run: 21, all pass: false.",
    "tag": "V",
    "src": [
     "F:public/proof.json",
@@ -2748,7 +3113,7 @@
   },
   {
    "file": "public/js/flows/mother.js",
-   "line": 220,
+   "line": 258,
    "find": "needsReadback\\(\\{",
    "label": "used in the mother's flow"
   },
@@ -2772,7 +3137,7 @@
   },
   {
    "file": "server/auth.js",
-   "line": 354,
+   "line": 390,
    "find": "^export function authorizeRecord",
    "label": "authorizeRecord()"
   },
@@ -2790,7 +3155,7 @@
   },
   {
    "file": "public/js/pages/safety.js",
-   "line": 39,
+   "line": 40,
    "find": "^const \\[proof, failures\\]",
    "label": "reads proof.json and the failure log"
   },
@@ -2952,6 +3317,30 @@
   },
   {
    "file": "docs/BUILD_LOG.md",
+   "line": 154,
+   "find": "^## 2026-12-13 03:40 IST — V8 Step 0 \\+ B6 \\(Orchestrator\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 159,
+   "find": "^## 2026-12-13 04:00 IST — V8 B2 \\(L07\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 162,
+   "find": "^## 2026-12-13 lane V: Tier I pictures \\(I1-I4\\), visuals DRAFT",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 168,
+   "find": "^## 2026-12-13 05:00 IST — V8 P1 \\(ASHA side \\+ server\\) and S2 ",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
    "line": 11,
    "find": "70-case golden suite",
    "label": "70 golden at the Round 2 baseline"
@@ -2979,6 +3368,36 @@
    "line": 79,
    "find": "stay open limits",
    "label": "founder decision 11 Dec: the three limits stay open"
+  },
+  {
+   "file": "tests/campaign/offscript.mjs",
+   "line": 126,
+   "find": "A\\(\"L07\"",
+   "label": "campaign case L07 (a campaign check, not part of npm test)"
+  },
+  {
+   "file": "tests/extra/demoloop.mjs",
+   "line": 137,
+   "find": "केस बंद नहीं हुआ",
+   "label": "demoloop: refused close says NOT closed"
+  },
+  {
+   "file": "tests/extra/demoloop.mjs",
+   "line": 114,
+   "find": "NO family_step_failed",
+   "label": "demoloop: asha_clip_played and no family_step_failed"
+  },
+  {
+   "file": "tests/extra/demoloop.mjs",
+   "line": 66,
+   "find": "Linked to this demo",
+   "label": "demoloop: no pair button in a sandbox"
+  },
+  {
+   "file": "tests/campaign/offscript.mjs",
+   "line": 210,
+   "find": "A\\(\"K03\"",
+   "label": "campaign case K03"
   }
  ]
 }

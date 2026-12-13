@@ -4,6 +4,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Store } from "./db.js";
 import * as sarvam from "./sarvam.js";
@@ -34,7 +36,7 @@ const THIRD_PARTY_VOICE = process.env.SS_THIRD_PARTY_VOICE === "1" && !KILL.has(
 const SHARED_CLIP_ID = "v_SharedRolePlay1";   // one role-play recording of "Rekha didi" shared by every sandbox (never a real person's clip)
 
 // C-01: Round 2 ships exactly two screens (one narrow use case). Everything else is Round 3.
-const PAGES = { "/": "index.html", "/asha": "asha.html", "/safety": "safety.html", "/depth": "depth.html", "/try": "try.html" };   // /safety: the Safety Bench (V4 Phase 2.5); /dashboard stays 404 (pinned smoke S3)
+const PAGES = { "/": "index.html", "/asha": "asha.html", "/safety": "safety.html", "/depth": "depth.html", "/try": "try.html", "/demo": "demo.html", "/mentor": "mentor.html" };   // /safety: the Safety Bench (V4 Phase 2.5); /dashboard stays 404 (pinned smoke S3)
 
 // C-06: gate-safe import; a broken seed must never stop the server from starting.
 const seedMod = await import("../public/js/shared/seed.js")
@@ -90,6 +92,8 @@ function readBody(req, max) {
   });
 }
 
+const GZIP_EXT = new Set([".html", ".js", ".css", ".svg", ".json", ".webmanifest", ".txt", ".csv"]);
+const gzCache = new Map();
 function serveStatic(res, urlPath) {
   const rel = PAGES[urlPath] || urlPath.replace(/^\/+/, "");
   const file = path.resolve(PUBLIC, rel);
@@ -99,12 +103,20 @@ function serveStatic(res, urlPath) {
     const ext = path.extname(file).toLowerCase();
     const isHtml = ext === ".html";
     const extra = urlPath === "/sw.js" ? { "Service-Worker-Allowed": "/" } : {};
-    res.writeHead(200, {
-      ...SECURITY_HEADERS, ...extra,
-      "Content-Type": MIME[ext] || "application/octet-stream",
-      "Cache-Control": isHtml || urlPath === "/sw.js" ? "no-cache" : "public, max-age=300",
-      "Content-Length": st.size,
-    });
+    // V8 S2: a weak ETag (size + mtime) so a reload costs a 304, and gzip for text assets (never audio/video: they are already compressed and are ranged)
+    const etag = `W/"${st.size.toString(16)}-${Math.round(st.mtimeMs).toString(16)}"`;
+    const base = { ...SECURITY_HEADERS, ...extra, "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": isHtml || urlPath === "/sw.js" ? "no-cache" : "public, max-age=300", ETag: etag, Vary: "Accept-Encoding" };
+    if (res.req?.headers?.["if-none-match"] === etag) { res.writeHead(304, base); return res.end(); }
+    if (GZIP_EXT.has(ext) && st.size > 1024 && /\bgzip\b/.test(res.req?.headers?.["accept-encoding"] || "")) {
+      const hit = gzCache.get(file);
+      const done = (buf) => { res.writeHead(200, { ...base, "Content-Encoding": "gzip", "Content-Length": buf.length }); res.end(buf); };
+      if (hit && hit.etag === etag) return done(hit.buf);
+      return fs.readFile(file, (e2, raw) => {
+        if (e2) return send(res, 404, "Not found", { "Content-Type": "text/plain; charset=utf-8" });
+        zlib.gzip(raw, (e3, buf) => { if (e3) return send(res, 500, "error"); if (gzCache.size > 300) gzCache.clear(); gzCache.set(file, { etag, buf }); done(buf); });
+      });
+    }
+    res.writeHead(200, { ...base, "Content-Length": st.size });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -309,7 +321,7 @@ async function secureRoute(req, res, p, ip) {
   }
   if (p === "/api/voice/stt" && !sess) { err(res, 401, "unauthenticated", "Please log in."); return true; }
   if (p === "/api/voice/stt") { if (m !== "POST") { err(res, 405, "method", "POST only."); return true; } return await voiceRoute.sttRoute({ req, res, sess, auth, ip, readBody, err, sendJson, sarvam, killed: !THIRD_PARTY_VOICE, secure: true }); }
-  const gated = p === "/api/me" || p === "/api/me/asha-clip" || p === "/api/mothers" || p === "/api/pair/code" || /^\/api\/pair\/m_/.test(p) || p === "/api/state" || p === "/api/events"
+  const gated = p === "/api/me" || p === "/api/me/asha-clip" || p === "/api/mothers" || p === "/api/pair/code" || p === "/api/pair/demo-code" || p === "/api/pair/demo-redeem" || p === "/api/pair/demo-status" || /^\/api\/pair\/m_/.test(p) || p === "/api/state" || p === "/api/events"
     || p === "/api/records" || p.startsWith("/api/clips/") || p === "/api/stt" || p === "/api/tts" || p === "/api/clock" || p.startsWith("/api/demo/");
   if (!gated) return false;
   if (!sess) { err(res, 401, "unauthenticated", "Please log in."); return true; }
@@ -339,6 +351,19 @@ async function secureRoute(req, res, p, ip) {
       if (r.error) err(res, 422, "validation", r.error); else sendJson(res, 200, r.mother);
       return true;
     }
+  }
+  if (m === "POST" && p === "/api/pair/demo-code") {   // V8 P1: practice pairing, sandbox only, fictional mother
+    if (!sess.sandboxId || sess.role !== "asha") { err(res, 403, "forbidden", "Only the demo ASHA can make a practice code."); return true; }
+    const r = auth.demoIssue(sess.sandboxId); sendJson(res, r.status, r.body); return true;
+  }
+  if (m === "GET" && p === "/api/pair/demo-status") {
+    if (!sess.sandboxId) { err(res, 403, "forbidden", "Practice pairing is only in the demo sandbox."); return true; }
+    sendJson(res, 200, auth.demoStatus(sess.sandboxId)); return true;
+  }
+  if (m === "POST" && p === "/api/pair/demo-redeem") {
+    if (!sess.sandboxId) { err(res, 403, "forbidden", "Practice pairing is only in the demo sandbox."); return true; }
+    const b = await jsonBody(req, 512);
+    const r = auth.demoRedeem(sess.sandboxId, b.code); sendJson(res, r.status, r.body); return true;
   }
   if (m === "POST" && p === "/api/pair/code") {
     if (sess.role !== "asha") { err(res, 403, "forbidden", "Only an ASHA issues a code."); return true; }
@@ -424,6 +449,22 @@ async function secureRoute(req, res, p, ip) {
 }
 const url_case = (req) => new URL(req.url, "http://localhost").searchParams.get("case") || "";
 
+// ---------- A4 preflight (read-only): what the presenter's /demo page shows before a demo. No secret, no key, no personal data. ----------
+const FROZEN = ["triage.js", "nlu.js", "intents.js", "caselogic.js", "lexicon-data.js"];
+let preflightCache = { at: 0, body: null };
+function preflightBody() {
+  if (preflightCache.body && Date.now() - preflightCache.at < 30000) return preflightCache.body;   // hashing a few hundred small files: once per 30 s is plenty
+  const walk = (dir, out = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== "audio" && e.name !== "icons") walk(f, out); } else if (/\.(js|mjs|css|html|json)$/.test(e.name)) out.push(f); } return out; };
+  const h = crypto.createHash("sha256"); let n = 0;
+  for (const f of [...walk(PUBLIC), ...walk(path.join(ROOT, "server"))].sort()) { h.update(path.relative(ROOT, f)); h.update(fs.readFileSync(f)); n++; }
+  const frozen = FROZEN.map((f) => { let same = false; try { same = Buffer.compare(fs.readFileSync(path.join(PUBLIC, "js", "shared", f)), fs.readFileSync(path.join(ROOT, "tests", "fixtures", "baseline-engine", f))) === 0; } catch { /* a missing file counts as not identical */ } return { file: f, identical: same }; });
+  let proofOut = { present: false };
+  try { const pr = JSON.parse(fs.readFileSync(path.join(PUBLIC, "proof.json"), "utf8")); proofOut = { present: true, generated: pr.generated, suites: pr.suites.length, passed: pr.suites.filter((x) => x.ok).length, mode: pr.mode }; } catch { /* no proof file */ }
+  const body = { ok: true, build: { hash: h.digest("hex").slice(0, 12), files: n, version: VERSION, startedAt: started }, frozen: { match: frozen.every((x) => x.identical), files: frozen }, features: { secure: SECURE, mentor: TRY_ON, thirdPartyVoice: THIRD_PARTY_VOICE, killed: [...KILL].sort() }, proof: proofOut, serverNow: Date.now() };
+  preflightCache = { at: Date.now(), body };
+  return body;
+}
+
 // ---------- router ----------
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
@@ -439,6 +480,7 @@ async function handle(req, res) {
       // Writes are accepted only from our own pages (or non-browser tools like curl), never cross-site.
       if ((req.method === "POST" || req.method === "DELETE") && !sameOrigin(req)) return sendJson(res, 403, { error: "cross-site request refused" });
       if (SECURE && (await secureRoute(req, res, p, ip))) return;
+      if (req.method === "GET" && p === "/api/preflight") return sendJson(res, 200, preflightBody());
       if (req.method === "GET" && p === "/api/config")
         return sendJson(res, 200, {
           mode: SECURE ? "secure" : "legacy", mentor: TRY_ON, thirdPartyVoice: THIRD_PARTY_VOICE && sarvam.keyStatus() === "set",

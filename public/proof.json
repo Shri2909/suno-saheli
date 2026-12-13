@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12T21:01:45.759Z",
+ "generated": "2026-12-13T02:01:57.687Z",
  "node": "v26.13.1",
  "mode": "full",
  "command": "node tools/build-proof.mjs --full",
@@ -343,61 +343,61 @@
    "name": "npm test (unit, golden, fuzz, static, smoke)",
    "ok": true,
    "summary": "PASS — 68 checks passed, 0 failed",
-   "ms": 285
+   "ms": 301
   },
   {
    "name": "adversarial (92 simulated cases)",
    "ok": true,
    "summary": "PASS — 9 adversarial checks passed, 0 failed",
-   "ms": 80
+   "ms": 79
   },
   {
    "name": "raise-only (lexicon additions cannot lower a result)",
    "ok": true,
    "summary": "PASS — 9 raise-only checks passed, 0 failed",
-   "ms": 6647
+   "ms": 7606
   },
   {
    "name": "impact simulator",
    "ok": true,
    "summary": "PASS — 6 impact-simulator checks passed, 0 failed",
-   "ms": 771
+   "ms": 821
   },
   {
    "name": "client outbox",
    "ok": true,
    "summary": "PASS — 29 store checks passed, 0 failed",
-   "ms": 24
+   "ms": 26
   },
   {
    "name": "status board",
    "ok": true,
    "summary": "PASS — 18 status checks passed, 0 failed",
-   "ms": 27
+   "ms": 21
   },
   {
    "name": "contract",
    "ok": true,
    "summary": "PASS — 42 contract checks passed, 0 failed",
-   "ms": 31
+   "ms": 30
   },
   {
    "name": "wording (no false or overreaching claims)",
    "ok": true,
-   "summary": "PASS — 0 banned phrases in 61 files; self-test 14 cases ok",
-   "ms": 50
+   "summary": "PASS — 0 banned phrases in 74 files; self-test 14 cases ok",
+   "ms": 59
   },
   {
    "name": "read-back of life-critical words",
    "ok": true,
    "summary": "PASS — 19 read-back checks passed, 0 failed",
-   "ms": 57
+   "ms": 71
   },
   {
    "name": "recordings intake (consent gate)",
    "ok": true,
    "summary": "PASS — 10 intake checks passed, 0 failed",
-   "ms": 179
+   "ms": 188
   },
   {
    "name": "case slip (no promise, no surname)",
@@ -409,64 +409,64 @@
    "name": "close guard (a negated \"reached\" cannot close a case)",
    "ok": true,
    "summary": "PASS — 35 close-guard checks passed, 0 failed",
-   "ms": 48
+   "ms": 59
   },
   {
    "name": "deployment config (locked judge override)",
    "ok": true,
    "summary": "PASS — 8 deploy-config checks passed, 0 failed",
-   "ms": 82
+   "ms": 118
   },
   {
    "name": "judge build launcher (product mode, fresh data)",
    "ok": true,
    "summary": "PASS — 15 passed, 0 failed",
-   "ms": 639
+   "ms": 759
   },
   {
    "name": "auth (login, pairing, scoped data)",
    "ok": true,
    "summary": "PASS — 66 auth checks passed, 0 failed",
-   "ms": 10172
+   "ms": 10132
   },
   {
    "name": "auth attack regressions",
    "ok": true,
    "summary": "PASS — 57 adversarial auth checks passed, 0 failed",
-   "ms": 20493
+   "ms": 20519
   },
   {
    "name": "two-browser journey (13 steps)",
    "ok": true,
    "summary": "PASS — 111 passed, 0 failed",
-   "ms": 215373
+   "ms": 180397
   },
   {
    "name": "zero-reading audit (360x640)",
    "ok": true,
    "summary": "PASS — 12 passed, 0 failed",
-   "ms": 3762
+   "ms": 3767
   },
   {
    "name": "Safety Bench page",
-   "ok": true,
-   "summary": "PASS — 22 passed, 0 failed",
-   "ms": 3502
+   "ok": false,
+   "summary": "FAIL — 21 passed, 1 failed",
+   "ms": 3515
   },
   {
    "name": "ASHA page: own palette, short list (360x640)",
    "ok": true,
    "summary": "PASS — 13 passed, 0 failed",
-   "ms": 3488
+   "ms": 3494
   },
   {
    "name": "pinned end-to-end browser test",
    "ok": true,
    "summary": "PASS — 25 passed, 0 failed",
-   "ms": 93551
+   "ms": 58870
   }
  ],
- "allSuitesPass": true,
+ "allSuitesPass": false,
  "failureCounts": {
   "critical": 5,
   "high": 25,

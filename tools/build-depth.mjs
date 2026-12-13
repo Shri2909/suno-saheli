@@ -370,6 +370,71 @@ const evidence = {
 evidence.headline = `${evidence.counts.realUsers} real users, ${evidence.counts.ashaInterviews} ASHA interviews`;
 evidence.purpose = "These templates exist so that real sessions, clinician reviews, native-speaker checks and consented phrases can be logged the moment they happen. This meter reads them; it never invents a row.";
 
+// ---------------------------------------------------------------- A1 "Ours vs borrowed" (playbook 1.2.26: expose the knowledge library "so people understand what mental models are being used")
+// Plain sentences only: no figure appears here, so nothing needs a number source. Each line points to a file that exists (checked by srcs()).
+const ownership = {
+  line: "Ours: the rules that decide RED, YELLOW and GREEN, the phrase matcher, the close guard, the read-back, the outbox, the consent gate and this page. Borrowed: the browser's speech recogniser, synthetic Hindi voices and a few team-made role-play recordings.",
+  links: [["/safety", "Safety Bench: try to break it"], ["/depth", "Depth: every part with its test"]],
+  ours: [
+    claim("Triage rules (plain code, no AI model): RED, YELLOW, GREEN, with GREEN reachable by one designed path only.", "V", ["F:public/js/shared/triage.js"]),
+    claim("Phrase matcher and the closed phrase list in Hindi, Hinglish and dialect spellings (team-written, not native-speaker tested).", "V", ["F:public/js/shared/nlu.js"]),
+    claim("Close guard and facility rule: a case closes only after the ASHA reads back a named facility.", "V", ["F:public/js/shared/caselogic.js"]),
+    claim("Outbox: a report waits on the phone until the server confirms it.", "V", ["F:public/js/store.js"]),
+    claim("Sandbox, consent gate and the Safety Bench that runs the same rules in your browser.", "V", ["F:public/js/pages/safety.js"]),
+  ],
+  borrowed: [
+    claim("Speech to text: the browser's own recogniser (in Chrome the audio goes to Google). We do not train or host a speech model.", "V", ["F:public/js/voice/stt.js"]),
+    claim("Prompt voices: synthetic Hindi clips rendered once with a public text-to-speech library, plus the browser's own voice as a fallback.", "V", ["F:tools/render_prompts.py"]),
+    claim("The ASHA clip in the demo is a role-play recording by the team, not a real ASHA.", "V", ["F:public/audio/ASHA_REKHA_MSG.mp3"]),
+  ],
+  quotes: { library: "Playbook 1.2.26: exposing the knowledge library \"so people understand what mental models are being used\"" },
+};
+
+// ---------------------------------------------------------------- D1 user card + D3 Wispr's four questions + Proven -> Better -> New
+// Quotes are copied from round3/research/01_playbook_insights.md lines 56 (1.2.12) and 52 (1.2.8) and CHECKED against that file here: the build fails if a quote is not in it.
+const PB = fs.readFileSync(path.join(REPO, "round3", "research", "01_playbook_insights.md"), "utf8");
+const pbq = (q) => { if (!PB.includes(q)) die(`playbook quote not found in 01_playbook_insights.md: ${q.slice(0, 70)}`); return q; };
+const PBL = (re) => PB.split("\n").findIndex((l) => re.test(l)) + 1;
+const userCard = {
+  who: "Sunita, eight months pregnant in a village near Gaya (a fictional character), her family who decide, and Rekha didi, her ASHA. No real user has used this.",
+  rows: [
+    { counter: "Reaching care is its own delay: in one Patna hospital study reaching the facility was a bigger delay than deciding.", answer: claim("A voice cannot supply a vehicle. So the loop ends only when the ASHA confirms arrival at a named facility, and money, vehicle and nobody-at-home are recorded as barriers for her. We measure by reaching care, never by listens. HYPOTHESIS: untested with real families.", "U", ["R1-009"]) },
+    { counter: "Voice-only information has a weak record: a large voice-message trial found no significant effect on its main outcome, and an ASHA app used on most days did not change institutional delivery.", answer: claim("The family step must end in a decision (a yes or no tile) and the ASHA's case stays open until care is reached. It is a design response, not evidence that it works. HYPOTHESIS to validate.", "U", ["R2-003", "R1-030"]) },
+    { counter: "Two recent pilots in Madhya Pradesh already send AI-call danger alerts to ASHAs and ANMs.", answer: claim("We do not say nobody does this. Our three differences (mother starts it, a family-voice step, closure only on a named facility) are hypotheses; the pilots are reported by news sources only.", "U", ["R2-011", "R2-012"]) },
+    { counter: "The ASHA is overloaded and avoided audio for critical questions in one voice-bot study.", answer: claim("The ASHA page is a short list of cards with tiles; closing uses tiles and a spoken read-back, not free speech. It must replace work, not add it: not yet tested with an ASHA.", "U", ["R1-033", "R1-016"]) },
+    { counter: "Icons beat speech for first-time low-literacy users in an older study (with a human acting as the recogniser).", answer: claim("So it is voice plus tiles on every screen, never voice alone. Many women in Bihar cannot read, which is why it is not text.", "V", ["R2-031", "R1-004", "R1-005"]) },
+  ],
+};
+const fourQuestions = {
+  quotes: { text: pbq("**Wispr's four questions** for the hackathon: (1) what problem and for whom is it particularly painful; (2) how frequent and how many people (balance severity against frequency and scale); (3) why now and why voice (\"dropping cost of AI inference is a good why-now, but not the best why-now\"); (4) alternatives (\"Often your best ideas come from seeing people struggle with an alternative\").") },
+  id: "1.2.12", line: PBL(/^\| 1\.2\.12 /),
+  items: [
+    { q: "What problem, and for whom is it particularly painful?", a: claim("A pregnant woman with a danger sign at night, who may not read, may not hold the phone and may not decide. The delay is deciding and reaching care; the ASHA often never learns why she did not go.", "V", ["R1-004", "R1-005", "R1-009"]) },
+    { q: "How frequent, and how many people?", a: claim("Frequency of a danger sign for one woman is low; the scale argument is the number of births per ASHA in Bihar. The chain, with sources, is in section 3 of this page. No mother is enrolled today.", "E", ["R1-003", "R1-013", "R1-014"]) },
+    { q: "Why now, and why voice?", a: claim("Why voice: many women cannot read a text, and voice with picture tiles beats either alone. Why now: we do not claim cheaper speech recognition is our best why-now; ours is unproven.", "U", ["R2-031", "R1-004"]) },
+    { q: "What are the alternatives?", a: claim("A phone call to the ASHA, a text or chat message, a recorded voice-message programme, and the two 2026 AI-call pilots. We have not yet watched real people struggle with any of them.", "U", ["R2-003", "R2-011", "R2-012"]) },
+  ],
+};
+const provenBetterNew = {
+  quotes: { text: pbq("**Proven -> Better -> New** (Mark Pincus): proven = the jugaad people already use; better = same job with less time/energy/money; new = take customers to something new.") },
+  id: "1.2.8", line: PBL(/^\| 1\.2\.8 /),
+  items: [
+    { k: "Proven (the jugaad people already use)", a: claim("A woman or her family phones the ASHA, or calls 102, and the ASHA decides what to do. We keep both: 102 is one tap, the ASHA stays the human in charge.", "U", ["R1-016"]) },
+    { k: "Better (same job with less time, energy or money)", a: claim("She speaks or taps once; the ASHA sees a ranked case and a case slip instead of a phone chase. HYPOTHESIS: it saves the ASHA time; not measured with any ASHA.", "U", ["R1-016", "R1-033"]) },
+    { k: "New (take customers to something new)", a: claim("The 'Do Awaazein' step: the family hears the ASHA's own recorded voice and answers, and the case closes only on arrival at a named facility. HYPOTHESIS: a different kind of voice step from a voice-only broadcast.", "U", ["R2-003"]) },
+  ],
+};
+
+// ---------------------------------------------------------------- D2 regression ledger: defects found by our own drives, each with the test that now pins it (pointers resolved, never typed)
+// Status "fixed" only where a test in the repo fails without the fix (lane L mutation runs are in docs/BUILD_LOG.md and round3/_lane_reports/L.md). K03 is shown OPEN: it is not claimed.
+const regressions = [
+  claim("L07: a typed or chip phrase was not shown back to the mother, so she could not tell it was received. Now shown on screen.", "V", ["F:docs/BUILD_LOG.md"], { id: "L07", status: "fixed", test: ptr("tests/campaign/offscript.mjs", 'A\\("L07"', "campaign case L07 (a campaign check, not part of npm test)") }),
+  claim("N03: a refused close (for example 'pahunch gayi nahi', or 'private' as the facility) vanished silently. Now the ASHA sees 'NOT closed' and the card says the case is still open; nothing is written.", "V", ["F:docs/BUILD_LOG.md"], { id: "N03", status: "fixed", test: ptr("tests/extra/demoloop.mjs", "केस बंद नहीं हुआ", "demoloop: refused close says NOT closed") }),
+  claim("family_step_failed: the shared role-play clip had a label where a URL was expected, so the family step failed in every sandbox. Now the clip URL is checked and the failure is recorded only when playback failed.", "V", ["F:docs/BUILD_LOG.md"], { id: "family_step_failed", status: "fixed", test: ptr("tests/extra/demoloop.mjs", "NO family_step_failed", "demoloop: asha_clip_played and no family_step_failed") }),
+  claim("Pair dead end: in a demo sandbox the ASHA page showed a Pair button that led nowhere. Now it says the mother is linked to this demo.", "V", ["F:docs/BUILD_LOG.md"], { id: "Pair dead end", status: "fixed", test: ptr("tests/extra/demoloop.mjs", "Linked to this demo", "demoloop: no pair button in a sandbox") }),
+  claim("K03: a flooded sandbox shows the mother no line that her report was not saved. Listed as OPEN in docs/BUILD_LOG.md when this page was built; not claimed fixed.", "U", ["F:docs/BUILD_LOG.md"], { id: "K03", status: "open", test: ptr("tests/campaign/offscript.mjs", 'A\\("K03"', "campaign case K03") }),
+];
+
 // ---------------------------------------------------------------- assemble
 const depth = {
   generated: new Date().toISOString(),
@@ -380,6 +445,7 @@ const depth = {
     progress: "1.2.23: \"Showcase your thoughtfulness, your progress.\"",
     library: "1.2.26: exposing the knowledge library \"so people understand what mental models are being used\"",
   },
+  ownership, regressions, userCard, fourQuestions, provenBetterNew,
   ledger, thesisPointer: thesisPtr, thesis: thesisOut, dayTest: DAYTEST,
   market, cost, competitors, differences, dug, first10,
   progress, progressTests, progressNumbers,

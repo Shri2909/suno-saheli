@@ -21,3 +21,5 @@ services:
         value: "1"
       - key: SS_TRY_PER_IP
         value: "60"   # a venue may sit behind one address; 60 sandbox starts per 10 minutes per address
+      - key: SS_SANDBOX_PER_IP
+        value: "10"   # B1: live sandboxes one address may hold before its OWN oldest is retired (server default is also 10; set here so the limit is visible)
