@@ -85,9 +85,11 @@ async function runFamilyInner({ caseId, signSlot, cfg, session, save, addr: know
   let cut = false, pre = null, armed = false;
   ui.tiles(FAM_TILES);
   ui.newQuestion();   // a key held from the greeting / who-question is NOT this answer (verifier X, MEDIUM-2: a stray key recorded family_yes before the family heard the danger)
-  const early = ui.input(["tile", "key"]);
+  let early = ui.input(["tile", "key"]);
+  // a tap before the danger line has started is dropped (never an answer: verifier X MEDIUM-2) and the listener is re-armed for the next one
+  const earlyAnswer = async () => { for (;;) { const e = await early.promise; if (e.kind === "cancelled") return new Promise(() => {}); if (armed) return e; early = ui.input(["tile", "key"]); } };
   const narrate = narration();
-  const won = await Promise.race([early.promise.then((e) => (e.kind === "cancelled" || !armed ? new Promise(() => {}) : e)), narrate.then(() => null)]);   // armed: a tap before the danger line has started is ignored, never an answer (verifier X MEDIUM-2)
+  const won = await Promise.race([earlyAnswer(), narrate.then(() => null)]);
   if (won) { cut = true; pre = { via: won.kind, value: won.value }; engine.stop(); await narrate; } else early.cancel();
   return questions(pre);
 
