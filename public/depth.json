@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T05:20:37.573Z",
+ "generated": "2026-12-13T05:47:15.940Z",
  "generator": "node tools/build-depth.mjs",
  "label": "Every figure on /depth is tagged [V] verified in a fetched source or a command run, [S] simulated, [U] unverified or a hypothesis, [E] our own arithmetic or estimate, with an R-ID or a file. Not clinical validation. 0 real users.",
  "proofGenerated": "2026-12-13T05:20:37.463Z",
@@ -2698,6 +2698,20 @@
    "src": [
     "F:docs/BUILD_LOG.md"
    ]
+  },
+  {
+   "title": "2026-12-13 11:10 IST — M2 merge (Orchestrator)",
+   "added": "Lane M2: pairing keypad with digit read-back (pairkeypad 54), W1 recordings (recordings 24; ROLE_SUNITA hook \"Hear Sunita\" labelled role-play), S2 client pre-warm + sound check + silent-line note (soundcheck 32), B3 K03 NOT REPRODUCED (clean scratch run PASS; ...",
+   "pointer": {
+    "file": "docs/BUILD_LOG.md",
+    "line": 212,
+    "find": "^## 2026-12-13 11:10 IST — M2 merge \\(Orchestrator\\)",
+    "label": "BUILD_LOG entry"
+   },
+   "tag": "V",
+   "src": [
+    "F:docs/BUILD_LOG.md"
+   ]
   }
  ],
  "progressTests": [
@@ -3477,6 +3491,12 @@
    "file": "docs/BUILD_LOG.md",
    "line": 209,
    "find": "^## 2026-12-13 10:40 IST — N03 fixed \\(Orchestrator, round\\.js\\)",
+   "label": "BUILD_LOG entry"
+  },
+  {
+   "file": "docs/BUILD_LOG.md",
+   "line": 212,
+   "find": "^## 2026-12-13 11:10 IST — M2 merge \\(Orchestrator\\)",
    "label": "BUILD_LOG entry"
   },
   {

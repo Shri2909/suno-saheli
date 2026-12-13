@@ -25,7 +25,7 @@ try {
 
   const dp = await rig.openTab(`${rig.base}/depth`, { w: 1000, h: 900, mobile: false });
   ok(await dp.waitFor(`!!document.getElementById("ownership") && !!document.getElementById("usercards")`, 20000), "/depth shows ownership and the cards");
-  ok(await dp.js(`[...document.querySelectorAll("section.d-sec")].map((s) => s.id).join() === "ledger,userworld,market,edge,progress,evidence,roadmap,trace,wont"`), "the nine pinned section ids are unchanged");
+  ok(await dp.waitFor(`[...document.querySelectorAll("section.d-sec")].map((s) => s.id).join() === "ledger,userworld,market,edge,progress,evidence,roadmap,trace,wont"`, 15000), "the nine pinned section ids are unchanged (waits for the page to finish rendering, same assertion)");
   ok(await dp.js(`(() => { const o = document.getElementById("ownership"), s = document.getElementById("ledger"); return !!(o.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "ownership comes above the sections");
   for (const id of ["usercard", "fourq", "pbn"]) { ok(await dp.js(`!!document.getElementById("${id}")`), `details present: ${id}`); await dp.js(`document.getElementById("${id}").open = true; true`); }
   const uc = await dp.js(`document.getElementById("usercard").innerText`);

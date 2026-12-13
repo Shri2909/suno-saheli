@@ -213,3 +213,6 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 - Lane M2: pairing keypad with digit read-back (pairkeypad 54), W1 recordings (recordings 24; ROLE_SUNITA hook "Hear Sunita" labelled role-play), S2 client pre-warm + sound check + silent-line note (soundcheck 32), B3 K03 NOT REPRODUCED (clean scratch run PASS; earlier red was a fixed-port clash EADDRINUSE 3995 with another lane's campaign).
 - trip.mjs updated: waits for "Step 2" (danger line started) before the family tap, because early taps are intentionally ignored until then. Assertions otherwise unchanged; 23 pass.
 - build-proof --full 21/21 suites, depth 50. Gates: npm test 68, e2e 25, frozen 5/5.
+
+## 2026-12-13 11:25 IST — final merge verify (Orchestrator)
+- Full verify v8_m2_verify.log: 58 of 60; red: depth (depth.json stale after the last proof build) and pagescards (the /depth section-id check ran before the page finished rendering: race; now waits for the same condition, assertion unchanged). After build-depth: depth 50, pagescards 28, npm test 68, e2e 25, frozen 5/5.
