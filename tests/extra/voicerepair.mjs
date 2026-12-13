@@ -71,6 +71,16 @@ for (let i = 0; i < 4000; i++) {
 }
 ok(bad === 0, `A29 property sweep (${n} turns): a yes-word with a no-word is always CONTRADICTION with no answer taken`, `bad=${bad}`);
 
+// A30 (independent verifier X, 2026-12-13, HIGH-1): a spoken danger SIGN beside a yes-word and a negation must be KEPT (raise-only), never dropped to a re-ask.
+{
+  const SIGNS = ["haan saans nahi aa rahi", "haan bacha hil nahi raha", "haan baby nahi hil raha", "haan khoon aa raha hai lekin hospital nahi jaana", "haan khoon aa raha hai par ghar mein koi nahi", "haan, khoon aa raha hai, rukta nahi", "haan fits aaye the abhi nahi", "saans nahi aa rahi", "bacha nahi hil raha"];
+  let lost = 0; const which = [];
+  for (const t of SIGNS) { const a = V.assess({ grammar: "G_GROUP", text: t, confidence: 0.9 }); if (a.intent !== "SIGN" || a.suppress) { lost++; which.push(t); } }
+  ok(lost === 0, "A30 RAISE-ONLY: a danger sign with 'haan' and a negation is kept as SIGN, never suppressed", which.join(" | "));
+  const bare = V.assess({ grammar: "G_YN", text: "haan nahi", confidence: 0.9 });
+  ok(bare.kind === "CONTRADICTION" && bare.intent === null, "A31 a bare 'haan nahi' is still a CONTRADICTION (nothing taken)");
+}
+
 // ------------------------------------------------------------------ Part B
 console.log("B: the real engine.ask with a fake recogniser (headless Chrome)");
 const REC = `try { document.addEventListener("DOMContentLoaded", () => { const el = document.getElementById("line-hi"); window.__lines = []; if (!el) return; new MutationObserver(() => window.__lines.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); }); } catch (e) {}`;

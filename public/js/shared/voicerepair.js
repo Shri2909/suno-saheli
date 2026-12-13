@@ -126,7 +126,8 @@ export function assess(sig = {}) {
   if (grammar && CONTRA_GRAMMARS.has(grammar) && intent !== "REPEAT" && intent !== "STOP") {
     const { pos, neg } = polarity(grammar, text);
     // both a yes-word and a no-word: neither is taken. (On the family and close grammars a NO or an objection already wins safely, so only a YES is thrown away.)
-    if (pos && neg && (DANGER_GRAMMARS.has(grammar) || grammar === "G_CONSENT" || POSITIVE.has(intent))) return done("CONTRADICTION", { suppress: !!intent });
+    // RAISE-ONLY: a matched danger SIGN is never thrown away. "haan, saans nahi aa rahi" has a "nahi" because the sign is itself a negation ("not breathing"); dropping it could lower RED to YELLOW.
+    if (pos && neg && intent !== "SIGN" && (DANGER_GRAMMARS.has(grammar) || grammar === "G_CONSENT" || POSITIVE.has(intent))) return done("CONTRADICTION", { suppress: !!intent });
     // a YES that rests on no yes-word at all, beside a clear no-word ("nahin hai kuch" read as YES by the last word): not taken either
     if (neg && POSITIVE.has(intent)) return done("CONTRADICTION", { suppress: true });
   }

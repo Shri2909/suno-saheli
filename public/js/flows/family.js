@@ -82,11 +82,12 @@ async function runFamilyInner({ caseId, signSlot, cfg, session, save, addr: know
 
   async function afterAddress() {
   // S1: the answers are on screen from the first word of the narration; a tap or key during it IS the answer (the narration stops, nothing else is skipped but the rest of the narration)
-  let cut = false, pre = null;
+  let cut = false, pre = null, armed = false;
   ui.tiles(FAM_TILES);
+  ui.newQuestion();   // a key held from the greeting / who-question is NOT this answer (verifier X, MEDIUM-2: a stray key recorded family_yes before the family heard the danger)
   const early = ui.input(["tile", "key"]);
   const narrate = narration();
-  const won = await Promise.race([early.promise.then((e) => (e.kind === "cancelled" ? new Promise(() => {}) : e)), narrate.then(() => null)]);
+  const won = await Promise.race([early.promise.then((e) => (e.kind === "cancelled" || !armed ? new Promise(() => {}) : e)), narrate.then(() => null)]);   // armed: a tap before the danger line has started is ignored, never an answer (verifier X MEDIUM-2)
   if (won) { cut = true; pre = { via: won.kind, value: won.value }; engine.stop(); await narrate; } else early.cancel();
   return questions(pre);
 
@@ -97,6 +98,7 @@ async function runFamilyInner({ caseId, signSlot, cfg, session, save, addr: know
   if (cut) return;
   // 2) the danger, in the Mamta card's words
   strip(2);
+  armed = true;   // from here a tap or key may answer: the family is hearing what is wrong
   await engine.say("F_DANGER", { sign: signSlot }, { speaker: "family" });
   if (cut) return;
 
