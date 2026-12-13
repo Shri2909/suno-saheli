@@ -1,0 +1,236 @@
+/* Suno Saheli: UI ELEVATION LAYER (DRAFT visuals, additive only).
+   Load LAST (after app.css, product.css, calm.css). No DOM, no JS, no test-pinned text changes.
+   Rules it keeps: verdict colours and the RED/YELLOW/GREEN full-bleed surfaces are NOT touched; the family dark surface is not touched;
+   nothing is hidden or removed; every animation sits behind the global prefers-reduced-motion kill in app.css; no inline style, no dial links, same-origin urls only.
+   Integration (one owner, after the build lanes are idle): copy assets/ui-*.svg to public/icons/, copy this file to public/css/elevate.css, add one <link> after calm.css in public/index.html (and /asha, /try). */
+
+:root {
+  --ui-saheli: url("/icons/ui-saheli.svg");
+  --ui-dawn: url("/icons/ui-dawn.svg");
+  --ui-marigold: #F2A93B; --ui-marigold-hi: #FFC25A;
+  --ui-glass: rgb(255 255 255 / 74%);
+  --ui-edge: rgb(31 39 102 / 9%);
+  --ui-lift: 0 1px 1px rgb(31 39 102 / 6%), 0 10px 26px -10px rgb(31 39 102 / 22%);
+  --ui-lift-hi: 0 2px 2px rgb(31 39 102 / 8%), 0 16px 34px -10px rgb(31 39 102 / 32%);
+  --ui-r: 20px;
+}
+
+/* ---------- 1. atmosphere: a pre-dawn village behind the home screen (verdict surfaces keep their flat colour) ---------- */
+body[data-screen="home"][data-simple="1"], body[data-screen="boot"][data-simple="1"] {
+  background: var(--ui-dawn) center top / 100% auto no-repeat, var(--bg);
+}
+@media (min-width: 900px) {
+  body[data-screen="home"][data-simple="1"], body[data-screen="boot"][data-simple="1"] { background-size: min(100%, 1400px) auto; background-position: center top; }
+}
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+/* ---------- 2. header: brand with weight, a clearer emergency pill, glass gear ---------- */
+.c-brand__hi { letter-spacing: -.01em; }
+.c-brand__en { letter-spacing: .14em; font-size: .7rem; font-weight: 700; }
+.c-pill102 { box-shadow: 0 0 0 3px rgb(198 40 40 / 18%), var(--shadow-1); letter-spacing: .02em; }
+.c-menubtn { background: var(--ui-glass); backdrop-filter: blur(8px); box-shadow: var(--ui-lift); transition: transform .2s var(--ease), box-shadow .2s; }
+.c-menubtn:hover { transform: rotate(30deg); box-shadow: var(--ui-lift-hi); }
+.c-ear { box-shadow: var(--ui-lift); }
+
+/* ---------- 3. Saheli's line: a card with her badge, only on the quiet screens ---------- */
+body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-say {
+  position: relative; margin-top: 26px; padding: 40px 20px 16px; width: 100%; border-radius: 26px;
+  background: var(--ui-glass);
+  border: 1px solid #fff; box-shadow: var(--ui-lift); backdrop-filter: blur(8px);
+}
+body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-say::before {
+  content: ""; position: absolute; top: -26px; left: 50%; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%;
+  background: var(--ui-saheli) center / cover no-repeat; box-shadow: 0 6px 16px -4px rgb(31 39 102 / 45%);
+}
+@media (max-height: 720px) {
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-say { margin-top: 0; padding: 12px 16px; }
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-say::before { display: none; }
+}
+.c-say__hi { text-wrap: balance; letter-spacing: -.005em; }
+.c-say__en { text-wrap: balance; }
+
+/* ---------- 4. the orb: glass depth, a soft invitation ripple when idle, the level ring and the green "your turn" are kept ---------- */
+.c-orb {
+  box-shadow: 0 22px 44px -14px rgb(31 39 102 / 60%), inset 0 -12px 26px rgb(0 0 0 / 22%), inset 0 10px 20px rgb(255 255 255 / 20%), 0 0 0 10px var(--neel-100), 0 0 0 11px rgb(57 73 171 / 20%);
+}
+.c-orb::before { content: ""; position: absolute; top: 7%; left: 16%; width: 50%; height: 28%; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, rgb(255 255 255 / 42%), rgb(255 255 255 / 0%) 70%); pointer-events: none; }
+.c-orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--neel-300); opacity: 0; pointer-events: none; }
+.c-orb[data-state="idle"]::after { animation: ui-ripple 3.4s ease-out infinite; }
+.c-orb[data-state="listening"]::after { border-color: #A5D6A7; animation: ui-ripple 1.3s ease-out infinite; }
+@keyframes ui-ripple { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.55); opacity: 0; } }
+.c-orb__label { text-wrap: balance; text-align: center; }
+
+/* ---------- 5. tiles and chips: tactile cards, the icon in its own well; go/stop keep their border colours ---------- */
+.c-tile { border-radius: var(--ui-r); background: linear-gradient(180deg, #fff, var(--kora-50)); box-shadow: var(--ui-lift); }
+.c-tile:not(.c-tile--go):not(.c-tile--stop) { border-color: var(--neel-100); }
+.c-tile:hover { box-shadow: var(--ui-lift-hi); }
+.c-tile--go { background: linear-gradient(180deg, #fff, var(--green-50)); }
+.c-tile--stop { background: linear-gradient(180deg, #fff, var(--red-50)); }
+.c-tile__icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 2px; border-radius: 16px; background: var(--neel-50); font-size: 1.7rem; }
+.c-tile--go .c-tile__icon { background: var(--green-50); }
+.c-tile--stop .c-tile__icon { background: var(--red-50); }
+.c-tile.is-picked { box-shadow: 0 0 0 4px var(--neel-300), var(--ui-lift); }
+.c-chip { box-shadow: var(--shadow-1); transition: transform .15s var(--ease), border-color .15s, background-color .15s; }
+.c-chip--try:hover { transform: translateY(-1px); }
+.c-tiles__how { color: var(--neel-700); letter-spacing: .01em; }
+
+/* ---------- 6. buttons: one confident primary, softer ghosts ---------- */
+.c-btn { border-radius: 18px; }
+.c-btn--primary { background: linear-gradient(180deg, var(--neel-600), var(--neel-700)); box-shadow: 0 10px 22px -10px rgb(31 39 102 / 70%); }
+.c-btn--primary:hover { background: linear-gradient(180deg, var(--neel-700), var(--neel-900)); }
+.c-btn--ghost { background: rgb(255 255 255 / 80%); }
+.c-btn--demo { background: linear-gradient(180deg, #fff, var(--neel-50)); }
+.c-cantspeak { text-underline-offset: 4px; }
+
+/* ---------- 7. role tabs and the five-step rail: connected, calmer ---------- */
+.c-role { border-radius: 18px; backdrop-filter: blur(6px); }
+.c-role__pic { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgb(31 39 102 / 20%); }
+.c-loop__ic { width: 38px; height: 38px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%); }
+.c-loop__n:not(:last-child)::after {
+  content: ""; right: auto; left: calc(50% + 24px); width: calc(100% - 48px + 4px); top: 18px; height: 3px; border-radius: 2px; background: currentColor; opacity: .22;
+}
+.c-loop__n.is-done:not(:last-child)::after { background: var(--green-600); opacity: .9; }
+.c-loop__hi { letter-spacing: .01em; }
+.c-status { backdrop-filter: blur(6px); }
+
+/* phones: role tabs stack picture over label so "होने वाली माँ" is not squeezed into three lines */
+@media (max-width: 600px) {
+  body[data-simple="1"] .c-role { grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center; text-align: center; padding: 6px 4px 6px; row-gap: 2px; }
+  body[data-simple="1"] .c-role__pic { grid-row: auto; width: 34px; height: 34px; }
+  body[data-simple="1"] .c-role__hi { font-size: .82rem; line-height: 1.2; }
+}
+
+/* ---------- 8. the result card: one strong top edge per level, bigger meter ---------- */
+.c-result { border-radius: 22px; border-top: 6px solid var(--ink-200); }
+.c-result[data-level="RED"] { border-top-color: var(--red-600); }
+.c-result[data-level="YELLOW"] { border-top-color: var(--yellow-400); }
+.c-result[data-level="GREEN"] { border-top-color: var(--green-600); }
+.c-result__seg { border-radius: 14px; font-size: .9rem; }
+.c-result__seg b { font-size: .95rem; }
+.c-why { backdrop-filter: blur(6px); }
+.c-why > summary { letter-spacing: .01em; }
+
+/* ---------- 9. the status board (what happened to my report): a quiet timeline ---------- */
+.c-sb__step { border-radius: 16px; border-width: 2px; box-shadow: var(--shadow-1); transition: border-color .3s, background-color .3s, transform .3s var(--ease); }
+.c-sb__step.is-on { transform: translateX(2px); box-shadow: 0 0 0 4px rgb(46 58 140 / 12%), var(--shadow-1); }
+.c-sb__mark { font-size: 22px; }
+
+/* ---------- 10. overlays: warmer intro, a primary button that can be SEEN on the dark card ---------- */
+.c-intro { backdrop-filter: blur(6px); }
+.c-intro__card { box-shadow: 0 30px 80px -20px rgb(0 0 0 / 70%), 0 0 0 1px rgb(255 255 255 / 10%); }
+.c-intro__h b, .c-impact__facts b { color: #FFD180; }
+.c-intro__insight b { color: var(--ui-marigold-hi); }
+.c-intro .c-btn--primary {
+  background: linear-gradient(180deg, var(--ui-marigold-hi), var(--ui-marigold)); color: #2A0E0E; border-color: #FFD98F;
+  box-shadow: 0 14px 30px -12px rgb(242 169 59 / 70%);
+}
+.c-intro .c-btn--primary:hover { background: linear-gradient(180deg, #FFD07F, #F5B04C); }
+.c-menu { background: rgb(255 255 255 / 94%); backdrop-filter: blur(14px); border-radius: 26px; }
+.c-scn { border-radius: 16px; transition: transform .15s var(--ease), border-color .15s, background-color .15s; }
+.c-scn:hover { transform: translateY(-1px); }
+.c-toast { border-radius: 999px; backdrop-filter: blur(8px); }
+.c-caption { border-radius: 18px; backdrop-filter: blur(8px); }
+.c-soundcheck { border-radius: 24px; border-width: 2px; }
+.c-karaoke { border-radius: 16px; }
+
+/* ---------- 11. the ASHA page: cards that read like a worklist ---------- */
+.c-card { border-radius: 20px; transition: transform .2s var(--ease), box-shadow .2s; box-shadow: var(--ui-lift); }
+.c-card:hover { transform: translateY(-1px); box-shadow: var(--ui-lift-hi); }
+.c-card[data-level="RED"]:not([data-status="reached"]) { background: linear-gradient(90deg, var(--red-50), #fff 38%); }
+.c-card[data-level="YELLOW"]:not([data-status="reached"]) { background: linear-gradient(90deg, var(--yellow-50), #fff 38%); }
+.c-card__title { letter-spacing: -.005em; }
+.c-card__level { letter-spacing: .06em; }
+.c-badge { font-weight: 600; }
+.c-kpi { border-radius: 18px; border-top: 4px solid var(--neel-300); box-shadow: var(--ui-lift); }
+.c-kpi--red { border-top-color: var(--red-600); }
+.c-kpi--esc { border-top-color: var(--red-800); }
+.c-kpi--ok { border-top-color: var(--green-600); }
+.c-kpi__n { letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.c-ribbon { border-radius: 16px; }
+.c-panel, .c-mothers { border-radius: 20px; box-shadow: var(--ui-lift); }
+.c-waiting { border-radius: 18px; }
+.c-clock, .c-stat { box-shadow: var(--shadow-1); }
+
+/* ---------- 12. forms and focus ---------- */
+.c-typed__input { border-radius: 14px; border-width: 2px; border-color: var(--neel-100); background: #fff; transition: border-color .2s, box-shadow .2s; }
+.c-typed__input:focus { border-color: var(--neel-600); box-shadow: 0 0 0 4px rgb(57 73 171 / 16%); outline: none; }
+.c-footer, .c-foot { letter-spacing: .005em; }
+:focus-visible { outline-offset: 3px; }
+
+/* ---------- 13. motion kept gentle: screens settle in; the global reduced-motion rule in app.css disables all of it ---------- */
+@keyframes ui-settle { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ---------- 14. ASHA "My day" and the small orb (the big-orb depth above must not make the 72px orb look like a target) ---------- */
+.c-orb--mini { box-shadow: var(--shadow-1), 0 0 0 4px var(--neel-100); }
+.c-orb--mini::before, .c-orb--mini::after { display: none; }
+.c-diary { border-radius: 20px; border-width: 1px; border-color: var(--ui-edge); box-shadow: var(--ui-lift); }
+.c-dnum { border-radius: 16px; border-top: 4px solid var(--neel-300); background: #fff; }
+.c-dnum--red { border-top-color: var(--red-600); }
+.c-dnum--ok { border-top-color: var(--green-600); }
+.c-dnum__n { letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.c-famcap { border-radius: 18px; box-shadow: var(--ui-lift); }
+.c-fam { border-radius: 16px; }
+
+/* ---------- 15. /try (the mentor's first screen): the first button is THE button; roles become cards ---------- */
+.c-try { gap: 16px; }
+.c-try::before { border-radius: 22px; box-shadow: var(--ui-lift-hi); }
+.c-try__h { letter-spacing: -.01em; text-wrap: balance; }
+.c-try__be { border-radius: 22px; background: linear-gradient(180deg, var(--ui-marigold-hi), var(--ui-marigold)); color: #2A0E0E; box-shadow: 0 16px 32px -14px rgb(242 169 59 / 80%); transition: transform .15s var(--ease), box-shadow .2s; }
+.c-try__be:hover { transform: translateY(-1px); box-shadow: 0 20px 38px -14px rgb(242 169 59 / 90%); }
+.c-try__be small { opacity: 1; color: #4A2A0A; }
+.c-try__role { border-radius: 20px; border-width: 1px; border-color: var(--ui-edge); box-shadow: var(--ui-lift); transition: transform .15s var(--ease), box-shadow .2s, border-color .2s; }
+.c-try__role:hover { transform: translateY(-1px); border-color: var(--neel-600); box-shadow: var(--ui-lift-hi); }
+.c-try__card, .c-try__hero, .c-try__notice, .c-try__sandbox { border-radius: 20px; }
+.c-try__card { border-width: 1px; border-color: var(--ui-edge); box-shadow: var(--ui-lift); }
+.c-try__go { background: linear-gradient(180deg, var(--neel-600), var(--neel-900)); border-radius: 16px; box-shadow: 0 12px 24px -10px rgb(31 39 102 / 70%); }
+.c-try__codebig, .c-try-bar__code { font-variant-numeric: tabular-nums; }
+.c-try-bar { backdrop-filter: blur(8px); box-shadow: 0 6px 18px -8px rgb(0 0 0 / 40%); }
+.c-try-bar__go { background: linear-gradient(180deg, #FFE27A, #FFD84D); }
+.c-try__input:focus { border-color: var(--neel-600); box-shadow: 0 0 0 4px rgb(57 73 171 / 16%); outline: none; }
+
+/* ---------- 16. YOUR ILLUSTRATIONS as the interface's own art (public/img/ph-*.jpg; credits in /img/CREDITS.md; never on a RED/YELLOW/GREEN verdict screen, never captioned as a real patient) ---------- */
+:root {
+  --ui-img-night: url("/img/ph-night-phone.jpg"); --ui-img-phone: url("/img/ph-mother-phone.jpg"); --ui-img-door: url("/img/ph-home-door.jpg");
+  --ui-img-greet: url("/img/ph-greeting.jpg"); --ui-img-elder: url("/img/ph-family-elder.jpg"); --ui-img-belly: url("/img/ph-mother-belly.jpg");
+  --ui-terracotta: #B5532F; --ui-clay: #F8E9DA;
+}
+/* home: the speaking mother is the hero; a marigold ring ties her to the orb below */
+body[data-simple="1"][data-screen="home"] .c-stage::before {
+  width: 116px; height: 116px; border: 4px solid #fff; background: var(--ui-img-phone) center 20% / cover no-repeat;
+  box-shadow: 0 0 0 3px var(--ui-marigold), 0 14px 28px -10px rgb(181 83 47 / 55%);
+}
+/* family step: the elder, warm ring on the dark surface; Rekha didi's face on her own voice card */
+body[data-simple="1"]:is([data-screen="family"], [data-screen="barrier"]) .c-stage::before {
+  width: 112px; height: 112px; border: 4px solid rgb(255 255 255 / 85%); background: var(--ui-img-elder) center 35% / cover no-repeat;
+  box-shadow: 0 0 0 3px #FFB74D, 0 16px 32px -12px rgb(0 0 0 / 60%);
+}
+.c-ashavoice__avatar { font-size: 0; background: #FFE0B2 var(--ui-img-greet) center 22% / cover no-repeat; border: 4px solid #fff; box-shadow: 0 0 0 3px #FFB74D; }
+.c-who__avatar { background: #FFE0B2 var(--ui-img-greet) center 22% / cover no-repeat; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--ui-marigold), var(--shadow-1); }
+/* a folk-art zigzag under Saheli's line (home screens only) */
+body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]) .c-say::after {
+  content: ""; position: absolute; left: 28px; right: 28px; bottom: 7px; height: 6px; opacity: .5;
+  background: linear-gradient(135deg, var(--ui-marigold) 25%, transparent 25%) -6px 0 / 12px 6px, linear-gradient(225deg, var(--ui-marigold) 25%, transparent 25%) -6px 0 / 12px 6px;
+}
+/* wide screens: the two unused sides of the home screen carry the night scene and the doorway (decorative, no text, no pointer events) */
+@media (min-width: 1340px) {
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="boot"], [data-screen="listening"], [data-screen="group"])::before,
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="boot"], [data-screen="listening"], [data-screen="group"])::after {
+    content: ""; position: fixed; top: 150px; width: 240px; height: 320px; border-radius: 22px; border: 6px solid #fff; background: center / cover no-repeat;
+    box-shadow: var(--ui-lift-hi); pointer-events: none; z-index: 0;
+  }
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="boot"], [data-screen="listening"], [data-screen="group"])::before { left: calc(50% - 644px); background-image: var(--ui-img-night); transform: rotate(-2.5deg); }
+  body[data-simple="1"]:is([data-screen="home"], [data-screen="boot"], [data-screen="listening"], [data-screen="group"])::after { right: calc(50% - 644px); background-image: var(--ui-img-door); transform: rotate(2.5deg); }
+}
+/* the intro (the 2 am hook) and the impact card: a taller picture that fades into the card */
+#intro .c-intro__card::before { height: 190px; background: linear-gradient(180deg, transparent 55%, #2A0E0E), var(--ui-img-night) center 36% / cover no-repeat; }
+#impact .c-intro__card::before {
+  content: ""; display: block; height: 150px; margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-2)) 0; border-radius: var(--r-md);
+  background: linear-gradient(180deg, transparent 50%, #2A0E0E), var(--ui-img-door) center 30% / cover no-repeat;
+}
+/* /try: the mentor's first picture is the 2 am scene */
+.c-try::before { height: 210px; border: 5px solid #fff; background: linear-gradient(180deg, rgb(20 14 12 / 0%) 45%, rgb(20 14 12 / 55%)), var(--ui-img-night) center 36% / cover no-repeat; }
+/* the loop rail and result card pick up the clay/terracotta of the pictures (verdict colours untouched) */
+.c-loop__n.is-now .c-loop__ic { box-shadow: 0 0 0 3px var(--ui-marigold); }
+body[data-simple="1"]:is([data-screen="home"], [data-screen="listening"], [data-screen="group"]):not([data-level]) .c-status { background: var(--ui-clay); }
+
+/* only on elements that are created once per verdict; lists that re-render on every poll (.c-card, .c-sb__step) are NOT animated here, to avoid flicker */
+.c-result { animation: ui-settle .4s var(--ease) both; }

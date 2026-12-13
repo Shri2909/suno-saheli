@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<title>Saheli: a speech bubble with a voice wave</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C5BC0"/><stop offset="1" stop-color="#1F2766"/></linearGradient></defs>
+<circle cx="48" cy="48" r="46" fill="url(#b)" stroke="#FFFFFF" stroke-width="3"/>
+<rect x="21" y="23" width="54" height="38" rx="14" fill="#FBF8F3"/>
+<polygon points="34,58 29,75 50,60" fill="#FBF8F3"/>
+<rect x="33" y="36" width="6" height="12" rx="3" fill="#2E3A8C"/>
+<rect x="45" y="30" width="6" height="24" rx="3" fill="#F2A93B"/>
+<rect x="57" y="34" width="6" height="16" rx="3" fill="#2E3A8C"/>
+</svg>
