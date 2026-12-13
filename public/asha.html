@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/product.css">
 <link rel="stylesheet" href="/css/escalation.css">
+<link rel="stylesheet" href="/css/diary.css">
 <script type="module" src="/js/pages/asha.js"></script>
 <script type="module" src="/js/sw-register.js"></script>
 </head>
@@ -36,6 +37,17 @@
   <div class="c-row" id="toolbar">
     <button id="btn-round" class="c-btn c-btn--primary" type="button"><span class="c-btn__hi">🎧 आज की सूची सुनिए</span><span class="c-btn__en">Hear today's list (eyes-free round)</span></button>
   </div>
+  <p id="fam-cap" class="c-famcap" role="status" aria-live="polite" hidden></p>
+  <section id="diary" class="c-diary" aria-label="आज का दिन · My day">
+    <h2 class="c-diary__h">आज का दिन <small>My day · last 24 hours</small></h2>
+    <div id="diary-nums" class="c-diary__nums"></div>
+    <details id="diary-log" class="c-diary__log">
+      <summary>रिकॉर्ड (<span id="diary-n">0</span>) <small>Day log</small></summary>
+      <ul id="diary-list" class="c-diary__list"></ul>
+      <p class="c-diary__note">Demo data: fictional people. Every row of the file says so.</p>
+      <button id="diary-csv" type="button" class="c-btn c-btn--ghost"><span class="c-btn__hi">⬇ मेरा रिकॉर्ड (CSV)</span><span class="c-btn__en">Download my record</span></button>
+    </details>
+  </section>
   <details class="c-demotools">
     <summary>डेमो टूल्स · Demo tools (judges)</summary>
     <div class="c-row">

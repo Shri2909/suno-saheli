@@ -1,0 +1,34 @@
+/* "My day" (आज का दिन) and "Play for the family" on the ASHA screen. No inline styles (CSP 'self'). */
+.c-diary { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid #C9CCE3; border-radius: 16px; background: #FFFFFF; }
+.c-diary__h { margin: 0; font-size: 1.25rem; color: #1F2766; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.c-diary__h small { font-size: .95rem; font-weight: 500; color: #44403C; }
+.c-diary__nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.c-dnum { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #F4F1EA; border: 1px solid #E4DED3; }
+.c-dnum__n { font-size: 2rem; font-weight: 800; line-height: 1; color: #1F2433; }
+.c-dnum--red .c-dnum__n { color: #B71C1C; }
+.c-dnum--ok .c-dnum__n { color: #2E7D32; }
+.c-dnum__hi { font-weight: 700; font-size: 1rem; }
+.c-dnum__en { font-size: .85rem; color: #44403C; }
+body[data-simple="1"]:not([data-embed="1"]) #stats { display: none; }   /* the four older counters repeat what "My day" and the cards say; still in the page */
+.c-diary__log > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; font-weight: 700; color: #1F2766; }
+.c-diary__log > summary small { font-weight: 500; color: #44403C; }
+.c-diary__list { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 4px; font-size: .95rem; line-height: 1.4; max-height: 14rem; overflow: auto; }
+.c-diary__note { margin: 0 0 8px; font-size: .9rem; color: #44403C; }
+.c-famcap { margin: 0; padding: 12px 14px; border-radius: 14px; background: #FFF6D6; border: 2px solid #F9A825; font-size: 1.15rem; line-height: 1.5; }
+.c-famcap small { font-size: .85rem; color: #44403C; }
+.c-famcap__w { opacity: .45; }
+.c-famcap__w.is-on { opacity: 1; font-weight: 700; }
+.c-fam { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #E9EBF7; }
+.c-fam__q { margin: 0; flex: 1 1 100%; font-weight: 700; color: #1F2766; }
+.c-fam .c-btn { min-height: 56px; flex: 1 1 40%; }
+body[data-embed="1"] :is(#diary, #fam-cap, [data-act="family"], .c-fam) { display: none; }
+@media (max-width: 600px) {
+  .c-diary { order: 8; padding: 8px 10px; gap: 4px; }   /* on a phone her cases come first; My day sits under the list (on a laptop it is on top) */
+  .c-diary__h { font-size: 1.05rem; }
+  .c-diary__nums { gap: 6px; }
+  .c-dnum { padding: 6px 8px; }
+  .c-dnum__n { font-size: 1.5rem; }
+  .c-dnum__hi { font-size: .85rem; }
+  .c-dnum__en, .c-diary__log > summary small { display: none; }
+  .c-diary__h { display: none; }   /* the section keeps its aria-label; the three labelled numbers say what it is */
+}

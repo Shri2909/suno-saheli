@@ -13,7 +13,9 @@ import { ledgerFor, clockIST, LEDGER_LABEL, LEDGER_NOTE } from "../flows/escalat
 import { buildSlip } from "../shared/slip.js";
 import { secureBoot, sessionLost } from "./secure.js";
 import { SIGN_BY_CODE } from "../shared/lexicon.js";
-import { unlock } from "../voice/audio.js";
+import { unlock, playUrl } from "../voice/audio.js";
+import { prompt, fill } from "../voice/prompts.js";
+import { buildDiary, toCsv, csvFileName } from "../shared/diary.js";
 import { earcon } from "../voice/earcons.js";
 import { say as ttsSay } from "../voice/tts.js";
 
@@ -114,6 +116,27 @@ function ledgerBox(c, now) {
   return d;
 }
 
+// ---- "Play for the family" (her own recorded voice, from her phone, then one tap on what they said). Demo clip only: a real ASHA's own recording is not built.
+const demoClip = !secure || sandbox;
+const famAsk = new Set();   // case ids waiting for her tap; kept here because render() rebuilds the cards
+let famBusy = false;
+async function playForFamily(c) {
+  if (famBusy) return;
+  famBusy = true; unlock();
+  const cap = $("fam-cap"), p = fill(prompt("ASHA_REKHA_MSG")), words = p.hi.split(/\s+/).filter(Boolean);
+  cap.hidden = false; cap.replaceChildren();
+  const spans = words.map((w) => { const sp = el("span", "c-famcap__w", w + " "); cap.append(sp); return sp; });
+  cap.append(el("br"), el("small", null, "रेखा दीदी की रिकॉर्ड की आवाज़ · role-play recording, SIMULATED · Rekha didi's recorded voice"));
+  const light = (x) => spans.forEach((sp, i) => sp.classList.toggle("is-on", i < Math.ceil(x * spans.length)));
+  let ok = false;
+  try { const r = await playUrl("/audio/ASHA_REKHA_MSG.mp3", { timeoutMs: 20000, onProgress: light }); ok = !!r?.ok; } catch { /* the words stay on screen */ }
+  light(1);
+  famBusy = false;
+  famAsk.add(c.id);
+  await store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: "asha_family_played", by: ASHA_ID, detail: ok ? "played" : "words only" } }]);
+  render();
+}
+
 function card(c, now) {
   const status = effStatus(c, now);
   const d = el("article", "c-card");
@@ -135,6 +158,12 @@ function card(c, now) {
   slipBtn.append(el("span", "c-btn__hi", "🖨 पर्ची"), el("span", "c-btn__en", "Print slip"));
   slipBtn.addEventListener("click", () => showSlip(c));
   acts.append(slipBtn);
+  if (demoClip && status !== "reached" && status !== "info" && status !== "close_queued" && c.level === "RED") {   // convince the family from HER phone (the demo's role-play clip only)
+    const fam = el("button", "c-btn c-btn--ghost"); fam.type = "button"; fam.dataset.act = "family";
+    fam.append(el("span", "c-btn__hi", "🔊 घर वालों को सुनाइए"), el("span", "c-btn__en", "Play for the family"));
+    fam.addEventListener("click", () => playForFamily(c));
+    acts.append(fam);
+  }
   if (secure && (c.level === "RED" || (c.level === "YELLOW" && c.motherId)) && !hasAction(store.state, c.id, "asha_ack")) {   // a mother's own YELLOW report can be acknowledged too, so her status board's "seen" line can light
     const ackBtn = el("button", "c-btn c-btn--primary"); ackBtn.type = "button"; ackBtn.dataset.act = "ack";
     ackBtn.append(el("span", "c-btn__hi", "👁 देख लिया"), el("span", "c-btn__en", "I have seen this case"));
@@ -164,7 +193,19 @@ function card(c, now) {
   if (has2("family_conditional") && !has2("family_yes")) note("घर वालों ने शर्त के साथ हाँ कहा · Family said yes with a condition");
   if (has2("family_step_failed")) note("घर वालों को सुनाने में तकनीकी दिक्कत · The family step had a technical problem");
   for (const b of barriersFor(store.state, c.id)) { const [hi, en] = BARRIER[b.type] || [b.type, b.type]; badges.append(el("span", "c-badge c-badge--bar", `रुकावट · ${hi} · ${en}`)); }
+  if (has2("asha_family_agreed")) note("आपने बताया: घर वाले मान गए · You noted: the family agrees");
+  if (has2("asha_family_notyet") && !has2("asha_family_agreed")) note("आपने बताया: घर वाले अभी तैयार नहीं · You noted: the family is not ready yet");
   if (badges.childElementCount) d.append(badges);
+  if (famAsk.has(c.id) && status !== "reached") {   // after the clip: what did they say? (a note for her record, NEVER a closure)
+    const q = el("div", "c-fam"); q.dataset.fam = c.id;
+    q.append(el("p", "c-fam__q", "घर वाले क्या बोले? · What did the family say?"));
+    for (const [t, hi, en, cls] of [["asha_family_agreed", "✅ मान गए", "They agree", "c-btn c-btn--primary"], ["asha_family_notyet", "⏳ अभी नहीं", "Not yet", "c-btn c-btn--ghost"]]) {
+      const b = el("button", cls); b.type = "button"; b.dataset.fam = t; b.append(el("span", "c-btn__hi", hi), el("span", "c-btn__en", en));
+      b.addEventListener("click", () => { famAsk.delete(c.id); store.putMany([{ kind: "actions", data: { id: newId("a", store.now()), caseId: c.id, at: store.now(), type: t, by: ASHA_ID } }]); render(); });
+      q.append(b);
+    }
+    d.append(q);
+  }
   play.addEventListener("click", () => { unlock(); ttsSay({ hi: c.herWords || "कोई बात रिकॉर्ड नहीं", ro: "", en: "her words" }); });
   d.querySelector('[data-act="close"]')?.addEventListener("click", () => withPanel(Object.assign(() => closeCase(c), { caseId: c.id })));
   return d;
@@ -184,6 +225,25 @@ function showSlip(c) {
   bar.append(pr, cl);
   sheet.append(dl, el("p", "c-slip__foot", slip.footer), bar); o.append(sheet); document.body.append(o); cl.focus();
 }
+
+// ---- "आज का दिन · My day": three numbers, a day log, and her record as a CSV (client-side only; the demo's data is fictional and the file says so)
+const diaryLabels = { facility: (k) => FACILITY[k] || [k, k], barrier: (k) => BARRIER[k] || [k, k] };
+const simulatedData = !secure || sandbox;
+function paintDiary(now) {
+  if (!$("diary")) return;
+  const d = buildDiary(store.state, ASHA_ID, now, diaryLabels);
+  const num = (n, hi, en, tone) => { const k = el("div", `c-dnum c-dnum--${tone}`); k.append(el("span", "c-dnum__n", String(n)), el("span", "c-dnum__hi", hi), el("span", "c-dnum__en", en)); return k; };
+  $("diary-nums").replaceChildren(num(d.counts.newAlerts, "नए अलर्ट", "New alerts", "red"), num(d.counts.followUpsDue, "फ़ॉलो-अप बाकी", "Follow-ups due", "open"), num(d.counts.reachedToday, "अस्पताल पहुँचीं", "Reached care", "ok"));
+  $("diary-n").textContent = String(d.events.length);
+  $("diary-list").replaceChildren(...d.events.slice(0, 80).map((e) => el("li", null, `${clockIST(e.at)} · ${e.mother || "—"} · ${e.hi} · ${e.en}${e.detail ? " · " + e.detail : ""}`)));
+}
+$("diary-csv")?.addEventListener("click", () => {
+  const now = store.now(), d = buildDiary(store.state, ASHA_ID, now, diaryLabels);
+  const url = URL.createObjectURL(new Blob([toCsv(d.events, { simulated: simulatedData })], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = csvFileName(now, simulatedData); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  ui.toast("रिकॉर्ड की फ़ाइल बनी", "Your record file is saved");
+});
 
 function render() {
   const now = store.now();
@@ -220,6 +280,7 @@ function render() {
     el("span", "c-stat", `रुकावटें · Barriers: ${Object.entries(stats).map(([k, v]) => `${(BARRIER[k] || [k])[0]} ${v}`).join(" · ") || "—"}`),
     el("span", "c-stat", `₹ फ़ॉलो-अप (अनुमान) · Follow-up incentive (est.): ₹${incentiveFor(store.state, ASHA_ID)}`),
   );
+  paintDiary(now);
   const off = store.state.clockOffsetMs || 0;
   $("clock").textContent = off ? `डेमो समय +${Math.round(off / 3600000)} घंटे · demo time +${Math.round(off / 3600000)} h` : "अभी · now";
   if (mine && store.state.cases[mine] && !document.body.dataset.embed) { $("ribbon").hidden = false; $("ribbon").textContent = "आपने अभी जो केस भेजा, वह नीले घेरे में है · The case you just sent is outlined in blue"; }

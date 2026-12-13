@@ -230,3 +230,9 @@ How this was built: we wrote the spec ourselves, starting from the Round 1 idea 
 - Finding that changed the plan: in secure+mentor mode the docked ASHA pane cannot work (a mother session opening /asha is sent to /try). The one-window demo (mother + docked ASHA at >=1100 px) therefore runs in OPEN mode (npm start, optional SS_WELCOME=1): no sandbox cap, no /api/try dependency.
 - Tests: tests/extra/welcome.mjs 39 checks PASS; mutation (ASHA door handler removed + busy(false) removed) -> 3 checks FAIL, file restored byte-identical. images 121, wording 0 banned, depth 50, npm test 68 PASS (golden 76/76, 0 false GREEN, fuzz 5000/5000), e2e 25 baseline, frozen engine 5/5 unchanged.
 - NOT done / honest: no new Hindi recording (the welcome page is silent until the app opens); lines are DRAFT, no native-speaker or health-worker review; screenshots at 390x844 and 1280x800 reviewed; desktop headless Chrome only.
+
+## 2026-12-13 — ASHA "My day" + day log + CSV + "Play for the family" (plan v2, item 4/5)
+- New pure module public/js/shared/diary.js (buildDiary, toCsv with formula-injection guard, SIMULATED header on every row). asha.html/asha.js/diary.css: My day numbers, day log, CSV download, RED-only "Play for the family" (writes asha_family_played; agreed/not-yet are notes, never closure).
+- Phone fit: compact 3-column numbers, English labels and My day heading hidden at <=600px, My day ordered after the cases; ashaview word cap kept at 350 (measured 348). Test not loosened.
+- Tests: ashadiary 33, closure 29, ashavoice 16, ashaview 13, homeview 15, redscreen 48, zeroread 12, calm 30, welcome 39, wording 0 banned, images 123, npm test 68, e2e 25; frozen 5 engine files identical. Mutations (closure write, CSV injection) failed as expected and were restored.
+- Claims: [S] all data fictional; Hindi lines DRAFT, no native-speaker review; not used by any ASHA.
